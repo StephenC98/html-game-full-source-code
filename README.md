@@ -6,7 +6,7 @@
 
 A collection of **26 single-file HTML5 mini games**, originally built for the [Farcade](https://farcade.ai) platform. Each game is one self-contained `index.html` (HTML + CSS + JavaScript in a single file), so it's easy to open, read and learn from.
 
-▶️ **Play online:** `https://<your-username>.github.io/<repo-name>/` (after enabling GitHub Pages, see below)
+▶️ **Play online:** https://stephenc98.github.io/html-games/
 
 ## Games
 
@@ -82,7 +82,7 @@ Then open `http://localhost:8000/` (or the port shown). You can also double-clic
 
 Bộ sưu tập **26 game HTML5 một file**, ban đầu được làm cho nền tảng [Farcade](https://farcade.ai). Mỗi game là một file `index.html` duy nhất (gồm cả HTML, CSS và JavaScript) nên rất dễ mở ra đọc và tham khảo.
 
-▶️ **Chơi online:** `https://<your-username>.github.io/<repo-name>/` (sau khi bật GitHub Pages, xem bên dưới)
+▶️ **Chơi online:** https://stephenc98.github.io/html-games/
 
 ### Danh sách game
 
