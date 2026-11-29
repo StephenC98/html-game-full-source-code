@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HTML Mini Games</title>
-  <meta name="description" content="A collection of 26 single-file HTML5 mini games — play in the browser and read the source." />
+  <title>HTML Game Full Source Code</title>
+  <meta name="description" content="26 ready-to-play HTML5 games with full source code. One file per game, no build tools, mobile-friendly. Play free in your browser." />
+  <meta property="og:title" content="HTML Game Full Source Code — 26 playable HTML5 games" />
+  <meta property="og:description" content="26 ready-to-play HTML5 games with full source code. One file per game, no build tools, mobile-friendly." />
+  <meta property="og:url" content="https://stephenc98.github.io/html-game-full-source-code/" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -41,7 +46,24 @@
       color: var(--accent);
       text-shadow: 0 4px 0 #b3861a;
     }
-    .sub { margin-top: 14px; color: var(--muted); font-size: 16px; }
+    .eyebrow {
+      display: inline-block; margin-bottom: 18px; padding: 6px 14px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--line);
+      color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: .02em;
+    }
+    .h1-alt { color: var(--text); text-shadow: 0 4px 0 #3a3f63; font-size: .72em; }
+    .sub { margin-top: 16px; color: var(--muted); font-size: 16px; }
+    .sub strong { color: var(--text); }
+    .stats {
+      list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      margin-top: 22px;
+    }
+    .stats li {
+      display: flex; align-items: baseline; gap: 6px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 8px 14px; font-size: 13px; color: var(--muted);
+    }
+    .stats b { color: var(--accent); font-size: 18px; font-weight: 800; }
     .sub-vi { margin-top: 4px; color: var(--muted); font-size: 14px; font-style: italic; }
     .contact {
       display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px;
@@ -111,9 +133,18 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>HTML Mini Games</h1>
-      <p class="sub">26 single-file HTML5 games. Click to play, open the source to learn.</p>
-      <p class="sub-vi">26 game HTML5 một file — bấm để chơi, mở mã nguồn để tham khảo.</p>
+      <p class="eyebrow">🎮 Free to play · 100% source code</p>
+      <h1>HTML Game<br /><span class="h1-alt">Full Source Code</span></h1>
+      <p class="sub">26 ready-to-play HTML5 games. Every game is <strong>one single file</strong>: open it, read it, remix it.</p>
+      <p class="sub-vi">26 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.</p>
+      <ul class="stats" aria-label="Highlights">
+        <li><b>26</b><span>games</span></li>
+        <li><b>4</b><span>genres</span></li>
+        <li><b>1</b><span>file each</span></li>
+        <li><b>0</b><span>build tools</span></li>
+        <li><b>📱</b><span>mobile-ready</span></li>
+      </ul>
+      <br />
       <a class="contact" href="mailto:nguyenhoangchuong236@gmail.com">
         <span class="contact-label">Want to buy a game or get in touch?</span>
         <span class="contact-mail">✉ nguyenhoangchuong236@gmail.com</span>
@@ -136,7 +167,8 @@
     <footer>
       Built as mini games for the <a href="https://farcade.ai" target="_blank" rel="noopener">Farcade</a> platform
       (they load the Farcade game SDK and remote assets).<br />
-      Each game is a single <code>index.html</code> in <code>games/&lt;name&gt;/</code>.<br />
+      Each game is a single <code>index.html</code> in <code>games/&lt;name&gt;/</code> —
+      <a href="https://github.com/StephenC98/html-game-full-source-code" target="_blank" rel="noopener">browse the full source on GitHub</a>.<br />
       Want to buy a game or get in touch? Contact
       <a href="mailto:nguyenhoangchuong236@gmail.com">nguyenhoangchuong236@gmail.com</a>
     </footer>
@@ -146,7 +178,7 @@
     const GAMES = [
       // Arcade
       { slug: "think-quick", name: "Think Quick", cat: "arcade", icon: "🎨", desc: "Tap the tile whose color matches the word before the timer runs out." },
-      { slug: "tap-1-then-2", name: "Tap 1 Then 2", cat: "arcade", icon: "🔢", desc: "Tap the numbered tiles in order, as fast as you can." },
+      { slug: "tap-1-then-2", name: "Tap 1 Then 2", cat: "arcade", icon: "🔢", desc: "Random numbers pop up. Tap them from smallest to largest, fast!" },
       { slug: "halo-jump", name: "Halo Jump", cat: "arcade", icon: "⭕", desc: "Hop between glowing halos — timing is everything." },
       { slug: "leap-rush", name: "Leap Rush", cat: "arcade", icon: "🏃", desc: "A fast leaping runner: jump, dodge and keep going." },
       { slug: "toss-the-ball", name: "Toss the Ball", cat: "arcade", icon: "🏀", desc: "Flick the ball into the target and rack up points." },
@@ -197,7 +229,7 @@
             <p class="desc">${g.desc}</p>
             <div class="actions">
               <a class="btn play" href="games/${g.slug}/">Play</a>
-              <a class="btn code" href="games/${g.slug}/index.html" download>Source</a>
+              <a class="btn code" href="https://github.com/StephenC98/html-game-full-source-code/blob/main/games/${g.slug}/index.html" target="_blank" rel="noopener">Source</a>
             </div>
           </div>
         </article>`).join("");

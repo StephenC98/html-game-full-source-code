@@ -1,19 +1,38 @@
-# HTML Mini Games
+<div align="center">
+
+# 🎮 HTML Game Full Source Code
+
+**26 ready-to-play HTML5 games. Full source code. One file per game.**
+
+[![Play now](https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-online-ffcc33?style=for-the-badge)](https://stephenc98.github.io/html-game-full-source-code/)
+![Games](https://img.shields.io/badge/games-26-ff5c8a?style=for-the-badge)
+![HTML5](https://img.shields.io/badge/HTML5-single%20file-e34f26?style=for-the-badge&logo=html5&logoColor=white)
+![Mobile](https://img.shields.io/badge/mobile-ready-3dd68c?style=for-the-badge)
 
 **English** · [Tiếng Việt](#tiếng-việt)
 
+</div>
+
 > 📩 **Want to buy a game or get in touch?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
-A collection of **26 single-file HTML5 mini games**, originally built for the [Farcade](https://farcade.ai) platform. Each game is one self-contained `index.html` (HTML + CSS + JavaScript in a single file), so it's easy to open, read and learn from.
+## ✨ Why this repo?
 
-▶️ **Play online:** https://stephenc98.github.io/html-games/
+- 🕹️ **26 complete games:** arcade, shooters, adventure and puzzles, all playable right now.
+- 📄 **One file = one game:** HTML, CSS and JavaScript together in a single `index.html`. No frameworks, no bundlers, no `npm install`.
+- 📱 **Mobile-first:** built for touch screens, works on desktop too.
+- 🧑‍💻 **Learn by reading:** game loops, canvas rendering, collision, timers, level systems, sound and touch controls in plain JavaScript.
+- 🚀 **Easy to reuse:** copy one file, change the art and rules, ship your own game.
+
+Originally built for the [Farcade](https://farcade.ai) mini-game platform.
+
+▶️ **Play online:** https://stephenc98.github.io/html-game-full-source-code/
 
 ## Games
 
 | Game | Category | Description |
 |---|---|---|
 | [Think Quick](games/think-quick/) | Arcade | Tap the tile whose color matches the word before the timer runs out. |
-| [Tap 1 Then 2](games/tap-1-then-2/) | Arcade | Tap the numbered tiles in order, as fast as you can. |
+| [Tap 1 Then 2](games/tap-1-then-2/) | Arcade | Random numbers pop up. Tap them from smallest to largest, fast! |
 | [Halo Jump](games/halo-jump/) | Arcade | Hop between glowing halos with perfect timing. |
 | [Leap Rush](games/leap-rush/) | Arcade | A fast leaping runner: jump, dodge and keep going. |
 | [Toss the Ball](games/toss-the-ball/) | Arcade | Flick the ball into the target and rack up points. |
@@ -80,16 +99,24 @@ Then open `http://localhost:8000/` (or the port shown). You can also double-clic
 
 > 📩 **Muốn mua game hoặc liên hệ?** Email: **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
-Bộ sưu tập **26 game HTML5 một file**, ban đầu được làm cho nền tảng [Farcade](https://farcade.ai). Mỗi game là một file `index.html` duy nhất (gồm cả HTML, CSS và JavaScript) nên rất dễ mở ra đọc và tham khảo.
+**26 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.**
 
-▶️ **Chơi online:** https://stephenc98.github.io/html-games/
+- 🕹️ **26 game hoàn chỉnh:** arcade, bắn súng, phiêu lưu, giải đố, chơi được ngay.
+- 📄 **Một file = một game:** HTML, CSS, JavaScript gói gọn trong một `index.html`. Không framework, không cần `npm install`.
+- 📱 **Ưu tiên điện thoại:** chơi tốt trên màn hình cảm ứng, vẫn chạy trên máy tính.
+- 🧑‍💻 **Học bằng cách đọc code:** vòng lặp game, vẽ canvas, va chạm, đếm giờ, tăng cấp, âm thanh, điều khiển cảm ứng bằng JavaScript thuần.
+- 🚀 **Dễ tái sử dụng:** copy một file, đổi hình và luật chơi là có game mới.
+
+Ban đầu được làm cho nền tảng mini game [Farcade](https://farcade.ai).
+
+▶️ **Chơi online:** https://stephenc98.github.io/html-game-full-source-code/
 
 ### Danh sách game
 
 | Game | Thể loại | Mô tả |
 |---|---|---|
 | [Think Quick](games/think-quick/) | Arcade | Chạm vào ô có màu đúng với chữ trước khi hết giờ. |
-| [Tap 1 Then 2](games/tap-1-then-2/) | Arcade | Chạm các ô số theo thứ tự, càng nhanh càng tốt. |
+| [Tap 1 Then 2](games/tap-1-then-2/) | Arcade | Các số ngẫu nhiên hiện ra, bấm từ nhỏ đến lớn thật nhanh. |
 | [Halo Jump](games/halo-jump/) | Arcade | Nhảy giữa các vòng sáng, căn thời gian thật chuẩn. |
 | [Leap Rush](games/leap-rush/) | Arcade | Chạy và nhảy liên tục, né chướng ngại vật. |
 | [Toss the Ball](games/toss-the-ball/) | Arcade | Ném bóng trúng đích để ghi điểm. |

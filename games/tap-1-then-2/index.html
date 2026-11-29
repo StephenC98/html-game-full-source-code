@@ -291,6 +291,15 @@
         transform: scale(1);
       }
 
+      /* A correctly tapped tile shrinks away */
+      .game-grid .button.cleared {
+        animation: none;
+        opacity: 0;
+        transform: scale(0.5);
+        transition: opacity 200ms ease, transform 200ms ease;
+        pointer-events: none;
+      }
+
       .button.correct {
         background-color: var(--color-correct);
         border-bottom: 4px solid var(--color-correct-alt);
@@ -462,13 +471,14 @@
       </div>
 
       <footer>
-        <div id="instructions">Tap 1, then 2...</div>
+        <div id="instructions">Tap from smallest to largest</div>
       </footer>
     </div>
 
     <script>
       const BOARD_SIZE = 16;
       const MAX_LEVEL_ITEMS = 7;
+      const MAX_NUMBER = 9;
       const HIGH_SCORE_KEY = "sequence_high_score";
       const REVEAL_TIME_MS = 1400;
       const ANIMATION_DURATION_MS = 400;
@@ -558,10 +568,14 @@
         const numItems = hasCompletedMaxLevel
           ? Math.min(2 + (level - postMaxLevelStartLevel), MAX_LEVEL_ITEMS)
           : Math.min(level + 1, MAX_LEVEL_ITEMS);
-        sequence = Array.from({ length: numItems }, (_, i) => i + 1);
+        // Pick numItems distinct random numbers from 1..MAX_NUMBER, tapped smallest to largest
+        sequence = shuffle(Array.from({ length: MAX_NUMBER }, (_, i) => i + 1))
+          .slice(0, numItems)
+          .sort((a, b) => a - b);
 
         if (hasCompletedMaxLevel) {
-          idolNumber = 1 + Math.floor(Math.random() * Math.min(numItems - 1, numItems));
+          // Idol goes on any number except the last one in the sequence
+          idolNumber = sequence[Math.floor(Math.random() * (numItems - 1))];
           if (isFirstTimeMaxLevel) {
             waitingForFirstClick = true;
             instructionsEl.innerHTML = `Tap number with the idol,<br />Then tap idol`;
@@ -604,19 +618,12 @@
         gridEl.appendChild(fragment);
         gridEl.classList.add("next");
         setTimeout(() => gridEl.classList.remove("next"), ANIMATION_DURATION_MS);
-
-        if (!waitingForFirstClick) {
-          setTimeout(() => {
-            if (!isGameOver) {
-              gridEl.classList.add("hide");
-            }
-          }, REVEAL_TIME_MS);
-        }
       }
 
       function handleTap(event) {
         event.preventDefault();
-        const button = event.target;
+        const button = event.target.closest("button");
+        if (!button || button.disabled || isGameOver) return;
         const value = button.dataset.value;
 
         playSoundFarcade("click");
@@ -627,12 +634,11 @@
           playSoundFarcade("start");
         }
 
-        gridEl.classList.add("hide");
         button.disabled = true;
 
         if (value === "idol") {
           if (expectingIdol) {
-            button.classList.add("correct");
+            button.classList.add("cleared");
             expectingIdol = false;
             score += 7;
             updateScore();
@@ -660,7 +666,7 @@
         }
 
         if (numValue === sequence[0]) {
-          button.classList.add("correct");
+          button.classList.add("cleared");
           sequence.shift();
           score += numValue;
           updateScore();
@@ -772,7 +778,7 @@
 
         document.body.classList.remove("wrong");
         instructionsEl.classList.remove("hidden");
-        instructionsEl.innerHTML = "Tap 1, then 2...";
+        instructionsEl.innerHTML = "Tap from smallest to largest";
         hasCompletedMaxLevel = false;
         waitingForFirstClick = true;
         stopTimer();
