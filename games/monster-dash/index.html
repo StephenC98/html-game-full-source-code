@@ -1,0 +1,974 @@
+<!doctype html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monster Dash</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Press+Start+2P" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      /* Reset CSS */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        background: #1a1a2e;
+        color: #f8f8f2;
+        overflow: hidden;
+        height: 100vh;
+        font-smooth: never;
+        width: 100vw;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+
+      #game-container {
+        width: 100vw;
+        height: 100vh;
+        background: #1a1a2e;
+        border-radius: 0;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Top Section - Game Information and Controls */
+      #top-section {
+        background: #1a1a2e;
+        padding: 10px 20px;
+        border-radius: 0;
+        position: relative;
+        flex: 0 0 auto;
+      }
+
+      #top-controls {
+        display: none;
+      }
+
+      .control-btn {
+        display: none;
+      }
+
+      #game-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #f8f8f2;
+        text-shadow: none;
+        letter-spacing: 1px;
+      }
+
+      /* Nudge TIME block inward from right edge */
+      .stat-item:last-child {
+        margin-right: 32px;
+      }
+
+      .stat-label {
+        font-size: 10px;
+        opacity: 0.9;
+        margin-bottom: 2px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #f8f8f2;
+        font-family: "Press Start 2P", monospace;
+      }
+
+      .stat-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8f8f2;
+      }
+
+      #lives {
+        display: flex;
+        gap: 5px;
+      }
+
+      .heart {
+        color: #ff6b6b;
+        font-size: 16px;
+        text-shadow: none;
+      }
+
+      #timer {
+        color: #f1fa8c;
+        font-size: 14px;
+        font-weight: bold;
+        text-shadow: none;
+      }
+
+      #mission-section {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 8px;
+      }
+
+      #mission-label {
+        color: #f8f8f2;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        text-shadow: none;
+        font-family: "Press Start 2P", monospace;
+      }
+
+      #mission-targets {
+        display: flex;
+        gap: 10px;
+      }
+
+      .mission-target {
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid #44475a;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #f8f8f2;
+        font-weight: bold;
+        font-size: 16px;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .mission-target.active {
+        background: rgba(139, 233, 253, 0.08);
+        border-color: #8be9fd;
+      }
+
+      .mission-target::before {
+        display: none;
+      }
+
+      #hint-button {
+        background: #333644;
+        border: 1px solid #44475a;
+        border-radius: 12px;
+        padding: 8px 15px;
+        color: #f8f8f2;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        box-shadow: none;
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 10px;
+        text-shadow: none;
+      }
+
+      #hint-button:hover {
+        transform: translateY(-1px);
+        border-color: #8be9fd;
+      }
+
+      #hint-button:active {
+        transform: translateY(0);
+      }
+
+      .hint-icon {
+        font-size: 12px;
+      }
+
+      /* Bottom Section - Game Grid */
+      #bottom-section {
+        flex: 1;
+        background: #1a1a2e;
+        padding: 15px 20px;
+        border-radius: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 0;
+        padding-top: 10px;
+      }
+
+      #game-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        gap: 8px;
+        width: 100%;
+        height: 100%;
+        max-width: 480px;
+        max-height: 480px;
+        aspect-ratio: 1;
+      }
+
+      .grid-tile {
+        background: #333644;
+        border: 2px solid #44475a;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #f8f8f2;
+        font-weight: bold;
+        font-size: 18px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 1;
+        min-width: 0;
+        min-height: 0;
+        image-rendering: pixelated;
+        image-rendering: -moz-crisp-edges;
+        image-rendering: crisp-edges;
+      }
+
+      .grid-tile::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+        border-radius: 12px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .grid-tile:hover {
+        transform: scale(1.03);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        border-color: #8be9fd;
+      }
+
+      .grid-tile:hover::before {
+        opacity: 1;
+      }
+
+      .grid-tile.selected {
+        background: rgba(139, 233, 253, 0.08);
+        transform: scale(1.06);
+        box-shadow: 0 6px 16px rgba(139, 233, 253, 0.15);
+        border-color: #8be9fd;
+      }
+
+      .grid-tile.correct {
+        background: rgba(80, 250, 123, 0.15);
+        animation: correctPulse 0.6s ease-in-out;
+        border-color: #50fa7b;
+      }
+
+      .grid-tile.incorrect {
+        animation: incorrectShake 0.5s ease-in-out;
+        border-color: #ff5555;
+      }
+
+      .grid-tile.removed {
+        opacity: 0;
+        transform: scale(0);
+        pointer-events: none;
+      }
+
+      .grid-tile img {
+        width: 50px;
+        height: 50px;
+        max-width: 75%;
+        max-height: 75%;
+        object-fit: contain;
+        border-radius: 8px;
+        image-rendering: pixelated;
+        image-rendering: -moz-crisp-edges;
+        image-rendering: crisp-edges;
+      }
+
+      @keyframes correctPulse {
+        0%, 100% { transform: scale(1.15); }
+        50% { transform: scale(1.3); }
+      }
+
+      @keyframes incorrectShake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+      }
+
+      /* Hint highlight animation */
+      @keyframes hintPulse {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 215, 0, 0); }
+        50% { transform: scale(1.1); box-shadow: 0 0 18px rgba(255, 215, 0, 0.9); }
+      }
+      .grid-tile.hint {
+        border-color: #f1fa8c !important;
+        animation: hintPulse 0.8s ease-in-out 0s 3;
+      }
+
+      /* Responsive Design */
+      @media (max-width: 480px) {
+        #game-container {
+          width: 100vw;
+          height: 100vh;
+          border-radius: 0;
+        }
+
+        #top-section {
+          border-radius: 0;
+          padding: 10px 15px;
+        }
+
+        #bottom-section {
+          border-radius: 0;
+          padding: 15px;
+        }
+
+        #game-grid {
+          gap: 6px;
+          max-width: 400px;
+          max-height: 400px;
+        }
+
+        .grid-tile {
+          font-size: 16px;
+        }
+
+        /* Smaller right margin on mobile */
+        .stat-item:last-child {
+          margin-right: 24px;
+        }
+
+        #mission-section {
+          margin-bottom: 8px;
+        }
+
+        .mission-target {
+          width: 50px;
+          height: 50px;
+        }
+
+        .stat-label {
+          font-size: 6px;
+        }
+
+        .stat-value {
+          font-size: 12px;
+        }
+
+        #mission-label {
+          font-size: 8px;
+        }
+
+        #hint-button {
+          font-size: 6px;
+          padding: 6px 12px;
+        }
+      }
+
+      /* Game Over Overlay */
+      #game-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+      }
+
+      .overlay-content {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #2c3e50;
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        color: white;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        border: 3px solid #3498db;
+        font-family: "Press Start 2P", monospace;
+      }
+
+      .overlay-title {
+        font-size: 20px;
+        margin-bottom: 20px;
+        color: #f1c40f;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+      }
+
+      .overlay-score {
+        font-size: 16px;
+        margin-bottom: 30px;
+        color: #ecf0f1;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .overlay-button {
+        background: linear-gradient(45deg, #e74c3c, #c0392b);
+        border: none;
+        border-radius: 25px;
+        padding: 15px 30px;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        font-family: "Press Start 2P", monospace;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+      }
+
+      .overlay-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-container">
+      <!-- Top Section -->
+      <div id="top-section">
+        <div id="top-controls">
+          <button class="control-btn" id="back-btn">←</button>
+          <button class="control-btn" id="sound-btn">🔊</button>
+        </div>
+
+        <div id="game-stats">
+          <div class="stat-item">
+            <div class="stat-label">SCORE</div>
+            <div class="stat-value" id="score">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">LIVES</div>
+            <div id="lives">
+              <span class="heart">❤️</span>
+              <span class="heart">❤️</span>
+              <span class="heart">❤️</span>
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">TIME</div>
+            <div class="stat-value" id="timer">60</div>
+          </div>
+        </div>
+
+        <div id="mission-section">
+          <div id="mission-label">CATCH:</div>
+          <div id="mission-targets">
+            <div class="mission-target" id="target-1"></div>
+            <div class="mission-target" id="target-2"></div>
+            <div class="mission-target" id="target-3"></div>
+          </div>
+          <button id="hint-button" aria-label="Hint" title="Hint">
+            <span class="hint-icon">💡</span>
+            <span>x3</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Section -->
+      <div id="bottom-section">
+        <div id="game-grid"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="game-overlay">
+      <div class="overlay-content">
+        <div class="overlay-title" id="overlay-title">Game Over!</div>
+        <div class="overlay-score" id="overlay-score">Score: 0</div>
+        <button class="overlay-button" id="play-again-btn">Play Again</button>
+      </div>
+    </div>
+
+    <script>
+      // --- Simple Sound Manager ---
+      const soundManager = {
+        audioContext: null,
+        masterGainNode: null,
+        buffers: {},
+        isInitialized: false,
+        isMuted: false,
+        init() {
+          if (this.isInitialized) return;
+          try {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            this.masterGainNode = this.audioContext.createGain();
+            this.masterGainNode.gain.value = this.isMuted ? 0 : 1;
+            this.masterGainNode.connect(this.audioContext.destination);
+            this.isInitialized = true;
+          } catch (e) {
+            console.warn('Audio init failed', e);
+          }
+        },
+        toggleMute(flag) {
+          this.isMuted = !!flag;
+          if (this.masterGainNode) this.masterGainNode.gain.value = this.isMuted ? 0 : 1;
+        },
+        async load(name, url) {
+          if (!this.audioContext) return;
+          try {
+            const res = await fetch(url);
+            const arr = await res.arrayBuffer();
+            const buf = await this.audioContext.decodeAudioData(arr);
+            this.buffers[name] = buf;
+          } catch (e) {
+            console.warn('Audio load failed', name, e);
+          }
+        },
+        play(name, volume = 0.6) {
+          if (!this.isInitialized || !this.buffers[name] || this.isMuted) return;
+          const src = this.audioContext.createBufferSource();
+          src.buffer = this.buffers[name];
+          const gain = this.audioContext.createGain();
+          gain.gain.value = volume;
+          src.connect(gain).connect(this.masterGainNode);
+          src.start(0);
+        }
+      };
+
+      const CLICK_SOUND_URL = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/tick%20sound-5A7ZPHnVnaiVridnqSqH8g0pXgRdGp.wav?r8Tj';
+
+      // --- Farcade integration ---
+      function initFarcade() {
+        try {
+          if (!window.FarcadeSDK) return;
+          // Ready event
+          window.FarcadeSDK.singlePlayer.actions.ready();
+
+          // Play again handler
+          window.FarcadeSDK.on('play_again', () => {
+            restartGame();
+          });
+
+          // Toggle mute handler
+          window.FarcadeSDK.on('toggle_mute', (data) => {
+            soundManager.toggleMute(!!(data && data.isMuted));
+          });
+        } catch (e) {
+          console.warn('Farcade init error', e);
+        }
+      }
+      // Game configuration
+      const GAME_CONFIG = {
+        gridSize: 6,
+        timeLimit: 30,
+        lives: 3,
+        hintCount: 3
+      };
+
+      // Game state
+      let gameState = {
+        score: 0,
+        lives: GAME_CONFIG.lives,
+        timeLeft: GAME_CONFIG.timeLimit,
+        hintCount: GAME_CONFIG.hintCount,
+        selectedTile: null,
+        missionTargets: [],
+        gridData: [],
+        timer: null,
+        isGameActive: false
+      };
+
+      // Available image assets (36 items, 50x50)
+      const IMAGE_ASSETS = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/1-bFfSJBx4Hl2uSiwF9vmeSwTcxTwTHT.png?Nbdx",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/2-ILoWTF20xTlSKIEwB1AvKIB5t2dxP6.png?etzJ",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/3-Z4Jef4IyT1DUGSFNswCp1S7EhJZMkP.png?uUqe",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/4-B4jQOvbgkhbwYxMtAAC8xvITXhtWzO.png?fZvw",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/5-ZQ3HitZFBs870oaRYxGPYHQq3HY8bO.png?5QIt",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/6-o3NbWJTcV60F89qHAI2Uip1v6HBQtj.png?1Frv",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/7-g5HiFhF8zv985WPOApNIiYLXvnx90h.png?QXko",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/8-7IdQbqJXEFgnzXBA9ZOZs90ARawSI0.png?xHMo",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/9-dDsKFzTGEIQPfHCHyOTJFQag9tgfyK.png?26oe",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/10-7Hm02zppQ1pGYQuNA6UvoxSe90Fj43.png?6bl3",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/11-agTlNxpki1cHdB38huvRYIq4XsOLfH.png?AXDc",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/12-pdNKYCU3jcAdgMllcxd8vBchlMk41z.png?0KpT",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/13-TEqaruc4ha9MRTE4hIk6lB78IjqtBd.png?AFme",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/14-HNbV33jmSSXzZVrECeTOZPiclCfFti.png?TWl9",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/15-M3oNqrxTIFK2pmt2JLjFKrbKrvefz6.png?G36m",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/16-6ZeapY7FfAG5LHwAad8xezndE4SsBQ.png?6AJJ",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/17-tTi2PyJSV45Q5MqXxKptK2ZgfvFCaZ.png?ukVd",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/18-ii6bcHJlS1i5meiiesG7gex3g9DrYM.png?1Rbd",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/19-t4QkCAfTDQASa87ckWbEraSvBgkZpV.png?dat3",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/20-CDsZWMAbyDNKst5ymJCZoB9xRQ3zFX.png?XYa8",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/21-YamL0qqQbOKsGfUBPFGqhCjBSzyXTi.png?caMp",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/22-0nJe7IZm0LDYxhlF3fg1hhJa3Pp9ta.png?CZYF",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/23-r6MmgCnnIdedQIzMI0orEUw4jVXjpn.png?fas2",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/24-JMi5ULk74tFTMXm6Oz0RnMaSwjyB43.png?kwEw",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/25-0bQI9Pun7uRIUhKcbxQ8isoNZqjB87.png?phOc",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/26-P5bI6CLFo8NBJJuxPU4nlrfGeaQknf.png?frMC",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/27-E4ueSfm9xplcr4LULdlevpkC2vODg0.png?5Tsq",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/28-pbWanMiKATtdT4IYvYGefWeXSmLk6E.png?OIlw",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/29-9qebsfYbmGDCpqJ2Pa3y5FOvsZtsRl.png?dkXS",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/30-k1tEN1ai8yq9TRVLduWBqrfYQ3cQjP.png?HQHv",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/31-esYJLbsRFr6LPli3ORAI99fCjmIkxy.png?Bh3i",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/32-1X8zJF5mZfmRNs5ckNim7WLyFVL5Fl.png?aqYG",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/33-5zLJhsoTiazdhksN1aFJowrxksIdKa.png?pgT4",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/34-ryPfLov1Pl9CDXmwJ6MseXIVGr9y3Z.png?Hrvl",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/35-6LBF5tXJZ88oLHbGHzBL0lo5n7isnV.png?2kup",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/36-wZiJFqmQp5yhQOtokoSNobGPrtvlsl.png?ctL5"
+      ];
+
+      // DOM elements
+      const gameGrid = document.getElementById('game-grid');
+      const scoreElement = document.getElementById('score');
+      const timerElement = document.getElementById('timer');
+      const livesElement = document.getElementById('lives');
+      const hintButton = document.getElementById('hint-button');
+      const targetElements = [
+        document.getElementById('target-1'),
+        document.getElementById('target-2'),
+        document.getElementById('target-3')
+      ];
+      const gameOverlay = document.getElementById('game-overlay');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayScore = document.getElementById('overlay-score');
+      const playAgainBtn = document.getElementById('play-again-btn');
+      const backBtn = document.getElementById('back-btn');
+      const soundBtn = document.getElementById('sound-btn');
+
+      // Initialize game
+      function initGame() {
+        createGrid();
+        generateMissionTargets();
+        startTimer();
+        addEventListeners();
+        gameState.isGameActive = true;
+      }
+
+      // Create 6x6 grid
+      function createGrid() {
+        gameGrid.innerHTML = '';
+        gameState.gridData = [];
+
+        // Generate random image types for the grid
+        const imageTypes = [];
+        for (let i = 0; i < 36; i++) {
+          imageTypes.push(Math.floor(Math.random() * IMAGE_ASSETS.length));
+        }
+
+        // Create grid tiles
+        for (let row = 0; row < GAME_CONFIG.gridSize; row++) {
+          gameState.gridData[row] = [];
+          for (let col = 0; col < GAME_CONFIG.gridSize; col++) {
+            const index = row * GAME_CONFIG.gridSize + col;
+            const imageType = imageTypes[index];
+            
+            const tile = document.createElement('div');
+            tile.className = 'grid-tile';
+            tile.dataset.row = row;
+            tile.dataset.col = col;
+            tile.dataset.imageType = imageType;
+            
+            // Create image element
+            const img = document.createElement('img');
+            img.src = IMAGE_ASSETS[imageType];
+            img.alt = `Image ${imageType}`;
+            tile.appendChild(img);
+
+            gameGrid.appendChild(tile);
+            gameState.gridData[row][col] = imageType;
+          }
+        }
+      }
+
+      // Generate mission targets
+      function generateMissionTargets() {
+        gameState.missionTargets = [];
+        const availableTypes = [...new Set(gameState.gridData.flat())];
+        
+        for (let i = 0; i < 3; i++) {
+          const randomType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+          gameState.missionTargets.push(randomType);
+          
+          // Update target display
+          targetElements[i].style.backgroundImage = `url(${IMAGE_ASSETS[randomType]})`;
+          targetElements[i].style.backgroundSize = 'contain';
+          targetElements[i].style.backgroundPosition = 'center';
+          targetElements[i].style.backgroundRepeat = 'no-repeat';
+          targetElements[i].style.backgroundColor = 'transparent';
+          targetElements[i].classList.add('active');
+        }
+      }
+
+      // Start timer
+      function startTimer() {
+        gameState.timer = setInterval(() => {
+          gameState.timeLeft--;
+          timerElement.textContent = gameState.timeLeft;
+          
+          if (gameState.timeLeft <= 10) {
+            timerElement.style.color = '#ff5555';
+          } else {
+            timerElement.style.color = '#f1fa8c';
+          }
+          
+          if (gameState.timeLeft <= 0) {
+            endGame('Time\'s up!');
+          }
+        }, 1000);
+      }
+
+      // Handle tile click
+      function handleTileClick(event) {
+        if (!gameState.isGameActive) return;
+        
+        const tile = event.target.closest('.grid-tile');
+        if (!tile) return;
+        
+        // Initialize and play click sound on user interaction
+        if (!soundManager.isInitialized) {
+          soundManager.init();
+          soundManager.load('click', CLICK_SOUND_URL).then(() => soundManager.play('click', 0.6));
+        } else {
+          soundManager.play('click', 0.6);
+        }
+
+        const row = parseInt(tile.dataset.row);
+        const col = parseInt(tile.dataset.col);
+        const imageType = parseInt(tile.dataset.imageType);
+        
+        // Check if this image matches any mission target
+        const targetIndex = gameState.missionTargets.indexOf(imageType);
+        
+        if (targetIndex !== -1) {
+          // Correct match!
+          tile.classList.add('correct');
+          setTimeout(() => {
+            tile.classList.remove('correct');
+            tile.classList.add('removed');
+          }, 600);
+          
+          // Replace this mission target with a new one that exists on the board after this click
+          const flatTypes = gameState.gridData.flat();
+          const typeCounts = {};
+          for (let i = 0; i < flatTypes.length; i++) {
+            const t = flatTypes[i];
+            typeCounts[t] = (typeCounts[t] || 0) + 1;
+          }
+          // Avoid picking the clicked type if it was the last one (it will change)
+          let availableTypes = Object.keys(typeCounts).map(Number).filter(t => !(t === imageType && typeCounts[t] === 1));
+          if (availableTypes.length === 0) {
+            availableTypes = Object.keys(typeCounts).map(Number);
+          }
+          const newTargetImageType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+          gameState.missionTargets[targetIndex] = newTargetImageType;
+
+          // Update mission target display
+          targetElements[targetIndex].style.backgroundImage = `url(${IMAGE_ASSETS[newTargetImageType]})`;
+          targetElements[targetIndex].style.backgroundSize = 'contain';
+          targetElements[targetIndex].style.backgroundPosition = 'center';
+          targetElements[targetIndex].style.backgroundRepeat = 'no-repeat';
+          targetElements[targetIndex].style.backgroundColor = 'transparent';
+          targetElements[targetIndex].textContent = '';
+          
+          // Update score
+          gameState.score += 10;
+          scoreElement.textContent = gameState.score;
+          
+          // Add bonus time for correct catch
+          gameState.timeLeft += 5;
+          timerElement.textContent = gameState.timeLeft;
+          if (gameState.timeLeft > 10) {
+            timerElement.style.color = '#f1fa8c';
+          }
+          
+          // Randomize new image for this tile
+          setTimeout(() => {
+            randomizeNewImage(tile, row, col);
+          }, 800);
+        } else {
+          // Incorrect match
+          tile.classList.add('incorrect');
+          setTimeout(() => {
+            tile.classList.remove('incorrect');
+          }, 500);
+          
+          // Lose a life
+          gameState.lives--;
+          updateLivesDisplay();
+          
+          if (gameState.lives <= 0) {
+            endGame('Out of lives!');
+          }
+        }
+      }
+
+      // Randomize new image for a tile
+      function randomizeNewImage(tile, row, col) {
+        // Remove removed class
+        tile.classList.remove('removed');
+        
+        // Generate new random image type
+        const newImageType = Math.floor(Math.random() * IMAGE_ASSETS.length);
+        
+        // Update tile data
+        tile.dataset.imageType = newImageType;
+        gameState.gridData[row][col] = newImageType;
+        
+        // Update tile image
+        const img = tile.querySelector('img');
+        if (img) {
+          img.src = IMAGE_ASSETS[newImageType];
+        } else {
+          // If no img element, create one
+          const newImg = document.createElement('img');
+          newImg.src = IMAGE_ASSETS[newImageType];
+          newImg.alt = `Image ${newImageType}`;
+          tile.appendChild(newImg);
+        }
+        
+        // Add entrance animation
+        tile.style.transform = 'scale(0)';
+        setTimeout(() => {
+          tile.style.transform = 'scale(1)';
+        }, 100);
+      }
+
+      // Update lives display
+      function updateLivesDisplay() {
+        const hearts = livesElement.querySelectorAll('.heart');
+        for (let i = 0; i < hearts.length; i++) {
+          hearts[i].style.opacity = i < gameState.lives ? '1' : '0.3';
+        }
+      }
+
+      // Use hint
+      function useHint() {
+        if (gameState.hintCount <= 0 || gameState.missionTargets.length === 0) return;
+
+        gameState.hintCount--;
+        hintButton.querySelector('span:last-child').textContent = `x${gameState.hintCount}`;
+
+        // Find all tiles that match any current mission target
+        const matchingTiles = [];
+        for (let row = 0; row < GAME_CONFIG.gridSize; row++) {
+          for (let col = 0; col < GAME_CONFIG.gridSize; col++) {
+            const type = gameState.gridData[row][col];
+            if (gameState.missionTargets.includes(type)) {
+              matchingTiles.push({ row, col });
+            }
+          }
+        }
+
+        if (matchingTiles.length > 0) {
+          const randomTile = matchingTiles[Math.floor(Math.random() * matchingTiles.length)];
+          const tileElement = gameGrid.querySelector(`[data-row="${randomTile.row}"][data-col="${randomTile.col}"]`);
+          if (tileElement) {
+            tileElement.classList.add('hint');
+            setTimeout(() => {
+              tileElement.classList.remove('hint');
+            }, 2400);
+          }
+        }
+
+        if (gameState.hintCount <= 0) {
+          hintButton.disabled = true;
+          hintButton.style.opacity = '0.5';
+        }
+      }
+
+      // End game
+      function endGame(reason) {
+        gameState.isGameActive = false;
+        clearInterval(gameState.timer);
+        
+        // Send game over to Farcade and do not show a custom overlay
+        try {
+          if (window.FarcadeSDK) {
+            window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+          }
+        } catch (e) {
+          console.warn('Farcade gameOver error', e);
+        }
+      }
+
+      // Restart game
+      function restartGame() {
+        gameState = {
+          score: 0,
+          lives: GAME_CONFIG.lives,
+          timeLeft: GAME_CONFIG.timeLimit,
+          hintCount: GAME_CONFIG.hintCount,
+          selectedTile: null,
+          missionTargets: [],
+          gridData: [],
+          timer: null,
+          isGameActive: false
+        };
+        
+        scoreElement.textContent = '0';
+        timerElement.textContent = GAME_CONFIG.timeLimit;
+        timerElement.style.color = '#f1fa8c';
+        updateLivesDisplay();
+        
+        hintButton.disabled = false;
+        hintButton.style.opacity = '1';
+        hintButton.querySelector('span:last-child').textContent = `x${GAME_CONFIG.hintCount}`;
+        
+        gameOverlay.style.display = 'none';
+        initGame();
+      }
+
+      // Add event listeners
+      function addEventListeners() {
+        gameGrid.addEventListener('click', handleTileClick);
+        hintButton.addEventListener('click', useHint);
+        playAgainBtn.addEventListener('click', restartGame);
+        backBtn.addEventListener('click', () => {
+          if (confirm('Are you sure you want to go back?')) {
+            // Handle back navigation
+            console.log('Back button clicked');
+          }
+        });
+        soundBtn.addEventListener('click', () => {
+          // Toggle sound
+          soundBtn.textContent = soundBtn.textContent === '🔊' ? '🔇' : '🔊';
+        });
+      }
+
+      // Initialize game when page loads
+      window.addEventListener('load', () => {
+        initFarcade();
+        initGame();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1280 @@
+<!doctype html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Find It</title>
+    <style>
+      /* Reset CSS */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      @font-face {
+        font-family: "PressStart2P";
+        src: url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        height: 100vh;
+        width: 100vw;
+        background-color: #f5f5f5;
+        overflow: hidden;
+      }
+
+      #game-container {
+        background-color: #ffffff;
+        padding: 10px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 98%;
+        height: 98%;
+        max-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      #info-panel {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 15px;
+        background: linear-gradient(to bottom, #e5e5de, #fdf8ff);
+        border-radius: 8px;
+        width: 100%;
+        margin-bottom: 10px;
+        color: #333333;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+      }
+
+      #info-panel::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(to right, #cfc2ab, #e5e5de, #cfc2ab);
+      }
+
+      #info-panel::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(to right, transparent, #cfc2ab, transparent);
+      }
+
+      #info-panel span {
+        display: flex;
+        align-items: center;
+        font-size: 0.9em;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        position: relative;
+        z-index: 1;
+        min-width: 100px;
+        justify-content: center;
+      }
+
+      #info-panel span span {
+        margin-left: 8px;
+        font-size: 1.1em;
+        font-weight: 700;
+        text-transform: none;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background-color: rgba(255, 255, 255, 0.5);
+        min-width: 40px;
+        text-align: center;
+      }
+
+      #level-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      #score-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      #timer-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+          border-color: #cfc2ab;
+        }
+        50% {
+          transform: scale(1.05);
+          border-color: #f44336;
+        }
+        100% {
+          transform: scale(1);
+          border-color: #cfc2ab;
+        }
+      }
+
+      .timer-warning {
+        animation: pulse 1s infinite;
+      }
+
+      #game-board-container {
+        position: relative;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-grow: 1;
+        overflow: hidden;
+        padding: 0 10px;
+      }
+
+      #game-board {
+        display: grid;
+        gap: 4px;
+        border: 2px solid #e0e0e0;
+        padding: 8px;
+        border-radius: 5px;
+        width: 100%;
+        flex-grow: 1;
+        align-content: center;
+        max-width: 85vh;
+        margin: 0 auto;
+        justify-content: center;
+        background-color: #f5f5f5;
+        transition: transform 0.5s ease-in-out;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      #connection-canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .tile {
+        border: 2px solid #e0e0e0;
+        border-radius: 5px;
+        background-color: #ffffff;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .tile:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .selected {
+        border-color: #4caf50;
+        box-shadow: 0 0 5px 2px rgba(76, 175, 80, 0.3);
+        transform: scale(1.05);
+      }
+
+      .game-over {
+        pointer-events: none;
+        opacity: 0.7;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-3px);
+        }
+        75% {
+          transform: translateX(3px);
+        }
+      }
+
+      .invalid-shake {
+        animation: shake 0.3s ease-in-out;
+        border-color: #ff5252 !important;
+      }
+
+      .tile.removed {
+        visibility: hidden;
+        pointer-events: none;
+        background-color: transparent;
+        border: none;
+      }
+
+      .slide-out {
+        transform: translateX(-100%);
+      }
+
+      .slide-in {
+        transform: translateX(100%);
+      }
+
+      .slide-in.active {
+        transform: translateX(0);
+      }
+
+      #surrender-button {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 40px;
+        height: 40px;
+        background-color: #f44336;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+        z-index: 1000;
+      }
+
+      #surrender-button:hover {
+        transform: scale(1.1);
+        background-color: #d32f2f;
+      }
+
+      #surrender-button:active {
+        transform: scale(0.95);
+      }
+
+      #surrender-button::before {
+        content: "🏳️";
+        font-size: 20px;
+      }
+
+      /* Tutorial Popup Styles */
+      .tutorial-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+      }
+
+      .tutorial-popup {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        max-width: 340px;
+        width: 90%;
+        z-index: 1001;
+      }
+
+      .tutorial-title {
+        text-align: center;
+        font-size: 22px;
+        color: #4caf50;
+        margin-bottom: 15px;
+        font-weight: 600;
+      }
+
+      .tutorial-section {
+        margin: 10px 0;
+        text-align: center;
+      }
+
+      .tutorial-section.main-rule {
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+      }
+
+      .tutorial-section p {
+        margin: 5px 0 10px 0;
+        font-size: 14px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      .tutorial-button {
+        display: block;
+        width: 80%;
+        margin: 20px auto 0;
+        padding: 12px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .tutorial-button:hover {
+        background-color: #45a049;
+        transform: scale(1.05);
+      }
+
+      .tutorial-rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 5px 0;
+        gap: 8px;
+      }
+
+      .tutorial-rule img {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+        border-radius: 4px;
+        background-color: #f5f5f5;
+        padding: 2px;
+      }
+
+      .tutorial-rule .arrow-icon {
+        font-size: 24px;
+        color: #2196f3;
+      }
+
+      /* CSS for Path Examples */
+      .path-examples-container {
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .example-case {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+      }
+
+      .example-case p {
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 5px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+      }
+
+      .tutorial-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 24px);
+        grid-template-rows: repeat(3, 24px);
+        gap: 2px;
+        position: relative;
+        width: fit-content;
+        height: 76px; /* 24*3 + 2*2 */
+      }
+
+      .tutorial-grid-tile {
+        width: 24px;
+        height: 24px;
+        background-color: #e0e0e0;
+        border-radius: 4px;
+      }
+
+      .tutorial-grid-tile.pokemon {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/1-lSGs4JxS2icWT8EX5RLVuSguoZLfLw.png?4f79");
+        background-size: 80%;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-color: #f5f5f5;
+      }
+
+      /* CSS for SVG paths */
+      .tutorial-path-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+  </head>
+  <body>
+    <button class="tutorial-button" id="startGameButton" style="display: none">Play Now</button>
+
+    <div id="playnow-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.6); z-index:2000; display:flex; align-items:center; justify-content:center;">
+      <button id="playnow-btn" style="padding:20px 40px; font-size:2rem; border-radius:12px; border:none; background:#4caf50; color:white; font-weight:bold; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,0.2);">Play Now</button>
+    </div>
+
+    <div id="game-container">
+      <div id="info-panel">
+        <span>Level: <span id="level-display">1</span></span>
+        <span>Score: <span id="score-display">0</span></span>
+        <span>Time: <span id="timer-display">120</span>s</span>
+      </div>
+      <div
+        id="mission-panel"
+        style="display: flex; justify-content: center; align-items: center; margin: 10px 0; gap: 24px"
+      ></div>
+      <div id="game-board-container">
+        <div id="game-board"></div>
+        <canvas id="connection-canvas"></canvas>
+      </div>
+    </div>
+    <button id="surrender-button" title="Surrender"></button>
+
+    <script>
+      // Game configuration
+      const LEVEL_CONFIG = [
+        { rows: 4, cols: 3, time: 160 }, // Màn 1
+        { rows: 4, cols: 4, time: 154 }, // Màn 2
+        { rows: 5, cols: 4, time: 148 }, // Màn 3
+        { rows: 6, cols: 4, time: 142 }, // Màn 4
+        { rows: 6, cols: 5, time: 136 }, // Màn 5
+        { rows: 8, cols: 5, time: 130 }, // Màn 6
+        { rows: 8, cols: 6, time: 124 }, // Màn 7
+        { rows: 9, cols: 6, time: 118 }, // Màn 8
+        { rows: 10, cols: 6, time: 112 }, // Màn 9
+        { rows: 10, cols: 8, time: 106 }, // Màn 10
+        { rows: 11, cols: 8, time: 100 }, // Màn 11
+        { rows: 12, cols: 8, time: 94 }, // Màn 12
+        { rows: 13, cols: 8, time: 88 }, // Màn 13
+        { rows: 14, cols: 8, time: 82 }, // Màn 14
+        { rows: 14, cols: 10, time: 76 }, // Màn 15
+      ];
+
+      const ASSET_FILENAMES = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/14-jLTpVYZQLzJxCV4HTX8vF1OPMzBTfe.png?okh9",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/12-qTMjOMFAcf7ZXDwkHEziOHTAFn3agR.png?Kxv1",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/16-homnRw9lnk7YN8UPgPWCIiIho227mT.png?AY4w",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/8-rsMvIpbaltPGc25e6gljuigtuI3ipf.png?CkI8",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/18-NRdfmCug8ZcA7rduddnIhqeRbNZPTN.png?vGCh",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/3-9FPDfcq0kglGnfj8We8jhRuXNPUtwR.png?iLg6",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/4-silid0bTxNxgUPBR35wwoeOUCQ6g0c.png?YMGr",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/9-UOkmc2RoBFynO6gAR7EU3m14qceddV.png?zIEr",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/7-ZPT828LBxW9DD8kV43JIXu9QKaDgC2.png?UIyX",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/2-9r9BhcsS9hbEsvBrUBW6QkMVYsxtU7.png?LmBf",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/6-sA477BmV3n7g7Eug7wis1nkmTBL7XY.png?GbPC",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/10-i9nihUmJUD6J79COZDg1uXIOj9L9mm.png?E2QA",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/11-4hSU7Ec1F3qoXURndU73Mq139oZcX2.png?bMnj",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/20-rzJRJYBKFGk2jheOQrEV4qsd90wSc2.png?OAoe",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/17-ZDapw4DbRVWm8IDLVn1xbQwX5XE3e1.png?5vc9",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/19-vQ1ourBd8nBUN0B9ItyAjX6cVgu2NX.png?5oT2",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/1-lSGs4JxS2icWT8EX5RLVuSguoZLfLw.png?4f79",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/5-c6hWOMurhN6QoRTyKs8KKrRYGgp8ml.png?msir",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/15-ONon4rJ8rcZODUc7xR9nEiHcBA9d0i.png?dI5L",
+      ];
+      // Game state variables
+      let boardData = [];
+      let selectedTile = null;
+      let currentLevel = 1;
+      let score = 0;
+      let timerValue = 0;
+      let timerInterval = null;
+      let isMuted = false;
+      // --- THÊM BIẾN NHIỆM VỤ ---
+      let missionImages = [];
+      let missionCount = 0; // Đếm số hình đã tìm đúng trong màn
+      // Sound effects
+      const sounds = {
+        start: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/start%20game-JQRyvQH25hvqlMBqsgbhUNcq4J3daH.wav?xjh8",
+        ),
+        remove: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/remove-QrV1l6YtmlCoTsLB61yi2oEo4lvuQ4.wav?3diY",
+        ),
+        place: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/place-tlIFt3CHaJccFgIsZ25bZl4KRoD5iT.wav?WR1l",
+        ),
+        gameResult: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/gameresult-5KCj2fKvUHmRlDmLU8eIMdxVBcmu0K.wav?bBqz",
+        ),
+        click: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/click-dcKBLHPMe5P8qGam5NXbtkqT7w38N6.wav?E0y6",
+        ),
+        bonus: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/level%20up-B3XySlPohRZHqvMnDalcKsggyG1LJf.wav?Aq1O",
+        ),
+      };
+      // Function to play sound
+      function playSound(soundName) {
+        if (sounds[soundName] && !isMuted) {
+          sounds[soundName].currentTime = 0;
+          sounds[soundName].play().catch((e) => console.log("Error playing sound:", e));
+        }
+      }
+
+      // Initialize Farcade SDK
+      function initializeFarcade() {
+        try {
+          // Initialize SDK
+          const sdk = window.FarcadeSDK;
+          // Ready Check
+          sdk.singlePlayer.actions.ready();
+          console.log("Farcade SDK: Game ready");
+          // Play Again handler
+          sdk.on("play_again", () => {
+            console.log("Farcade SDK: Play again requested - Resetting game state...");
+
+            // --- BẮT ĐẦU RESET ---
+            if (timerInterval) {
+              clearInterval(timerInterval);
+              timerInterval = null;
+            }
+            boardData = [];
+            selectedTile = null;
+            score = 0;
+            currentLevel = 1;
+            timerValue = 0;
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = currentLevel;
+            gameBoardElement.classList.remove("game-over");
+            gameBoardElement.innerHTML = "";
+
+            const canvas = document.getElementById("connection-canvas");
+            if (canvas) {
+              const ctx = canvas.getContext("2d");
+              if (canvas.width > 0 && canvas.height > 0) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+              } else {
+                console.warn("Canvas size invalid during reset, attempting clear anyway.");
+                ctx.clearRect(0, 0, canvas.width || 1, canvas.height || 1);
+              }
+            }
+
+            gameBoardElement.classList.remove("slide-out", "slide-in", "active");
+            showPlayNowOverlay();
+            console.log("Game reset complete for Play Again.");
+            // --- KẾT THÚC RESET ---
+          });
+          // Mute handler
+          sdk.on("toggle_mute", (data) => {
+            if (data && typeof data.isMuted === "boolean") {
+              isMuted = data.isMuted;
+              Object.values(sounds).forEach((sound) => {
+                sound.muted = isMuted;
+              });
+            }
+          });
+          // Game Start
+          sdk.singlePlayer.actions.gameStart({
+            gameId: "find-it",
+            gameName: "Find It",
+            gameVersion: "1.0.0",
+            gameDescription: "A classic matching game where players connect matching tiles",
+            gameInstructions: "Connect matching tiles with a path of up to 2 turns to remove them!",
+          });
+
+          addHapticFeedback();
+        } catch (error) {
+          console.error("Error initializing Farcade SDK:", error);
+        }
+      }
+
+      // Add haptic feedback
+      function addHapticFeedback() {
+        if (!window.FarcadeSDK) return;
+        const sdk = window.FarcadeSDK;
+
+        // Original functions
+        const originalHandleBoardClick = handleBoardClick;
+        const originalLoadLevel = loadLevel;
+        const originalHandleNoMoreMoves = handleNoMoreMoves;
+
+        // Override functions with haptic feedback
+        handleBoardClick = function (event) {
+          originalHandleBoardClick(event);
+          try {
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (e) {
+            console.warn("Haptic feedback failed:", e);
+          }
+        };
+
+        loadLevel = function (levelNumber) {
+          originalLoadLevel(levelNumber);
+          try {
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (e) {
+            console.warn("Haptic feedback failed:", e);
+          }
+        };
+
+        handleNoMoreMoves = function () {
+          originalHandleNoMoreMoves();
+          try {
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (e) {
+            console.warn("Haptic feedback failed:", e);
+          }
+        };
+      }
+
+      // DOM elements
+      const gameBoardElement = document.getElementById("game-board");
+      const levelDisplay = document.getElementById("level-display");
+      const scoreDisplay = document.getElementById("score-display");
+      const timerDisplay = document.getElementById("timer-display");
+      // Initialize game
+      function initGame() {
+        startNewGame();
+      }
+
+      // Show Play Now overlay
+      function showPlayNowOverlay() {
+        const overlay = document.getElementById("playnow-overlay");
+        overlay.style.display = "flex";
+      }
+      // Hide Play Now overlay
+      function hidePlayNowOverlay() {
+        const overlay = document.getElementById("playnow-overlay");
+        overlay.style.display = "none";
+      }
+      // Start new game (reset state and UI)
+      function startNewGame() {
+        hidePlayNowOverlay();
+        // Reset all game state
+        boardData = [];
+        selectedTile = null;
+        score = 0;
+        currentLevel = 1;
+        timerValue = 0;
+        timerInterval = null;
+        // Reset UI elements
+        scoreDisplay.textContent = score;
+        levelDisplay.textContent = currentLevel;
+        timerDisplay.textContent = 50;
+        gameBoardElement.classList.remove("game-over");
+        gameBoardElement.innerHTML = "";
+
+        // Clear canvas
+        const canvas = document.getElementById("connection-canvas");
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Add event listeners
+        addEventListeners();
+        // Load first level
+        loadLevel(currentLevel);
+        // Play start sound
+        playSound("start");
+        // Initialize Farcade SDK
+        initializeFarcade();
+      }
+
+      // Get available assets for current level
+      function getAvailableAssets(level) {
+        let availableCount = 6;
+        if (level >= 3) availableCount = 8;
+        if (level >= 5) availableCount = 10;
+        if (level >= 7) availableCount = 12;
+        if (level >= 9) availableCount = 14;
+        if (level >= 11) availableCount = 16;
+        if (level >= 13) availableCount = 18;
+        if (level >= 14) availableCount = 20;
+
+        return Array.from({ length: availableCount }, (_, i) => i + 1);
+      }
+
+      // --- HÀM RANDOM HÌNH NHIỆM VỤ ---
+      function getRandomMissionImage() {
+        const availableAssets = getAvailableAssets(currentLevel);
+        return availableAssets[Math.floor(Math.random() * availableAssets.length)];
+      }
+      // --- HIỂN THỊ NHIỆM VỤ ---
+      function renderMissionPanel() {
+        const missionPanel = document.getElementById("mission-panel");
+        missionPanel.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const div = document.createElement("div");
+          div.className = "mission-image";
+          div.style.width = "48px";
+          div.style.height = "48px";
+          div.style.border = "2px solid #4caf50";
+          div.style.borderRadius = "8px";
+          div.style.background = `#fff url(${ASSET_FILENAMES[missionImages[i] - 1]}) center/contain no-repeat`;
+          div.style.position = "relative";
+          missionPanel.appendChild(div);
+        }
+      }
+      // --- LẤY DANH SÁCH HÌNH CÒN TRÊN BẢNG ---
+      function getCurrentBoardTypes() {
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const { rows, cols } = config;
+        const typeSet = new Set();
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            const val = boardData[r][c];
+            if (val > 0) typeSet.add(val);
+          }
+        }
+        return Array.from(typeSet);
+      }
+      // --- RESET NHIỆM VỤ ---
+      function resetMissions() {
+        const availableTypes = getCurrentBoardTypes();
+        // Nếu số hình trên bảng < 3 thì lặp lại cho đủ 3 hình
+        let missionPool = [...availableTypes];
+        while (missionPool.length < 3) missionPool = missionPool.concat(availableTypes);
+        // Xáo trộn
+        for (let i = missionPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [missionPool[i], missionPool[j]] = [missionPool[j], missionPool[i]];
+        }
+        missionImages = missionPool.slice(0, 3);
+        missionCount = 0;
+        renderMissionPanel();
+      }
+      // --- SỬA LẠI LOAD LEVEL ---
+      function loadLevel(levelNumber) {
+        currentLevel = levelNumber;
+        levelDisplay.textContent = currentLevel;
+        gameBoardElement.classList.remove("game-over");
+        // Tính số hình cần tìm và thời gian mỗi màn
+        let baseTime = 50;
+        let baseCount = 10;
+        let time = baseTime - (levelNumber - 1) * 2;
+        let count = baseCount + (levelNumber - 1) * 2;
+        if (time < 10) time = 10;
+        // Random bảng như cũ
+        const config = LEVEL_CONFIG[levelNumber - 1];
+        const { rows, cols } = config;
+        const numTiles = rows * cols;
+        // --- RANDOM NHIỀU NHẤT ASSET KHÁC NHAU ---
+        let tileValues = [];
+        if (numTiles <= ASSET_FILENAMES.length) {
+          // Lấy random không trùng lặp
+          const assetIndexes = Array.from({length: ASSET_FILENAMES.length}, (_,i)=>i+1);
+          for (let i = assetIndexes.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [assetIndexes[i], assetIndexes[j]] = [assetIndexes[j], assetIndexes[i]];
+          }
+          tileValues = assetIndexes.slice(0, numTiles);
+        } else {
+          // Lặp lại asset cho đủ số ô
+          let assetIndexes = [];
+          while (assetIndexes.length < numTiles) {
+            const batch = Array.from({length: ASSET_FILENAMES.length}, (_,i)=>i+1);
+            for (let i = batch.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [batch[i], batch[j]] = [batch[j], batch[i]];
+            }
+            assetIndexes = assetIndexes.concat(batch);
+          }
+          tileValues = assetIndexes.slice(0, numTiles);
+        }
+        // --- END RANDOM ---
+        boardData = Array(rows + 2)
+          .fill()
+          .map(() => Array(cols + 2).fill(-1));
+        let tileIndex = 0;
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            boardData[r][c] = tileValues[tileIndex++];
+          }
+        }
+        renderBoard();
+        resetMissions();
+        // Lưu số hình cần tìm cho màn này
+        window._missionTargetCount = count;
+        if (timerInterval) clearInterval(timerInterval);
+        timerValue = time;
+        timerDisplay.textContent = timerValue;
+        timerInterval = setInterval(() => {
+          timerValue--;
+          timerDisplay.textContent = timerValue;
+          if (timerValue <= 10) timerDisplay.classList.add("timer-warning");
+          else timerDisplay.classList.remove("timer-warning");
+          if (timerValue <= 0) {
+            clearInterval(timerInterval);
+            handleGameOver();
+          }
+        }, 1000);
+      }
+
+      // Render board
+      function renderBoard() {
+        gameBoardElement.innerHTML = "";
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const { rows, cols } = config;
+        const containerElement = document.getElementById("game-container");
+        const infoPanelElement = document.getElementById("info-panel");
+
+        const containerStyle = window.getComputedStyle(containerElement);
+        const boardStyle = window.getComputedStyle(gameBoardElement);
+
+        const containerPaddingY = parseFloat(containerStyle.paddingTop) + parseFloat(containerStyle.paddingBottom);
+        const boardMarginY = parseFloat(boardStyle.marginTop) + parseFloat(boardStyle.marginBottom);
+        const infoPanelHeight =
+          infoPanelElement.offsetHeight + parseFloat(window.getComputedStyle(infoPanelElement).marginBottom);
+        const availableHeight = containerElement.clientHeight - containerPaddingY - infoPanelHeight - boardMarginY - 16;
+        const availableWidth = gameBoardElement.clientWidth - 16;
+
+        const tileWidthBasedOnWidth = availableWidth / cols;
+        const tileHeightBasedOnHeight = availableHeight / rows;
+
+        let tileSize = Math.floor(Math.min(tileWidthBasedOnWidth, tileHeightBasedOnHeight)) - 4;
+        tileSize = Math.max(tileSize, 10);
+
+        gameBoardElement.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
+        gameBoardElement.style.gridTemplateRows = `repeat(${rows}, ${tileSize}px)`;
+
+        const canvas = document.getElementById("connection-canvas");
+        if (canvas) {
+          canvas.width = gameBoardElement.offsetWidth;
+          canvas.height = gameBoardElement.offsetHeight;
+        }
+
+        const gridContainer = document.createElement("div");
+        gridContainer.style.display = "grid";
+        gridContainer.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
+        gridContainer.style.gridTemplateRows = `repeat(${rows}, ${tileSize}px)`;
+        gridContainer.style.gap = "4px";
+        gridContainer.style.width = "100%";
+        gridContainer.style.height = "100%";
+
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            const tileValue = boardData[r][c];
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            tile.dataset.row = r;
+            tile.dataset.col = c;
+            tile.dataset.type = tileValue;
+            tile.style.width = `${tileSize}px`;
+            tile.style.height = `${tileSize}px`;
+
+            if (tileValue > 0) {
+              tile.style.backgroundImage = `url(${ASSET_FILENAMES[tileValue - 1]})`;
+            } else {
+              tile.classList.add("removed");
+            }
+
+            gridContainer.appendChild(tile);
+          }
+        }
+
+        gameBoardElement.appendChild(gridContainer);
+      }
+
+      // Start timer
+      function startTimer(timeLimit) {
+        timerValue = timeLimit;
+        timerDisplay.textContent = timerValue;
+
+        timerInterval = setInterval(() => {
+          timerValue--;
+          timerDisplay.textContent = timerValue;
+
+          if (timerValue <= 10) {
+            timerDisplay.classList.add("timer-warning");
+          } else {
+            timerDisplay.classList.remove("timer-warning");
+          }
+
+          if (timerValue <= 0) {
+            clearInterval(timerInterval);
+            timerDisplay.textContent = 0;
+            gameBoardElement.classList.add("game-over");
+            handleGameOver();
+          }
+        }, 1000);
+      }
+
+      // Check if level is complete
+      function checkLevelComplete() {
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const { rows, cols } = config;
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            if (boardData[r][c] > 0) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      // Find all valid moves
+      function findAllValidMoves() {
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const { rows, cols } = config;
+        const remainingTiles = [];
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            if (boardData[r][c] > 0) {
+              remainingTiles.push({ r, c, type: boardData[r][c] });
+            }
+          }
+        }
+
+        for (let i = 0; i < remainingTiles.length; i++) {
+          for (let j = i + 1; j < remainingTiles.length; j++) {
+            if (remainingTiles[i].type === remainingTiles[j].type) {
+              if (
+                isValidPath(
+                  { r: remainingTiles[i].r, c: remainingTiles[i].c },
+                  { r: remainingTiles[j].r, c: remainingTiles[j].c },
+                )
+              ) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      // Handle no more moves
+      function handleNoMoreMoves() {
+        console.log("No more moves, reshuffling remaining tiles...");
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const { rows, cols } = config;
+        let remainingValues = [];
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            if (boardData[r][c] > 0) {
+              remainingValues.push(boardData[r][c]);
+            }
+          }
+        }
+
+        for (let i = remainingValues.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [remainingValues[i], remainingValues[j]] = [remainingValues[j], remainingValues[i]];
+        }
+
+        let valueIndex = 0;
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            if (boardData[r][c] > 0) {
+              boardData[r][c] = remainingValues[valueIndex++];
+            }
+          }
+        }
+
+        renderBoard();
+        if (!findAllValidMoves()) {
+          setTimeout(handleNoMoreMoves, 100);
+        }
+      }
+
+      function checkLine(r1, c1, r2, c2) {
+        if (r1 === r2) {
+          const start = Math.min(c1, c2) + 1;
+          const end = Math.max(c1, c2) - 1;
+          for (let c = start; c <= end; c++) {
+            if (boardData[r1][c] > 0) return false;
+          }
+          return true;
+        }
+        if (c1 === c2) {
+          const start = Math.min(r1, r2) + 1;
+          const end = Math.max(r1, r2) - 1;
+          for (let r = start; r <= end; r++) {
+            if (boardData[r][c1] > 0) return false;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function isValidPath(coord1, coord2) {
+        if (coord1.r === coord2.r && coord1.c === coord2.c) return null;
+        if (checkLine(coord1.r, coord1.c, coord2.r, coord2.c)) return [coord1, coord2];
+
+        if (boardData[coord1.r][coord2.c] <= 0) {
+          if (checkLine(coord1.r, coord1.c, coord1.r, coord2.c) && checkLine(coord1.r, coord2.c, coord2.r, coord2.c)) {
+            return [coord1, { r: coord1.r, c: coord2.c }, coord2];
+          }
+        }
+
+        if (boardData[coord2.r][coord1.c] <= 0) {
+          if (checkLine(coord1.r, coord1.c, coord2.r, coord1.c) && checkLine(coord2.r, coord1.c, coord2.r, coord2.c)) {
+            return [coord1, { r: coord2.r, c: coord1.c }, coord2];
+          }
+        }
+
+        const config = LEVEL_CONFIG[currentLevel - 1];
+        const rows = config.rows;
+        const cols = config.cols;
+        const minTurns = Array(rows + 2)
+          .fill()
+          .map(() =>
+            Array(cols + 2)
+              .fill()
+              .map(() => 99),
+          );
+        const directions = [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ];
+        const queue = [{ r: coord1.r, c: coord1.c, turns: 0, dir: -1, parent: null }];
+        minTurns[coord1.r][coord1.c] = 0;
+
+        while (queue.length > 0) {
+          const current = queue.shift();
+          if (current.r === coord2.r && current.c === coord2.c) {
+            const path = [];
+            let node = current;
+            while (node) {
+              path.unshift({ r: node.r, c: node.c });
+              node = node.parent;
+            }
+            return path;
+          }
+
+          for (let i = 0; i < 4; i++) {
+            const [dr, dc] = directions[i];
+            const nr = current.r + dr;
+            const nc = current.c + dc;
+            const newDir = i;
+            const newTurns = current.turns + (current.dir !== -1 && current.dir !== newDir ? 1 : 0);
+
+            if (nr < 0 || nr > rows + 1 || nc < 0 || nc > cols + 1) continue;
+            if (boardData[nr][nc] > 0 && !(nr === coord2.r && nc === coord2.c)) continue;
+            if (newTurns > minTurns[nr][nc]) continue;
+            if (newTurns > 2) continue;
+
+            minTurns[nr][nc] = newTurns;
+            queue.push({ r: nr, c: nc, turns: newTurns, dir: newDir, parent: current });
+          }
+        }
+        return null;
+      }
+
+      // Draw connection line
+      function drawConnectionLine(path) {
+        const canvas = document.getElementById("connection-canvas");
+        if (!canvas) return;
+
+        const canvasRect = canvas.getBoundingClientRect();
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!path || path.length < 2) return;
+
+        ctx.beginPath();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#4caf50";
+        ctx.lineWidth = 4;
+
+        const startPoint = getGridCoordinate(path[0].r, path[0].c);
+        ctx.moveTo(startPoint.x - canvasRect.left, startPoint.y - canvasRect.top);
+
+        for (let i = 1; i < path.length; i++) {
+          const point = getGridCoordinate(path[i].r, path[i].c);
+          ctx.lineTo(point.x - canvasRect.left, point.y - canvasRect.top);
+        }
+
+        ctx.stroke();
+
+        setTimeout(() => {
+          if (ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }, 500);
+      }
+
+      // Get grid coordinate
+      function getGridCoordinate(r, c) {
+        const firstTile = gameBoardElement.querySelector("[data-row='1'][data-col='1']");
+        if (!firstTile) {
+          const config = LEVEL_CONFIG[currentLevel - 1];
+          const tileSize = parseFloat(gameBoardElement.style.gridTemplateColumns.split("px")[0]) || 30;
+          const gap = 4;
+          const x = (c - 1) * (tileSize + gap) + tileSize / 2;
+          const y = (r - 1) * (tileSize + gap) + tileSize / 2;
+          return { x, y };
+        }
+
+        const firstTileRect = firstTile.getBoundingClientRect();
+        const tileSize = firstTileRect.width;
+        const gap = 4;
+
+        const x = firstTileRect.left + (c - 1) * (tileSize + gap) + tileSize / 2;
+        const y = firstTileRect.top + (r - 1) * (tileSize + gap) + tileSize / 2;
+
+        return { x, y };
+      }
+
+      // Handle board click
+      function handleBoardClick(event) {
+        const tile = event.target;
+        if (!tile.classList.contains("tile") || tile.classList.contains("removed")) return;
+
+        playSound("click");
+
+        const row = parseInt(tile.dataset.row);
+        const col = parseInt(tile.dataset.col);
+        const type = parseInt(tile.dataset.type);
+        // Kiểm tra có trùng với hình nhiệm vụ nào không
+        let found = -1;
+        for (let i = 0; i < 3; i++) {
+          if (type === missionImages[i]) {
+            found = i;
+            break;
+          }
+        }
+        if (found !== -1) {
+          // Đúng nhiệm vụ
+          playSound("remove");
+          score += 10;
+          scoreDisplay.textContent = score;
+          // Random lại hình ở bảng
+          const availableAssets = getAvailableAssets(currentLevel);
+          const newType = availableAssets[Math.floor(Math.random() * availableAssets.length)];
+          boardData[row][col] = newType;
+          tile.dataset.type = newType;
+          tile.style.backgroundImage = `url(${ASSET_FILENAMES[newType - 1]})`;
+          // Random lại hình nhiệm vụ đó từ các hình còn lại trên bảng
+          const boardTypes = getCurrentBoardTypes();
+          if (boardTypes.length > 0) {
+            // Xáo trộn
+            for (let i = boardTypes.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [boardTypes[i], boardTypes[j]] = [boardTypes[j], boardTypes[i]];
+            }
+            missionImages[found] = boardTypes[0];
+          }
+          renderMissionPanel();
+          missionCount++;
+          if (missionCount >= (window._missionTargetCount || 10)) {
+            // Qua màn mới
+            clearInterval(timerInterval);
+            setTimeout(() => {
+              if (currentLevel < LEVEL_CONFIG.length) {
+                currentLevel++;
+                loadLevel(currentLevel);
+              } else {
+                handleGameOver();
+              }
+            }, 500);
+          }
+        } else {
+          // Sai nhiệm vụ
+          tile.classList.add("invalid-shake");
+          setTimeout(() => {
+            tile.classList.remove("invalid-shake");
+          }, 300);
+        }
+      }
+
+      // Add event listeners
+      function addEventListeners() {
+        gameBoardElement.addEventListener("click", handleBoardClick);
+        window.addEventListener("resize", renderBoard);
+        document.getElementById("surrender-button").addEventListener("click", () => {
+          handleSurrender();
+          gameBoardElement.classList.add("game-over");
+          if (timerInterval) {
+            clearInterval(timerInterval);
+          }
+        });
+        // Play Now button event
+        const playnowBtn = document.getElementById("playnow-btn");
+        if (playnowBtn) {
+          playnowBtn.onclick = () => {
+            startNewGame();
+          };
+        }
+      }
+
+      // Handle game over
+      function handleGameOver() {
+        if (timerInterval) clearInterval(timerInterval);
+        gameBoardElement.classList.add("game-over");
+        playSound("gameResult");
+        try {
+          const sdk = window.FarcadeSDK;
+          sdk.singlePlayer.actions.gameOver({
+            score: score,
+            gameState: {
+              level: currentLevel,
+              timeRemaining: timerValue,
+              isCompleted: false,
+            },
+          });
+          console.log("Farcade SDK: Game over reported with score", score);
+        } catch (error) {
+          console.error("Error reporting game over to Farcade SDK:", error);
+        }
+      }
+
+      // Handle surrender
+      function handleSurrender() {
+        if (timerInterval) clearInterval(timerInterval);
+        gameBoardElement.classList.add("game-over");
+        playSound("gameResult");
+        try {
+          const sdk = window.FarcadeSDK;
+          sdk.singlePlayer.actions.gameOver({
+            score: score,
+            gameState: {
+              level: currentLevel,
+              timeRemaining: timerValue,
+              isCompleted: false,
+              isSurrendered: true,
+            },
+          });
+          console.log("Farcade SDK: Game surrendered with score", score);
+        } catch (error) {
+          console.error("Error reporting surrender to Farcade SDK:", error);
+        }
+      }
+
+      // Initialize game and add event listeners
+      addEventListeners();
+      initGame();
+    </script>
+  </body>
+</html>

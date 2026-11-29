@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Miner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #gameCanvas {
+            display: block;
+            background-color: #2a2a2a;
+            margin: 0 auto;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .countdown-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .countdown-text {
+            color: #FFD700;
+            font-size: 72px;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #FFD700;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #FFD700;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .level-display {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFD700;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .target-display {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFD700;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        @keyframes hitEffect {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        .hit-effect {
+            position: absolute;
+            background-color: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: hitEffect 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="timer-display">Time: 60</div>
+        <div class="score-display">Gold: 0</div>
+        <div class="level-display">Level: 1</div>
+        <div class="target-display">Target: 1000</div>
+    </div>
+
+    <script>
+        // Game configuration
+        const config = {
+            gravity: 0.5,
+            baseHookSpeed: 8,
+            initialHookLength: 50,
+            maxHookLength: 1000,
+            levelTime: 60,
+            targetIncrease: 500,
+            initialTarget: 1000,
+            rockSpawnRate: 5000,
+            mouseSpawnRate: 8000,
+            mouseSpeed: 3,
+            swingSpeed: 0.008,
+            swingRange: Math.PI * 60 / 180,
+            extensionSpeed: 12,
+            goldValues: {
+                small: 100,
+                medium: 250,
+                large: 500,
+                diamond: 1000
+            },
+            weightMultipliers: {
+                small: 0.8,
+                medium: 0.5,
+                large: 0.3,
+                diamond: 0.6,
+                rock: 0.4
+            }
+        };
+
+        // Game state
+        let canvas, ctx;
+        let hook = {
+            x: 400,
+            y: 150,
+            angle: Math.PI/2,
+            length: config.initialHookLength,
+            isSwinging: true,
+            isExtending: false,
+            isRetracting: false,
+            hasTarget: false,
+            target: null,
+            swingDirection: 1,
+            holdStartTime: 0,
+            lastUpdateTime: 0,
+            swingProgress: 0
+        };
+        let golds = [];
+        let rocks = [];
+        let mice = [];
+        let score = 0;
+        let level = 1;
+        let target = config.initialTarget;
+        let timeLeft = config.levelTime;
+        let gameActive = true;
+        let lastRockSpawn = 0;
+        let lastMouseSpawn = 0;
+        let timerInterval;
+        let groundImage = new Image();
+        groundImage.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/e6SVqQzs33YT/ground%20road%201-IXntSM1N57vpA5FxDifD4IqSfWI78V.png?N01u';
+
+        // Initialize game
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.width = 800;
+            canvas.height = 600;
+            
+            canvas.addEventListener('mousedown', startHook);
+            
+            spawnInitialGolds();
+            spawnInitialRocks();
+            
+            startTimer();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Spawn initial golds
+        function spawnInitialGolds() {
+            const goldTypes = ['small', 'medium', 'large', 'diamond'];
+            const weights = [0.4, 0.3, 0.2, 0.1];
+            
+            for (let i = 0; i < 10; i++) {
+                const type = getRandomType(goldTypes, weights);
+                const size = getSizeByType(type);
+                golds.push({
+                    x: Math.random() * (canvas.width - size * 2) + size,
+                    y: Math.random() * (canvas.height - size * 2 - 200) + 200,
+                    type: type,
+                    value: config.goldValues[type],
+                    size: size,
+                    weight: getWeightByType(type)
+                });
+            }
+        }
+
+        // Spawn initial rocks
+        function spawnInitialRocks() {
+            for (let i = 0; i < 5; i++) {
+                const size = Math.random() > 0.5 ? 30 : 40;
+                rocks.push({
+                    x: Math.random() * (canvas.width - size * 2) + size,
+                    y: Math.random() * (canvas.height - size * 2 - 200) + 200,
+                    size: size,
+                    type: 'rock',
+                    weight: size === 30 ? 2 : 3
+                });
+            }
+        }
+
+        // Get random type based on weights
+        function getRandomType(types, weights) {
+            const total = weights.reduce((a, b) => a + b, 0);
+            let random = Math.random() * total;
+            
+            for (let i = 0; i < weights.length; i++) {
+                if (random < weights[i]) {
+                    return types[i];
+                }
+                random -= weights[i];
+            }
+            
+            return types[0];
+        }
+
+        // Get size by type
+        function getSizeByType(type) {
+            switch(type) {
+                case 'small': return 20;
+                case 'medium': return 30;
+                case 'large': return 40;
+                case 'diamond': return 25;
+                default: return 30;
+            }
+        }
+
+        // Get weight by type
+        function getWeightByType(type) {
+            switch(type) {
+                case 'small': return 1;
+                case 'medium': return 2;
+                case 'large': return 3;
+                case 'diamond': return 1;
+                case 'rock': return 2;
+                default: return 1;
+            }
+        }
+
+        // Start hook
+        function startHook(e) {
+            if (!gameActive || !hook.isSwinging || hook.isExtending || hook.isRetracting) return;
+            
+            hook.isSwinging = false;
+            hook.isExtending = true;
+        }
+
+        // Update hook
+        function updateHook() {
+            if (hook.isSwinging) {
+                const now = performance.now();
+                const deltaTime = now - (hook.lastUpdateTime || now);
+                hook.lastUpdateTime = now;
+                
+                // Smooth swing animation with easing
+                hook.swingProgress += deltaTime * 0.0008;
+                const swingOffset = Math.sin(hook.swingProgress) * config.swingRange;
+                hook.angle = Math.PI/2 + swingOffset;
+                
+                hook.length = config.initialHookLength;
+            }
+            
+            if (hook.isExtending) {
+                hook.length += config.extensionSpeed;
+                
+                checkHookCollisions();
+                
+                if (hook.y + Math.sin(hook.angle) * hook.length >= canvas.height - 50) {
+                    hook.isExtending = false;
+                    hook.isRetracting = true;
+                }
+            }
+            
+            if (hook.isRetracting) {
+                let currentSpeed = config.baseHookSpeed;
+                if (hook.hasTarget && hook.target) {
+                    const weightMultiplier = config.weightMultipliers[hook.target.type] || 1;
+                    currentSpeed *= weightMultiplier;
+                }
+                
+                hook.length -= currentSpeed;
+                
+                if (hook.hasTarget && hook.target) {
+                    hook.target.x = hook.x + Math.cos(hook.angle) * hook.length;
+                    hook.target.y = hook.y + Math.sin(hook.angle) * hook.length;
+                }
+                
+                if (hook.length <= config.initialHookLength) {
+                    hook.length = config.initialHookLength;
+                    hook.isRetracting = false;
+                    hook.isSwinging = true;
+                    
+                    if (hook.hasTarget && hook.target) {
+                        score += hook.target.value;
+                        updateScore();
+                        hook.hasTarget = false;
+                        hook.target = null;
+                        
+                        if (score >= target) {
+                            nextLevel();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Check hook collisions
+        function checkHookCollisions() {
+            const hookX = hook.x + Math.cos(hook.angle) * hook.length;
+            const hookY = hook.y + Math.sin(hook.angle) * hook.length;
+            
+            golds.forEach((gold, index) => {
+                const distance = Math.sqrt(
+                    Math.pow(hookX - gold.x, 2) + 
+                    Math.pow(hookY - gold.y, 2)
+                );
+                
+                if (distance < gold.size && !hook.hasTarget) {
+                    hook.hasTarget = true;
+                    hook.target = gold;
+                    golds.splice(index, 1);
+                    hook.isExtending = false;
+                    hook.isRetracting = true;
+                }
+            });
+            
+            rocks.forEach((rock, index) => {
+                const distance = Math.sqrt(
+                    Math.pow(hookX - rock.x, 2) + 
+                    Math.pow(hookY - rock.y, 2)
+                );
+                
+                if (distance < rock.size && !hook.hasTarget) {
+                    hook.hasTarget = true;
+                    hook.target = rock;
+                    rocks.splice(index, 1);
+                    hook.isExtending = false;
+                    hook.isRetracting = true;
+                }
+            });
+        }
+
+        // Update mice
+        function updateMice(timestamp) {
+            if (timestamp - lastMouseSpawn > config.mouseSpawnRate) {
+                mice.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height - 150,
+                    direction: Math.random() > 0.5 ? 1 : -1,
+                    speed: config.mouseSpeed
+                });
+                lastMouseSpawn = timestamp;
+            }
+            
+            mice.forEach((mouse, index) => {
+                mouse.x += mouse.direction * mouse.speed;
+                
+                if (mouse.x < 0 || mouse.x > canvas.width) {
+                    mouse.direction *= -1;
+                }
+                
+                if (hook.hasTarget && hook.target) {
+                    const distance = Math.sqrt(
+                        Math.pow(mouse.x - hook.target.x, 2) + 
+                        Math.pow(mouse.y - hook.target.y, 2)
+                    );
+                    
+                    if (distance < 30) {
+                        hook.isExtending = false;
+                        hook.isRetracting = true;
+                        hook.hasTarget = false;
+                        hook.target = null;
+                    }
+                }
+            });
+        }
+
+        // Update rocks
+        function updateRocks(timestamp) {
+            if (timestamp - lastMouseSpawn > config.mouseSpawnRate) {
+                mice.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height - 50,
+                    direction: Math.random() > 0.5 ? 1 : -1,
+                    speed: config.mouseSpeed
+                });
+                lastMouseSpawn = timestamp;
+            }
+        }
+
+        // Draw functions
+        function drawHook() {
+            // Draw ground
+            if (groundImage.complete) {
+                ctx.drawImage(groundImage, hook.x - 200, hook.y - 50, 400, 100);
+            }
+            
+            // Draw swing arc
+            if (hook.isSwinging) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(139, 69, 19, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.arc(
+                    hook.x, 
+                    hook.y, 
+                    config.initialHookLength, 
+                    Math.PI/2 - config.swingRange, 
+                    Math.PI/2 + config.swingRange
+                );
+                ctx.stroke();
+                
+                // Draw current angle indicator
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(139, 69, 19, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.moveTo(hook.x, hook.y);
+                ctx.lineTo(
+                    hook.x + Math.cos(hook.angle) * config.initialHookLength,
+                    hook.y + Math.sin(hook.angle) * config.initialHookLength
+                );
+                ctx.stroke();
+            }
+            
+            // Draw rope
+            ctx.beginPath();
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 3;
+            
+            const segments = Math.min(20, Math.floor(hook.length / 10));
+            const segmentLength = hook.length / segments;
+            
+            for (let i = 0; i <= segments; i++) {
+                const currentLength = segmentLength * i;
+                const x = hook.x + Math.cos(hook.angle) * currentLength;
+                const y = hook.y + Math.sin(hook.angle) * currentLength;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // Draw hook
+            ctx.beginPath();
+            ctx.fillStyle = '#A9A9A9';
+            ctx.arc(
+                hook.x + Math.cos(hook.angle) * hook.length,
+                hook.y + Math.sin(hook.angle) * hook.length,
+                8, 0, Math.PI * 2
+            );
+            ctx.fill();
+        }
+
+        function drawGolds() {
+            golds.forEach(gold => {
+                ctx.beginPath();
+                ctx.fillStyle = gold.type === 'diamond' ? '#B9F2FF' : '#FFD700';
+                ctx.arc(gold.x, gold.y, gold.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'black';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(gold.value, gold.x, gold.y);
+            });
+        }
+
+        function drawRocks() {
+            rocks.forEach(rock => {
+                ctx.beginPath();
+                ctx.fillStyle = '#808080';
+                ctx.arc(rock.x, rock.y, rock.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawMice() {
+            mice.forEach(mouse => {
+                ctx.beginPath();
+                ctx.fillStyle = '#A0522D';
+                ctx.arc(mouse.x, mouse.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.strokeStyle = '#A0522D';
+                ctx.lineWidth = 3;
+                ctx.moveTo(mouse.x, mouse.y);
+                ctx.lineTo(
+                    mouse.x - mouse.direction * 20,
+                    mouse.y
+                );
+                ctx.stroke();
+            });
+        }
+
+        // Game loop
+        function gameLoop(timestamp) {
+            if (!gameActive) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            updateHook();
+            updateMice(timestamp);
+            updateRocks(timestamp);
+            
+            drawGolds();
+            drawRocks();
+            drawMice();
+            drawHook();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start timer
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.querySelector('.timer-display').textContent = `Time: ${timeLeft}`;
+                
+                if (timeLeft <= 0) {
+                    gameOver();
+                }
+            }, 1000);
+        }
+
+        // Update score
+        function updateScore() {
+            document.querySelector('.score-display').textContent = `Gold: ${score}`;
+        }
+
+        // Next level
+        function nextLevel() {
+            level++;
+            target += config.targetIncrease;
+            timeLeft = config.levelTime;
+            
+            document.querySelector('.level-display').textContent = `Level: ${level}`;
+            document.querySelector('.target-display').textContent = `Target: ${target}`;
+            
+            golds = [];
+            rocks = [];
+            mice = [];
+            
+            spawnInitialGolds();
+            
+            hook = {
+                x: 400,
+                y: 150,
+                angle: Math.PI/2,
+                length: config.initialHookLength,
+                isSwinging: true,
+                isExtending: false,
+                isRetracting: false,
+                hasTarget: false,
+                target: null,
+                swingDirection: 1,
+                holdStartTime: 0,
+                lastUpdateTime: 0,
+                swingProgress: 0
+            };
+        }
+
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            if (typeof farcadeGameOver === 'function') {
+                farcadeGameOver(score);
+            }
+            
+            setTimeout(() => {
+                alert(`Game Over! Score: ${score}`);
+                resetGame();
+            }, 1000);
+        }
+
+        // Reset game
+        function resetGame() {
+            hook = {
+                x: 400,
+                y: 150,
+                angle: Math.PI/2,
+                length: config.initialHookLength,
+                isSwinging: true,
+                isExtending: false,
+                isRetracting: false,
+                hasTarget: false,
+                target: null,
+                swingDirection: 1,
+                holdStartTime: 0,
+                lastUpdateTime: 0,
+                swingProgress: 0
+            };
+            golds = [];
+            rocks = [];
+            mice = [];
+            score = 0;
+            level = 1;
+            target = config.initialTarget;
+            timeLeft = config.levelTime;
+            gameActive = true;
+            
+            document.querySelector('.score-display').textContent = `Gold: 0`;
+            document.querySelector('.level-display').textContent = `Level: 1`;
+            document.querySelector('.target-display').textContent = `Target: ${target}`;
+            document.querySelector('.timer-display').textContent = `Time: ${timeLeft}`;
+            
+            initGame();
+        }
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html> 

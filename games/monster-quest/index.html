@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>8bit - Monster Quest</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        background: #1a1a1a;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        /* Prevent screen copying */
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Prevent text selection and copying */
+      * {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      /* Prevent context menu on right click */
+      body,
+      canvas,
+      div {
+        -webkit-context-menu: none;
+        -moz-context-menu: none;
+        -ms-context-menu: none;
+        context-menu: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #gameCanvas {
+            display: block;
+        background: #1a1a1a;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: auto; /* Changed from none to auto to allow touch events */
+        }
+        
+        .leaderboard {
+            display: none; /* Ẩn bảng xếp hạng */
+        }
+        
+        .progress-bar {
+        display: none; /* Ẩn progress bar */
+      }
+
+      /* Game UI Elements */
+      .game-ui {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: auto; /* Changed from none to auto to allow touch events */
+        z-index: 10;
+      }
+
+      .top-left-ui {
+            position: absolute;
+            top: 20px;
+        left: 20px;
+        color: white;
+        font-size: 14px;
+      }
+
+      .score-display {
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+      }
+
+      .mission-display {
+        margin-top: 15px; /* Tăng từ 10px lên 15px để tránh đè lên score */
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.7);
+        border-radius: 5px;
+        border-left: 3px solid #ffd700;
+      }
+
+      .mission-title {
+        color: #ffd700;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+
+      .mission-target {
+        color: white;
+        font-size: 11px;
+        margin-bottom: 3px;
+      }
+
+      .mission-time {
+        color: #ff6b6b;
+        font-size: 10px;
+      }
+
+      .mission-completed {
+        color: #4caf50;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .top-right-ui {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        color: white;
+        font-size: 14px;
+      }
+
+      .timer {
+        color: #ffd700;
+        font-size: 16px;
+        font-weight: bold;
+        text-align: right;
+      }
+
+      .lives {
+        position: absolute;
+        top: 50px;
+        right: 20px;
+        display: flex;
+        gap: 5px;
+      }
+
+      .heart {
+        width: 20px;
+            height: 20px;
+        background: #ff4444;
+        clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 50% 85%, 18% 100%, 0% 38%);
+        animation: heartbeat 1s ease-in-out infinite;
+      }
+
+      .heart.lost {
+        background: #666;
+        animation: none;
+      }
+
+      @keyframes heartbeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+
+      .bottom-left-ui { display: none; }
+        
+        /* Dynamic Joystick Styles */
+        .joystick-base,
+        .joystick-stick {
+          position: absolute;
+          border-radius: 50%;
+          box-sizing: border-box;
+          pointer-events: none; /* Đảm bảo không cản các sự kiện khác */
+          z-index: 10000;
+        }
+
+        .joystick-base {
+          width: 120px;
+          height: 120px;
+          background: rgba(255, 255, 255, 0.2);
+          border: 2px solid rgba(255, 255, 255, 0.4);
+          transform: translate(-50%, -50%); /* Căn giữa tại điểm chạm */
+          transition: opacity 0.1s;
+          box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+          /* Ensure joystick is visible and clickable */
+          pointer-events: none;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+
+        .joystick-stick {
+          width: 40px;
+          height: 40px;
+          background: rgba(255, 255, 255, 0.7);
+          border: 2px solid rgba(255, 255, 255, 0.9);
+          transform: translate(-50%, -50%); /* Căn giữa tại điểm chạm */
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+          /* Ensure stick is visible */
+          pointer-events: none;
+        }
+        
+        /* Mobile specific adjustments */
+        @media (max-width: 768px) {
+          .joystick-base {
+            width: 100px;
+            height: 100px;
+          }
+          
+          .joystick-stick {
+            width: 35px;
+            height: 35px;
+          }
+        }
+        
+        @media (max-width: 480px) {
+          .joystick-base {
+            width: 90px;
+            height: 90px;
+          }
+          
+          .joystick-stick {
+            width: 30px;
+            height: 30px;
+          }
+        }
+        
+        /* Debug: Add visual feedback when joystick is active */
+        .joystick-base.active {
+          background: rgba(255, 255, 255, 0.3);
+          border-color: rgba(255, 255, 255, 0.6);
+          box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+        
+        .level-up-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            pointer-events: auto;
+        }
+        
+        .level-up-modal button {
+            margin: 10px;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .speed-btn {
+        background: #4caf50;
+            color: white;
+        }
+        
+        .attack-btn {
+            background: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui">
+            <div class="leaderboard">
+                <h3>Bảng xếp hạng</h3>
+                <div id="leaderboardList"></div>
+            </div>
+            
+        <!-- Progress bar hidden for clean interface -->
+
+        <div class="game-ui">
+          <!-- Top Left UI -->
+          <div class="top-left-ui">
+            <div class="score-display" id="scoreDisplay">Score: 0</div>
+            <div class="mission-display" id="missionDisplay">
+              <div class="mission-title">MISSION</div>
+              <div class="mission-target">Target: Size 50</div>
+              <div class="mission-time">Time: 30s</div>
+            </div>
+            </div>
+            
+          <!-- Top Right UI -->
+          <div class="top-right-ui">
+            <div class="timer" id="gameTimer">00:20</div>
+            <div class="lives" id="livesDisplay">
+              <div class="heart"></div>
+              <div class="heart"></div>
+              <div class="heart"></div>
+            </div>
+            </div>
+            
+            <!-- Bottom Left UI removed -->
+            </div>
+            
+            <!-- Old joystick removed - will be replaced with dynamic joystick -->
+            
+            
+            
+        </div>
+    </div>
+    
+    <script>
+// Game constants
+const CANVAS_WIDTH = window.innerWidth;
+const CANVAS_HEIGHT = window.innerHeight;
+      const FOOD_COUNT = 800; // Tăng gấp 4 lần để có rất nhiều thức ăn
+      const AI_FISH_COUNT = 400; // Tăng gấp 3 lần để thêm kẻ thù
+      const WORLD_SIZE = 10000; // Infinite world size
+
+// Game state
+let game = null;
+let joystick = { x: 0, y: 0, active: false };
+const keysDown = {}; // Global variable for tracking pressed keys
+
+      // Farcade SDK integration
+      let isMuted = false;
+
+      function farcadeReady() {
+        if (window.FarcadeSDK) {
+          // Send ready event
+          window.FarcadeSDK.singlePlayer.actions.ready();
+
+          // Handle play again event
+          window.FarcadeSDK.on("play_again", () => {
+            if (game) {
+              game.restart();
+            }
+          });
+
+          // Handle mute toggle event
+          window.FarcadeSDK.on("toggle_mute", (data) => {
+            isMuted = !!(data && data.isMuted);
+            // TODO: Implement mute functionality if you have audio
+            console.log("Mute toggled:", isMuted);
+          });
+        }
+      }
+
+      // Audio playing functions
+      function playAudio(audioName) {
+        if (isMuted) return;
+
+        try {
+          if (audioAssets[audioName]) {
+            // Create new Audio instance to avoid conflicts
+            const audio = new Audio(audioAssets[audioName].src);
+            audio.currentTime = 0;
+            audio.volume = 0.3; // Set volume to 30%
+            audio.play().catch((e) => console.log("Audio play failed:", e));
+          }
+        } catch (e) {
+          console.log("Audio error:", e);
+        }
+      }
+
+      // Camera system
+      let camera = {
+        x: 0,
+        y: 0,
+        targetX: 0,
+        targetY: 0,
+        lerp: 0.1, // Smooth camera following
+        zoom: 1, // Camera zoom level
+        targetZoom: 1, // Target zoom level
+        zoomLerp: 0.05, // Smooth zoom transition
+      };
+
+      // Sprite system for multiple characters
+      const sprites = {
+        // Player character sprites (4 directions: left, right, up, down)
+        player: {
+    left: new Image(),
+    right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 1 sprites
+        enemy1: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 2 sprites
+        enemy2: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 3 sprites
+        enemy3: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 4 sprites
+        enemy4: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 5 sprites
+        enemy5: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 6 sprites
+        enemy6: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+        // Enemy type 7 sprites (using enemy6 assets since enemy7 not provided)
+        enemy7: {
+          left: new Image(),
+          right: new Image(),
+          up: new Image(),
+          down: new Image(),
+        },
+      };
+
+      // Power-up images
+      const powerupImages = {
+        speedShield: new Image(),
+        size: new Image(),
+        time: new Image(),
+      };
+
+      // Audio assets
+      const audioAssets = {
+        levelUp: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/level%20up-K3eQOCgET6ZyDYyY0KI5MR5A4EwMos.wav?dZkl",
+        ),
+        pickItem: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/pick%20item-6Y9l8h9tRqDwn6rV5ix3LgcHH0s4SK.wav?ePqj",
+        ),
+      };
+
+      // Food images (+size)
+      const foodImages = {
+        plus1: new Image(),
+        plus2: new Image(),
+        plus3: new Image(),
+        plus5: new Image(),
+      };
+
+      // Load all sprites
+      function loadSprites() {
+        // Player sprites
+        sprites.player.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/1-FZxOicDz0N7TDK97AOKaJvLAfsdJtV.png?wfHU";
+        sprites.player.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/2-pIurJnnJWSvb8S9mW0XY7dOpAV0gmf.png?9hz0";
+        sprites.player.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/3-ZSCMewMwsKDEewx6ZHEIUckvCK9431.png?CSTc";
+        sprites.player.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/4-vAaD2qW3e5ApPsBbHUh2kFAqqQdBgV.png?WANg";
+
+        // Enemy type 1 sprites
+        sprites.enemy1.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/6-DY6yQ4gpmMrPk9BHVGgR7omxgU8OEO.png?tPmp";
+        sprites.enemy1.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/5-BbZHZ1Z5KTlLYSBCRdVvUhJlzI3AfY.png?DN7R";
+        sprites.enemy1.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/8-53UTE60HejoixhqN1WEGm5fH9JkAaN.png?BeEC";
+        sprites.enemy1.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/7-MSTCGNVA4mSZsVF8f6oGXrrCPV0jge.png?0GO9";
+
+        // Enemy type 2 sprites
+        sprites.enemy2.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/10-i4C0bLMTXr1HLvoRV5t7lXxpMCBrbR.png?3YIV";
+        sprites.enemy2.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/9-eOezh0ICXkEX3LD2Q5tdgb0JP1XsQW.png?UtGK";
+        sprites.enemy2.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/12-r6IufF27iqBxz1nQAMr4n98vD1wYka.png?wlK5";
+        sprites.enemy2.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/11-zteNf8avYyiZaKvwgVIBVK7zO7oFJp.png?XR2a";
+
+        // Enemy type 3 sprites
+        sprites.enemy3.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/14-izSYqeRNauli2Ibr7sB0j5n9JUfx0R.png?n9gJ";
+        sprites.enemy3.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/13-zmKRpVMM1Oh9O1cpgZnLy7qZcIvHPQ.png?udg4";
+        sprites.enemy3.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/16-FLMz5j0FvNPJnyRpC8ITWsuH65VVq8.png?ueKI";
+        sprites.enemy3.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/15-zvh6cTLxSW5jYc263wFABDy2E8vuZ9.png?Vprz";
+
+        // Enemy type 4 sprites
+        sprites.enemy4.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/18-aLogytgs1a9TfG1cD9olLfBkOfInNV.png?NXcD";
+        sprites.enemy4.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/17-Pjqm66q5Z94vvH3QfZpb8C0Psca4tp.png?etHM";
+        sprites.enemy4.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/20-r1hHIc0BGGRXkecq1S8i3PCksxHgqa.png?Ps09";
+        sprites.enemy4.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/19-XZ7yxN4zuexIo6KWlw1E3uEV2aPfOE.png?7c81";
+
+        // Enemy type 5 sprites
+        sprites.enemy5.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/22-1dykrHbOGbyW4QTc9DzJqUDbbj8JnV.png?qsdr";
+        sprites.enemy5.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/21-E9dxSORNqEWgxbijjBzWv5ZPLOXJIR.png?kimu";
+        sprites.enemy5.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/24-rSGRVLHc3EA9BR2TV9yyobPTydu2W4.png?QQZN";
+        sprites.enemy5.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/23-tM3Mf5WPQWTgF2yH3IG8e1TeudwidB.png?XF40";
+
+        // Enemy type 6 sprites
+        sprites.enemy6.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/30-yqhD5GlyVo6XM0KbR51Owd4RC8I046.png?qP3l";
+        sprites.enemy6.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/29-0gwaITgNrGREOWu6wMtDANyxDBUves.png?TVCP";
+        sprites.enemy6.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/32-e9L7vlh35o5SmDviFlcaHKgtdr6L5p.png?M5gX";
+        sprites.enemy6.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/31-FvEmCWhS5gght0IrzNjsPHghz5AKDw.png?EUZL";
+
+        // Enemy type 7 sprites (use enemy6 images)
+        sprites.enemy7.left.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/30-yqhD5GlyVo6XM0KbR51Owd4RC8I046.png?qP3l";
+        sprites.enemy7.right.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/29-0gwaITgNrGREOWu6wMtDANyxDBUves.png?TVCP";
+        sprites.enemy7.up.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/32-e9L7vlh35o5SmDviFlcaHKgtdr6L5p.png?M5gX";
+        sprites.enemy7.down.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/31-FvEmCWhS5gght0IrzNjsPHghz5AKDw.png?EUZL";
+
+        // Power-up images
+        powerupImages.speedShield.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/33-CC3vRn4DSBHEuWIfHRrn5KJz7tLFGm.png?9TYK";
+        powerupImages.size.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/35-XgZWxsLH5Sy8uZJYT1QlsR2aXjEb4c.png?ZzaV";
+        powerupImages.time.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/34-zCHQIXIujFtwrCfmibeczyUDXXsOR1.png?Qdtr";
+
+        // Food images (+size)
+        foodImages.plus1.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/36-CYm4DbLxHrFKTdc4kPXP1aIB0TVRCQ.png?SD4w";
+        foodImages.plus2.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/37-SG7FQDh4xjXFnNZgXUApBVwU9oUPrt.png?MURE";
+        foodImages.plus3.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/38-A07oAG8FQToWDh3xt4M85OIXSvjlRZ.png?hbds";
+        foodImages.plus5.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/39-fXVQ52wgfy9E9aU8unjVv25tOhnts1.png?Jblc";
+      }
+
+// Initialize game when page loads
+      window.addEventListener("load", () => {
+        console.log('Page loaded, starting initialization...');
+        
+        const uiElement = document.getElementById("ui");
+        console.log('UI area check:', uiElement);
+        
+        loadSprites();
+        setTimeout(() => {
+          console.log('Setting up game...');
+          
+          try {
+            game = new Game();
+            console.log('Game instance created:', game);
+            
+            game.init();
+            console.log('Game initialized');
+
+            // --- GIẢI PHÁP TRIỆT ĐỂ ---
+            // Kiểm tra xem đây có phải là thiết bị cảm ứng không
+            const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+            if (isTouchDevice) {
+              // Nếu là thiết bị cảm ứng -> BẬT JOYSTICK
+              setupJoystick();
+              console.log('Touch device detected. Joystick ENABLED.');
+            } else {
+              // Nếu là máy tính để bàn -> TẮT JOYSTICK
+              console.log('Desktop detected. Joystick DISABLED.');
+            }
+            // --- KẾT THÚC GIẢI PHÁP ---
+
+            // Luôn luôn thiết lập điều khiển bằng bàn phím
+            setupKeyboardControls();
+            console.log('Keyboard controls setup completed');
+
+            // Initialize Farcade SDK
+            farcadeReady();
+            console.log('Farcade SDK initialized');
+            
+          } catch (error) {
+            console.error('Error during game initialization:', error);
+          }
+        }, 200);
+      });
+
+// Keyboard and Joystick controls
+function setupJoystick() {
+        console.log('Setting up dynamic joystick...'); // Debug log
+        
+        const uiArea = document.getElementById("ui");
+        if (!uiArea) {
+          console.error('UI area not found!');
+          return;
+        }
+        
+        console.log('UI area found:', uiArea); // Debug log
+
+        let joystickBase = null;
+        let joystickStick = null;
+        let startX, startY;
+
+        function handleStart(e) {
+          // Tránh xử lý nếu đã có joystick
+          if (joystickBase) return;
+
+          // Lấy tọa độ chạm đầu tiên
+          const touch = e.touches ? e.touches[0] : e;
+          startX = touch.clientX;
+          startY = touch.clientY;
+
+          console.log('Joystick created at:', startX, startY); // Debug log
+
+          // Tạo joystick-base và joystick-stick
+          joystickBase = document.createElement("div");
+          joystickBase.className = 'joystick-base';
+          joystickBase.style.left = `${startX}px`;
+          joystickBase.style.top = `${startY}px`;
+
+          joystickStick = document.createElement("div");
+          joystickStick.className = 'joystick-stick';
+          joystickStick.style.left = '50%';
+          joystickStick.style.top = '50%';
+          
+          joystickBase.appendChild(joystickStick);
+          uiArea.appendChild(joystickBase);
+
+          joystick.active = true;
+          updateJoystick(startX, startY);
+        }
+
+        function updateJoystick(clientX, clientY) {
+          if (!joystickBase) return;
+
+          const dx = clientX - startX;
+          const dy = clientY - startY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const maxDistance = joystickBase.offsetWidth / 2;
+
+          // Cập nhật giá trị joystick
+          joystick.x = Math.min(1, distance / maxDistance) * (dx / distance || 0);
+          joystick.y = Math.min(1, distance / maxDistance) * (dy / distance || 0);
+
+          // Cập nhật vị trí của joystick-stick
+          const stickX = joystick.x * (maxDistance - joystickStick.offsetWidth / 2);
+          const stickY = joystick.y * (maxDistance - joystickStick.offsetHeight / 2);
+
+          joystickStick.style.transform = `translate(${stickX}px, ${stickY}px)`;
+          
+          // Add visual feedback
+          if (joystick.x !== 0 || joystick.y !== 0) {
+            joystickBase.classList.add('active');
+          } else {
+            joystickBase.classList.remove('active');
+          }
+          
+          console.log('Joystick updated:', joystick.x, joystick.y, 'active:', joystick.active); // Debug log
+        }
+
+        function handleEnd() {
+          if (joystickBase) {
+            console.log('Joystick removed'); // Debug log
+            joystickBase.remove();
+            joystickBase = null;
+            joystickStick = null;
+            joystick.x = 0;
+            joystick.y = 0;
+            joystick.active = false;
+          }
+        }
+
+        // Gán sự kiện cho toàn bộ vùng UI
+        uiArea.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          console.log('Touch start detected on UI area'); // Debug log
+          if (e.touches.length === 1) {
+            console.log('Single touch detected, creating joystick'); // Debug log
+            handleStart(e);
+          }
+        });
+        
+        uiArea.addEventListener("touchmove", (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1) {
+            updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        });
+        
+        uiArea.addEventListener("touchend", (e) => {
+          console.log('Touch end detected on UI area'); // Debug log
+          handleEnd();
+        });
+        
+        uiArea.addEventListener("touchcancel", (e) => {
+          console.log('Touch cancel detected on UI area'); // Debug log
+          handleEnd();
+        });
+        
+        // Add mouse events for desktop testing
+        uiArea.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          console.log('Mouse down detected on UI area at:', e.clientX, e.clientY); // Debug log
+          handleStart(e);
+        });
+        
+        uiArea.addEventListener("mousemove", (e) => {
+          if (joystickBase) {
+            e.preventDefault();
+            updateJoystick(e.clientX, e.clientY);
+          }
+        });
+        
+        uiArea.addEventListener("mouseup", (e) => {
+          e.preventDefault();
+          console.log('Mouse up detected on UI area'); // Debug log
+          handleEnd();
+        });
+        
+        // Add pointer events for better compatibility
+        uiArea.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          console.log('Pointer down detected on UI area at:', e.clientX, e.clientY); // Debug log
+          handleStart(e);
+        });
+        
+        uiArea.addEventListener("pointermove", (e) => {
+          if (joystickBase) {
+            e.preventDefault();
+            updateJoystick(e.clientX, e.clientY);
+          }
+        });
+        
+        uiArea.addEventListener("pointerup", (e) => {
+          e.preventDefault();
+          console.log('Pointer up detected on UI area'); // Debug log
+          handleEnd();
+        });
+        
+        console.log('Dynamic joystick setup completed'); // Debug log
+        
+        // Test function to verify controls
+        setTimeout(() => {
+          console.log('Testing controls setup...');
+          console.log('Joystick object:', joystick);
+          console.log('Keys down object:', keysDown);
+          
+          // Test keyboard simulation
+          if (window.game && window.game.player) {
+            console.log('Game and player found');
+            console.log('Player maxSpeed:', window.game.player.maxSpeed);
+            
+            // Simulate a key press
+            keysDown['w'] = true;
+            console.log('Simulated W key press');
+            console.log('Keys down after simulation:', keysDown);
+          }
+        }, 2000);
+      }
+
+      // transparent joystick handled in setupJoystick()
+
+// Keyboard controls setup
+function setupKeyboardControls() {
+    // Kiểm tra và khởi tạo biến keysDown nếu chưa tồn tại
+    if (typeof keysDown === 'undefined') {
+        console.error('Lỗi: Biến keysDown chưa được khai báo ở phạm vi toàn cục.');
+        return;
+    }
+
+    document.addEventListener("keydown", (e) => {
+        const key = e.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+            e.preventDefault();
+            console.log('Key pressed:', key); // Debug log
+            keysDown[key] = true;
+        }
+    });
+
+    document.addEventListener("keyup", (e) => {
+        const key = e.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+            console.log('Key released:', key); // Debug log
+            delete keysDown[key];
+        }
+    });
+
+    if (game && game.update) {
+        const originalUpdate = game.update.bind(game);
+        game.update = function () {
+            let finalVx = 0;
+            let finalVy = 0;
+
+            // Ưu tiên xử lý joystick trước
+            if (joystick.active && game.player) {
+                const magnitude = Math.sqrt(joystick.x * joystick.x + joystick.y * joystick.y);
+                if (magnitude > 0) {
+                    finalVx = (joystick.x / magnitude) * game.player.maxSpeed;
+                    finalVy = (joystick.y / magnitude) * game.player.maxSpeed;
+                }
+            }
+
+            // Luôn kiểm tra bàn phím và GHI ĐÈ lên joystick nếu có phím được nhấn
+            const isKeyboardActive = Object.keys(keysDown).length > 0;
+            if (isKeyboardActive && game.player) {
+                let dx = 0;
+                let dy = 0;
+                if (keysDown["arrowup"] || keysDown["w"]) dy = -1;
+                if (keysDown["arrowdown"] || keysDown["s"]) dy = 1;
+                if (keysDown["arrowleft"] || keysDown["a"]) dx = -1;
+                if (keysDown["arrowright"] || keysDown["d"]) dx = 1;
+                
+                const magnitude = Math.sqrt(dx * dx + dy * dy);
+                if (magnitude > 0) {
+                    // Ghi đè giá trị vận tốc bằng giá trị từ bàn phím
+                    finalVx = (dx / magnitude) * game.player.maxSpeed;
+                    finalVy = (dy / magnitude) * game.player.maxSpeed;
+                    console.log('Keyboard movement applied:', dx, dy, 'vx:', finalVx, 'vy:', finalVy); // Debug log
+                }
+            }
+
+            // Áp dụng vận tốc cuối cùng cho người chơi
+            if (game.player) {
+                game.player.vx = finalVx;
+                game.player.vy = finalVy;
+            }
+
+            originalUpdate();
+        };
+    }
+
+    // Reset keys when window loses focus
+    window.addEventListener("blur", () => {
+        Object.keys(keysDown).forEach((key) => delete keysDown[key]);
+        joystick.x = 0;
+        joystick.y = 0;
+        joystick.active = false;
+    });
+}
+
+      // Pause functionality removed for clean interface
+
+// Food class
+class Food {
+        constructor(x, y, type = "plus1") {
+        this.x = x;
+        this.y = y;
+          // Food types: plus1, plus2, plus3, plus5, health(optional)
+          this.type = type;
+          // Base display size small to keep crisp
+          this.size = 12;
+        this.collected = false;
+        this.animation = 0;
+        this.frame = 0;
+        this.frameTimer = 0;
+        this.frameInterval = 0.15;
+    }
+
+        getSizeDelta() {
+          switch (this.type) {
+            case "plus1":
+              return 1;
+            case "plus2":
+              return 2;
+            case "plus3":
+              return 3;
+            case "plus5":
+              return 5;
+            default:
+              return 1;
+          }
+        }
+    
+    draw(ctx) {
+        if (this.collected) return;
+        
+          // Convert world coordinates to screen coordinates with zoom
+          const screenX = (this.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+          const screenY = (this.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+
+          // Scale size based on camera zoom (keep small but visible)
+          const scaledSize = Math.max(10, this.size * camera.zoom);
+
+          // Only draw if on screen
+          if (
+            screenX < -scaledSize ||
+            screenX > CANVAS_WIDTH + scaledSize ||
+            screenY < -scaledSize ||
+            screenY > CANVAS_HEIGHT + scaledSize
+          ) {
+            return;
+          }
+
+          // subtle float
+          this.animation += 0.1;
+          const floatY = Math.sin(this.animation) * 2 * camera.zoom;
+
+          let img = null;
+          if (this.type === "plus1") img = foodImages.plus1;
+          else if (this.type === "plus2") img = foodImages.plus2;
+          else if (this.type === "plus3") img = foodImages.plus3;
+          else if (this.type === "plus5") img = foodImages.plus5;
+
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, screenX - scaledSize / 2, screenY - scaledSize / 2 + floatY, scaledSize, scaledSize);
+          }
+    }
+}
+
+// Fish class
+class Fish {
+        constructor(x, y, isPlayer = false, enemyType = 1) {
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+          this.speed = isPlayer ? 3 : 1.5; // Player nhanh hơn 1.5 lần so với quái vật
+          this.maxSpeed = isPlayer ? 4.5 : 3; // Player nhanh hơn 1.5 lần so với quái vật
+        this.isPlayer = isPlayer;
+          this.enemyType = enemyType; // 1-6 for different enemy types
+          this.size = 20 + enemyType * 6; // Size dựa vào enemy type (26, 32, 38, 44, 50, 56, 62)
+          this.dead = false;
+          this.lives = isPlayer ? 3 : 1; // Player có 3 mạng, quái vật có 1 mạng
+          this.color = isPlayer ? "#FFA500" : this.getRandomColor();
+        this.direction = 1; // 1 for right, -1 for left
+          this.lastDirection = "down"; // Track last movement direction for idle sprite
+        this.animation = 0;
+    }
+    
+    getRandomColor() {
+          const colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4", "#FFEAA7", "#DDA0DD", "#98D8C8"];
+        return colors[Math.floor(Math.random() * colors.length)];
+    }
+    
+    update() {
+        if (this.dead) return;
+        
+        this.animation += 0.2;
+        
+        // Update position
+        this.x += this.vx;
+        this.y += this.vy;
+        
+          // Keep fish in world bounds
+          this.x = Math.max(this.size, Math.min(WORLD_SIZE - this.size, this.x));
+          this.y = Math.max(this.size, Math.min(WORLD_SIZE - this.size, this.y));
+        
+        // Update direction based on movement
+          if (this.vx > 0) {
+            this.direction = 1;
+            this.lastDirection = "right";
+          } else if (this.vx < 0) {
+            this.direction = -1;
+            this.lastDirection = "left";
+          }
+
+          if (this.vy < 0) {
+            this.lastDirection = "up";
+          } else if (this.vy > 0) {
+            this.lastDirection = "down";
+          }
+        }
+
+        getDisplaySize() {
+          // Cap on-screen sprite scale for crisp look - maximum 50px
+          const scaled = this.size * camera.zoom;
+          const minPx = 8; // small fish appear smaller
+          const maxPx = 50; // hard cap at 50px to keep assets crisp
+          return Math.max(minPx, Math.min(maxPx, scaled));
+        }
+    
+    draw(ctx) {
+        if (this.dead) return;
+        
+          // Convert world coordinates to screen coordinates with zoom
+          const screenX = (this.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+          const screenY = (this.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+
+          // On-screen display size with cap
+          const dispSize = this.getDisplaySize();
+
+          // Only draw if on screen
+          if (
+            screenX < -dispSize ||
+            screenX > CANVAS_WIDTH + dispSize ||
+            screenY < -dispSize ||
+            screenY > CANVAS_HEIGHT + dispSize
+          ) {
+            return;
+          }
+
+          ctx.save();
+          ctx.translate(screenX, screenY);
+          this.drawSprite(ctx, dispSize);
+        ctx.restore();
+        
+          ctx.fillStyle = this.isPlayer ? "white" : "rgba(255, 255, 255, 0.7)";
+          ctx.font = this.isPlayer ? "14px Arial" : "12px Arial";
+          ctx.textAlign = "center";
+        
+        if (this.isPlayer) {
+            ctx.fillText(`Size: ${this.size}`, screenX, screenY - dispSize - 30);
+          } else {
+            // If Thanos, do not show size, show name
+            if (this instanceof Thanos) {
+              ctx.fillText("Thanos", screenX, screenY - dispSize - 24);
+            } else {
+              const label = this.displayName
+                ? this.displayName
+                : this.enemyType <= 4
+                  ? `Type ${this.enemyType}`
+                  : `AI ${this.enemyType - 4}`;
+              let fearIndicator = "";
+              if (this.fearLevel === 2) fearIndicator = " 😱";
+              else if (this.fearLevel === 1) fearIndicator = " 😰";
+              ctx.fillText(`${label} (${this.size})${fearIndicator}`, screenX, screenY - dispSize - 30);
+            }
+          }
+        }
+
+        drawSprite(ctx, scaledSize) {
+          // Determine which sprite to use based on movement and character type
+        let sprite;
+          let spriteSet;
+
+          // Get the appropriate sprite set
+          if (this.isPlayer) {
+            spriteSet = sprites.player;
+          } else {
+            spriteSet = sprites[`enemy${this.enemyType}`];
+          }
+          // If sprite set is missing (e.g., enemy7), fallback to shape rendering
+          if (!spriteSet) {
+            sprite = null;
+          } else {
+            // Determine which direction sprite to use
+        if (this.vx === 0 && this.vy === 0) {
+              // Idle - use the last direction
+              sprite = spriteSet[this.lastDirection];
+            } else {
+              // Determine direction based on velocity
+              if (Math.abs(this.vy) > Math.abs(this.vx)) {
+            // Vertical movement is dominant
+            if (this.vy < 0) {
+                  sprite = spriteSet.up;
+                  this.lastDirection = "up";
+            } else {
+                  sprite = spriteSet.down;
+                  this.lastDirection = "down";
+            }
+        } else {
+            // Horizontal movement is dominant
+                if (this.vx < 0) {
+                  sprite = spriteSet.left;
+                  this.lastDirection = "left";
+            } else {
+                  sprite = spriteSet.right;
+                  this.lastDirection = "right";
+                }
+              }
+            }
+        }
+        
+        // Draw sprite if loaded
+        if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+            ctx.drawImage(
+                sprite,
+              -scaledSize / 2,
+              -scaledSize / 2, // Center the sprite
+              scaledSize,
+              scaledSize,
+            );
+        }
+    }
+    
+    die() {
+        this.dead = true;
+        }
+
+        loseLife() {
+          if (this.lives > 0) {
+            this.lives--;
+            if (this.lives <= 0) {
+              this.dead = true;
+            }
+          }
+        }
+
+        canEat(other) {
+        if (this.dead || other.dead) return false;
+          // Thanos with active shield cannot be eaten
+          if (other instanceof Thanos && other.hasShield) return false;
+        
+          // Can only eat smaller fish
+          if (this.size <= other.size) return false;
+        
+          const distance = Math.sqrt(Math.pow(this.x - other.x, 2) + Math.pow(this.y - other.y, 2));
+
+          return distance <= (this.size + other.size) * 0.6; // Improved collision range
+    }
+}
+
+// AI Fish class
+class AIFish extends Fish {
+        constructor(x, y, enemyType = 1) {
+          super(x, y, false, enemyType);
+        this.targetX = x;
+        this.targetY = y;
+          this.state = "wander";
+        this.target = null;
+        this.wanderTimer = 0;
+
+          // Fear system - track if this fish is "old" (spawned before player reached size 100)
+          this.isOldFish = true;
+          this.fearLevel = 0; // 0: normal, 1: cautious, 2: terrified
+
+          // Movement pattern based on enemy type
+          this.movementPattern = this.getMovementPattern();
+          this.patternTimer = 0;
+          this.patternAngle = 0;
+          this.patternRadius = 100;
+          this.patternCenterX = x;
+          this.patternCenterY = y;
+
+          // Different enemy types have different characteristics
+          switch (this.enemyType) {
+            case 1: // Horizontal movement
+              this.speed = 1.5;
+              this.maxSpeed = 2.0;
+              this.movementPattern = "horizontal";
+              break;
+            case 2: // Vertical movement
+              this.speed = 1.6;
+              this.maxSpeed = 2.1;
+              this.movementPattern = "vertical";
+              break;
+            case 3: // Diagonal movement
+              this.speed = 1.7;
+              this.maxSpeed = 2.2;
+              this.movementPattern = "diagonal";
+              break;
+            case 4: // Circular movement
+              this.speed = 1.8;
+              this.maxSpeed = 2.3;
+              this.movementPattern = "circular";
+              break;
+            case 5: // AI Hunter
+              this.speed = 1.9;
+              this.maxSpeed = 2.4;
+              this.movementPattern = "ai_hunter";
+              break;
+            case 6: // AI Smart
+              this.speed = 2.0;
+              this.maxSpeed = 2.5;
+              this.movementPattern = "ai_smart";
+              break;
+            case 7: // AI Boss
+              this.speed = 2.1;
+              this.maxSpeed = 2.6;
+              this.movementPattern = "ai_boss";
+              break;
+          }
+        }
+
+        getMovementPattern() {
+          if (this.enemyType <= 4) {
+            return "pattern"; // Fixed movement patterns
+          } else {
+            return "ai"; // AI enemies
+          }
+    }
+    
+    update(foods, otherFish) {
+        if (this.dead) return;
+        
+        super.update();
+        
+          // Update fear level based on player size (only if player exists and is big)
+          if (window.game && window.game.player && window.game.player.size >= 100) {
+            this.updateFearLevel();
+          }
+
+          // Pattern enemies: types 1-4; AI enemies: types 5-7
+          if (this.enemyType <= 4) {
+            this.updatePatternMovement();
+          } else {
+            this.updateAIMovement(foods, otherFish);
+          }
+        }
+
+        updateFearLevel() {
+          if (!window.game || !window.game.player) return;
+
+          const playerSize = window.game.player.size;
+          const distanceToPlayer = Math.sqrt(
+            Math.pow(this.x - window.game.player.x, 2) + Math.pow(this.y - window.game.player.y, 2),
+          );
+
+          // Fear level based on player size and distance
+          if (playerSize >= 150 && distanceToPlayer < 200) {
+            this.fearLevel = 2; // Terrified - run away immediately
+          } else if (playerSize >= 120 && distanceToPlayer < 300) {
+            this.fearLevel = 1; // Cautious - keep distance
+          } else if (playerSize >= 100 && distanceToPlayer < 400) {
+            this.fearLevel = 1; // Cautious - keep distance
+          } else {
+            this.fearLevel = 0; // Normal behavior
+          }
+        }
+
+        updatePatternMovement() {
+          // Fixed movement patterns for enemy types 1-4
+          switch (this.enemyType) {
+            case 1: // Horizontal movement
+              this.moveHorizontal();
+              break;
+            case 2: // Vertical movement
+              this.moveVertical();
+              break;
+            case 3: // Diagonal movement
+              this.moveDiagonal();
+              break;
+            case 4: // Circular movement
+              this.moveCircular();
+              break;
+          }
+        }
+
+        updateAIMovement(foods, otherFish) {
+          // Check fear first - if terrified, run away from player
+          if (this.fearLevel === 2 && window.game && window.game.player) {
+            this.fleeFromPlayer();
+            return;
+          }
+
+          // AI movement for enemy types 5-7 - REMOVED: No more player hunting
+          // Find nearest enemy fish (can eat)
+        let nearestEnemy = null;
+        let nearestEnemyDistance = Infinity;
+        
+        for (let fish of otherFish) {
+            if (fish.dead || fish === this) continue;
+            
+            // Can only eat smaller fish
+            if (this.size <= fish.size) continue;
+
+            const distance = Math.sqrt(Math.pow(this.x - fish.x, 2) + Math.pow(this.y - fish.y, 2));
+            
+            if (distance < nearestEnemyDistance) {
+                nearestEnemyDistance = distance;
+                nearestEnemy = fish;
+            }
+        }
+        
+          // Different AI behavior based on enemy type - SIMPLIFIED: No player hunting
+          if (this.enemyType === 5) {
+            // AI Hunter - only hunts other fish
+            if (nearestEnemy && nearestEnemyDistance < this.size * 0.8) {
+              this.eatTarget(nearestEnemy);
+        } else {
+              this.wander();
+            }
+          } else if (this.enemyType === 6) {
+            // AI Smart - only hunts other fish
+            if (nearestEnemy && nearestEnemyDistance < this.size * 0.8) {
+              this.eatTarget(nearestEnemy);
+            } else {
+                this.wander();
+            }
+          } else if (this.enemyType === 7) {
+            // AI Boss - only hunts other fish
+            if (nearestEnemy && nearestEnemyDistance < this.size * 0.8) {
+              this.eatTarget(nearestEnemy);
+            } else {
+              this.wander();
+            }
+        }
+    }
+    
+    wander() {
+        this.wanderTimer++;
+        
+          if (this.wanderTimer > 60 || (Math.abs(this.x - this.targetX) < 10 && Math.abs(this.y - this.targetY) < 10)) {
+            this.targetX = Math.random() * WORLD_SIZE;
+            this.targetY = Math.random() * WORLD_SIZE;
+            this.wanderTimer = 0;
+        }
+        
+        this.moveTowards(this.targetX, this.targetY);
+    }
+    
+        eatTarget(target) {
+          if (this.canEat(target)) {
+            target.die();
+            // AI fish grows when eating
+            this.size += 2;
+          } else {
+        this.moveTowards(target.x, target.y);
+          }
+        }
+
+        // Pattern-based movement methods
+        moveHorizontal() {
+          // Check fear first - if terrified, run away from player
+          if (this.fearLevel === 2 && window.game && window.game.player) {
+            this.fleeFromPlayer();
+            return;
+          }
+
+          this.patternTimer++;
+
+          // Move horizontally back and forth
+          if (this.patternTimer < 120) {
+            // Move right for 2 seconds
+            this.vx = this.speed;
+            this.vy = 0;
+          } else if (this.patternTimer < 240) {
+            // Move left for 2 seconds
+            this.vx = -this.speed;
+            this.vy = 0;
+        } else {
+            this.patternTimer = 0; // Reset timer
+          }
+
+          // Keep within world bounds
+          if (this.x <= this.size || this.x >= WORLD_SIZE - this.size) {
+            this.patternTimer = 120; // Switch direction
+          }
+        }
+
+        moveVertical() {
+          // Check fear first - if terrified, run away from player
+          if (this.fearLevel === 2 && window.game && window.game.player) {
+            this.fleeFromPlayer();
+            return;
+          }
+
+          this.patternTimer++;
+
+          // Move vertically up and down
+          if (this.patternTimer < 120) {
+            // Move down for 2 seconds
+            this.vx = 0;
+            this.vy = this.speed;
+          } else if (this.patternTimer < 240) {
+            // Move up for 2 seconds
+            this.vx = 0;
+            this.vy = -this.speed;
+          } else {
+            this.patternTimer = 0; // Reset timer
+          }
+
+          // Keep within world bounds
+          if (this.y <= this.size || this.y >= WORLD_SIZE - this.size) {
+            this.patternTimer = 120; // Switch direction
+          }
+        }
+
+        moveDiagonal() {
+          // Check fear first - if terrified, run away from player
+          if (this.fearLevel === 2 && window.game && window.game.player) {
+            this.fleeFromPlayer();
+            return;
+          }
+
+          this.patternTimer++;
+
+          // Move in diagonal patterns
+          const pattern = Math.floor(this.patternTimer / 60) % 4;
+
+          switch (pattern) {
+            case 0: // Top-right
+              this.vx = this.speed * 0.7;
+              this.vy = -this.speed * 0.7;
+              break;
+            case 1: // Bottom-right
+              this.vx = this.speed * 0.7;
+              this.vy = this.speed * 0.7;
+              break;
+            case 2: // Bottom-left
+              this.vx = -this.speed * 0.7;
+              this.vy = this.speed * 0.7;
+              break;
+            case 3: // Top-left
+              this.vx = -this.speed * 0.7;
+              this.vy = -this.speed * 0.7;
+              break;
+          }
+
+          // Keep within world bounds
+          if (
+            this.x <= this.size ||
+            this.x >= WORLD_SIZE - this.size ||
+            this.y <= this.size ||
+            this.y >= WORLD_SIZE - this.size
+          ) {
+            this.patternTimer += 60; // Switch pattern
+          }
+        }
+
+        moveCircular() {
+          // Check fear first - if terrified, run away from player
+          if (this.fearLevel === 2 && window.game && window.game.player) {
+            this.fleeFromPlayer();
+            return;
+          }
+
+          this.patternTimer++;
+          this.patternAngle += 0.02; // Rotation speed
+
+          // Calculate circular movement around pattern center
+          const targetX = this.patternCenterX + Math.cos(this.patternAngle) * this.patternRadius;
+          const targetY = this.patternCenterY + Math.sin(this.patternAngle) * this.patternRadius;
+
+          // Move towards the calculated position
+          const dx = targetX - this.x;
+          const dy = targetY - this.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance > 0) {
+            this.vx = (dx / distance) * this.speed;
+            this.vy = (dy / distance) * this.speed;
+          }
+
+          // Occasionally change circle center and radius
+          if (this.patternTimer > 300) {
+            this.patternCenterX = Math.random() * (WORLD_SIZE - 200) + 100;
+            this.patternCenterY = Math.random() * (WORLD_SIZE - 200) + 100;
+            this.patternRadius = Math.random() * 150 + 50;
+            this.patternTimer = 0;
+          }
+        }
+
+        // AI movement methods
+    moveTowards(targetX, targetY) {
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance > 0) {
+            this.vx = (dx / distance) * this.speed;
+            this.vy = (dy / distance) * this.speed;
+        }
+    }
+
+        fleeFromPlayer() {
+          if (!window.game || !window.game.player) return;
+
+          // Run away from player with increased speed
+          const dx = this.x - window.game.player.x;
+          const dy = this.y - window.game.player.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance > 0) {
+            const fleeSpeed = this.speed * 1.5; // Run faster when scared
+            this.vx = (dx / distance) * fleeSpeed;
+            this.vy = (dy / distance) * fleeSpeed;
+          }
+        }
+
+        escapeFromPlayer(player) {
+          // Run away from player
+          const dx = this.x - player.x;
+          const dy = this.y - player.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance > 0) {
+            const escapeSpeed = this.speed * 1.5;
+            this.vx = (dx / distance) * escapeSpeed;
+            this.vy = (dy / distance) * escapeSpeed;
+          }
+        }
+}
+
+// Game class
+class Game {
+    constructor() {
+          this.canvas = document.getElementById("gameCanvas");
+          this.ctx = this.canvas.getContext("2d");
+        this.foods = [];
+        this.aiFish = [];
+          this.powerUps = [];
+        this.player = null;
+        this.score = 0;
+        this.gameOver = false;
+        this.paused = false;
+          this.gameTime = 0;
+          this.startTime = Date.now();
+
+          // Mission system
+          this.missions = [
+            { targetSize: 50, timeLimit: 30, completed: false, reward: 500 },
+            { targetSize: 100, timeLimit: 30, completed: false, reward: 1000 },
+            { targetSize: 200, timeLimit: 30, completed: false, reward: 2000 },
+            { targetSize: 400, timeLimit: 30, completed: false, reward: 3000 },
+            { targetSize: 800, timeLimit: 30, completed: false, reward: 5000 },
+          ];
+          this.currentMissionIndex = 0;
+          this.missionStartTime = Date.now();
+
+          // Timers
+          this.lastFoodSpawnAt = Date.now();
+
+          // Spawn flags
+          this.initialSpawnDone = false;
+
+          // Player power-up state
+          this.playerBuff = {
+            speedShieldUntil: 0,
+            popupText: "",
+            popupUntil: 0,
+            deathShieldUntil: 0, // New: shield after losing life
+          };
+        
+        this.resizeCanvas();
+          window.addEventListener("resize", () => this.resizeCanvas());
+    }
+    
+    resizeCanvas() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+    
+    init() {
+        this.createPlayer();
+        this.createFood();
+        this.createAIFish();
+
+          // mark initial spawn done
+          this.initialSpawnDone = true;
+
+          // Initialize camera to player position
+          camera.x = this.player.x;
+          camera.y = this.player.y;
+          camera.targetX = this.player.x;
+          camera.targetY = this.player.y;
+
+        this.updateLeaderboard();
+        this.gameLoop();
+
+          // Report game start to Farcade SDK
+          if (window.FarcadeSDK) {
+            window.FarcadeSDK.singlePlayer.actions.gameStart &&
+              window.FarcadeSDK.singlePlayer.actions.gameStart({
+                gameId: "8bit-monster-quest",
+                gameName: "8bit - Monster Quest",
+                gameVersion: "1.0.0",
+              });
+          }
+    }
+    
+    createPlayer() {
+          this.player = new Fish(WORLD_SIZE / 2, WORLD_SIZE / 2, true, 1);
+          this.player.size = 30; // Player starts with size 30
+    }
+    
+    createFood() {
+        this.foods = [];
+        for (let i = 0; i < FOOD_COUNT; i++) {
+            const type = this.randomFoodType();
+            const food = new Food(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, type);
+            this.foods.push(food);
+        }
+    }
+    
+    createAIFish() {
+        this.aiFish = [];
+        for (let i = 0; i < AI_FISH_COUNT; i++) {
+            // Randomly assign enemy type (1-7)
+            const enemyType = Math.floor(Math.random() * 7) + 1;
+            const fish = new AIFish(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, enemyType);
+            fish.displayName = this.randomEnemyName();
+            this.aiFish.push(fish);
+        }
+          // Add one Thanos boss
+          const boss = new Thanos(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE);
+          this.aiFish.push(boss);
+    }
+    
+    update() {
+        if (this.gameOver || this.paused) return;
+        
+        // Update player
+        this.updatePlayer();
+
+          // Update camera to follow player
+          this.updateCamera();
+        
+        // Update AI fish
+        for (let fish of this.aiFish) {
+            fish.update(this.foods, [this.player, ...this.aiFish]);
+        }
+        
+        // Check collisions
+        this.checkCollisions();
+
+          // Check missions
+          this.checkMissions();
+        
+        // Update UI
+          this.updateGameUI();
+        }
+
+        updateGameUI() {
+          // Update score display
+          document.getElementById("scoreDisplay").textContent = `Score: ${this.score}`;
+
+          // Update timer
+          if (!this.paused && !this.gameOver) {
+            this.gameTime = Math.floor((Date.now() - this.startTime) / 1000);
+          }
+          const minutes = Math.floor(this.gameTime / 60);
+          const seconds = this.gameTime % 60;
+          document.getElementById("gameTimer").textContent =
+            minutes.toString().padStart(2, "0") + ":" + seconds.toString().padStart(2, "0");
+
+          // Update lives display
+          this.updateLivesDisplay();
+
+          // Update mission display
+          this.updateMissionDisplay();
+
+          // Minimap removed
+        }
+
+        // Minimap removed
+    
+    updatePlayer() {
+          if (this.player.dead) return;
+
+          // Player movement is now handled in setupKeyboardControls
+          // No need to check joystick here anymore
+          
+          this.player.update();
+
+          // Auto-eat nearby smaller enemies only
+          for (let fish of this.aiFish) {
+            if (this.player.canEat(fish)) {
+              // If shielded or not, player can still eat smaller fish
+              fish.die();
+              this.score += 50 + fish.enemyType * 10;
+              // Player grows when eating
+              this.player.size += 3;
+              // 10% chance to drop a power-up where the enemy died
+              this.maybeDropPowerUp(fish.x, fish.y);
+            }
+          }
+        }
+    
+    updateJoystickPosition() {
+        // Không cần cập nhật vị trí joystick nữa vì nó cố định ở dưới
+    }
+    
+        updateCamera() {
+          // Set camera target to player position
+          camera.targetX = this.player.x;
+          camera.targetY = this.player.y;
+
+          // Calculate zoom based on player size
+          this.updateCameraZoom();
+
+          // Smoothly move camera towards target
+          camera.x += (camera.targetX - camera.x) * camera.lerp;
+          camera.y += (camera.targetY - camera.y) * camera.lerp;
+
+          // Smoothly adjust zoom
+          camera.zoom += (camera.targetZoom - camera.zoom) * camera.zoomLerp;
+        }
+
+        updateCameraZoom() {
+          // Zoom out progressively as player gets bigger
+          let newZoom = 1;
+
+          if (this.player.size >= 200) {
+            newZoom = 0.4; // Zoom out a lot for very large players
+          } else if (this.player.size >= 150) {
+            newZoom = 0.5; // Zoom out significantly
+          } else if (this.player.size >= 100) {
+            newZoom = 0.6; // Zoom out moderately
+          } else if (this.player.size >= 50) {
+            newZoom = 0.8; // Zoom out slightly
+                } else {
+            newZoom = 1; // Normal zoom for small players
+          }
+
+          camera.targetZoom = newZoom;
+        }
+
+        checkCollisions() {
+          // Player with food
+          for (let food of this.foods) {
+            if (food.collected) continue;
+
+            const distance = Math.sqrt(Math.pow(this.player.x - food.x, 2) + Math.pow(this.player.y - food.y, 2));
+
+            if (distance < this.player.size / 2 + food.size) {
+              food.collected = true;
+              this.score += 5 * food.getSizeDelta();
+              this.player.size += food.getSizeDelta();
+              // Extra micro power-up: random +1/+2/+3
+              const extra = Math.random();
+              let bonus = 0;
+              if (extra < 0.15) bonus = 3;
+              else if (extra < 0.4) bonus = 2;
+              else if (extra < 0.8) bonus = 1;
+              if (bonus > 0) {
+                this.player.size += bonus;
+                this.showPlayerPopup(`+${bonus}`, "yellow");
+              }
+            }
+          }
+
+          // AI fish with food (restored): AI can eat food and grow
+        for (let fish of this.aiFish) {
+            if (fish.dead) continue;
+            
+            for (let food of this.foods) {
+                if (food.collected) continue;
+                
+              const distance = Math.sqrt(Math.pow(fish.x - food.x, 2) + Math.pow(fish.y - food.y, 2));
+                
+              if (distance < fish.size / 2 + food.size) {
+                    food.collected = true;
+                fish.size += food.getSizeDelta();
+              }
+            }
+          }
+
+          // AI fish eating each other
+        for (let i = 0; i < this.aiFish.length; i++) {
+            for (let j = i + 1; j < this.aiFish.length; j++) {
+                const fish1 = this.aiFish[i];
+                const fish2 = this.aiFish[j];
+                
+                if (fish1.dead || fish2.dead) continue;
+                
+              // Fish1 eats fish2 if it can
+              if (fish1.canEat(fish2)) {
+                fish2.die();
+                fish1.size += 2;
+                this.maybeDropPowerUp(fish2.x, fish2.y);
+              }
+
+              // Fish2 eats fish1 if it can
+              if (fish2.canEat(fish1)) {
+                fish1.die();
+                fish2.size += 2;
+                this.maybeDropPowerUp(fish1.x, fish1.y);
+              }
+            }
+          }
+
+          // Check if player is eaten by bigger AI fish
+          for (let fish of this.aiFish) {
+            if (fish.dead) continue;
+
+            if (fish.canEat(this.player)) {
+              // If shield active (power-up OR death shield), ignore death and push player away
+              if (Date.now() < this.playerBuff.speedShieldUntil || Date.now() < this.playerBuff.deathShieldUntil) {
+                const dx = this.player.x - fish.x;
+                const dy = this.player.y - fish.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const push = 12; // knockback distance
+                this.player.x += (dx / dist) * push;
+                this.player.y += (dy / dist) * push;
+                // Give a brief velocity to keep moving
+                this.player.vx = (dx / dist) * this.player.maxSpeed;
+                this.player.vy = (dy / dist) * this.player.maxSpeed;
+                continue;
+              }
+              this.player.loseLife();
+              if (this.player.dead) {
+                this.endGame();
+                return; // Exit early since game is over
+              }
+              // Activate 3-second death shield
+              this.playerBuff.deathShieldUntil = Date.now() + 3000;
+              // Reset player position to center when losing a life
+              this.player.x = WORLD_SIZE / 2;
+              this.player.y = WORLD_SIZE / 2;
+              this.player.vx = 0;
+              this.player.vy = 0;
+              // Reset camera to player
+              camera.x = this.player.x;
+              camera.y = this.player.y;
+              camera.targetX = this.player.x;
+              camera.targetY = this.player.y;
+              break; // Only lose one life per collision
+            }
+          }
+
+          // Check power-up collection
+          for (let i = this.powerUps.length - 1; i >= 0; i--) {
+            const powerUp = this.powerUps[i];
+            if (powerUp.collected) continue;
+
+            const distance = Math.sqrt(Math.pow(this.player.x - powerUp.x, 2) + Math.pow(this.player.y - powerUp.y, 2));
+
+            if (distance < this.player.size / 2 + powerUp.size) {
+              powerUp.collected = true;
+              this.applyPowerUp(powerUp.kind);
+              this.powerUps.splice(i, 1); // Remove collected power-up
+
+              // Play pick item sound
+              playAudio("pickItem");
+            }
+        }
+        
+        // Respawn food if needed
+          if (this.foods.filter((f) => !f.collected).length < 200) {
+            this.spawnMoreFood();
+        }
+        
+        // Respawn AI fish if needed
+        this.respawnAIFish();
+
+          // Periodically spawn more food every 3 seconds
+          const now = Date.now();
+          if (now - this.lastFoodSpawnAt >= 3000) {
+            this.spawnRandomFood();
+            this.lastFoodSpawnAt = now;
+          }
+    }
+    
+    spawnMoreFood() {
+          for (let i = 0; i < 50; i++) {
+            const type = this.randomFoodType();
+            const food = new Food(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, type);
+            this.foods.push(food);
+        }
+    }
+    
+    respawnAIFish() {
+        // Count alive AI fish
+          const aliveCount = this.aiFish.filter((fish) => !fish.dead).length;
+
+          // If less than 300 AI fish are alive, spawn new ones (tăng từ 200 lên 300)
+          if (aliveCount < 300) {
+            const needToSpawn = 300 - aliveCount;
+            
+            for (let i = 0; i < needToSpawn; i++) {
+              // Spawn at random edge of world
+                let x, y;
+                const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
+                
+                switch (side) {
+                    case 0: // top
+                  x = Math.random() * WORLD_SIZE;
+                  y = -100;
+                        break;
+                    case 1: // right
+                  x = WORLD_SIZE + 100;
+                  y = Math.random() * WORLD_SIZE;
+                        break;
+                    case 2: // bottom
+                  x = Math.random() * WORLD_SIZE;
+                  y = WORLD_SIZE + 100;
+                        break;
+                    case 3: // left
+                  x = -100;
+                  y = Math.random() * WORLD_SIZE;
+                        break;
+                }
+                
+              // Randomly assign enemy type (1-7)
+              const enemyType = Math.floor(Math.random() * 7) + 1;
+              const fish = new AIFish(x, y, enemyType);
+
+              // After initial wave, ensure new AI size >= player size
+              if (this.initialSpawnDone) {
+                const minSize = this.player ? this.player.size : fish.size;
+                if (fish.size < minSize) fish.size = minSize + Math.floor(Math.random() * 5);
+
+                // SIZE LOCK: If player >= 100, new spawns must be >= 150
+                if (this.player && this.player.size >= 100) {
+                  fish.size = Math.max(fish.size, 150);
+                }
+
+                // Mark new spawns as brave (not old fish)
+                fish.isOldFish = false;
+                fish.fearLevel = 0;
+              }
+
+                this.aiFish.push(fish);
+            }
+
+            // Spawn additional AI fish in random positions for more density
+            const additionalSpawn = Math.min(needToSpawn * 3, 200); // Tăng từ 2 lên 3, max từ 100 lên 200
+            for (let i = 0; i < additionalSpawn; i++) {
+              const x = Math.random() * WORLD_SIZE;
+              const y = Math.random() * WORLD_SIZE;
+              const enemyType = Math.floor(Math.random() * 7) + 1;
+              const fish = new AIFish(x, y, enemyType);
+
+              if (this.initialSpawnDone) {
+                const minSize = this.player ? this.player.size : fish.size;
+                if (fish.size < minSize) fish.size = minSize + Math.floor(Math.random() * 5);
+
+                // SIZE LOCK: If player >= 100, new spawns must be >= 150
+                if (this.player && this.player.size >= 100) {
+                  fish.size = Math.max(fish.size, 150);
+                }
+
+                // Mark new spawns as brave (not old fish)
+                fish.isOldFish = false;
+                fish.fearLevel = 0;
+              }
+              this.aiFish.push(fish);
+            }
+          }
+        }
+
+        spawnRandomFood() {
+          // Spawn 3-8 random food items
+          const count = Math.floor(Math.random() * 6) + 3;
+          for (let i = 0; i < count; i++) {
+            const type = this.randomFoodType();
+            const food = new Food(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, type);
+            this.foods.push(food);
+          }
+    }
+    
+    endGame() {
+        this.gameOver = true;
+          this.paused = true; // Pause game on game over
+
+          // Report game over to Farcade SDK
+          if (window.FarcadeSDK) {
+            window.FarcadeSDK.singlePlayer.actions.gameOver({
+              score: this.score,
+            });
+          }
+    }
+    
+    restart() {
+        this.foods = [];
+        this.aiFish = [];
+        this.score = 0;
+        this.gameOver = false;
+        this.paused = false;
+
+          // Reset missions
+          this.missions.forEach((m) => {
+            m.completed = false;
+          });
+          this.currentMissionIndex = 0;
+          this.missionStartTime = Date.now();
+
+          // Reset player buffs
+          this.playerBuff.speedShieldUntil = 0;
+          this.playerBuff.deathShieldUntil = 0;
+          this.playerBuff.popupText = "";
+          this.playerBuff.popupUntil = 0;
+        
+        this.createPlayer();
+        this.createFood();
+        this.createAIFish();
+        this.updateLeaderboard();
+    }
+    
+        // Progress bar update removed for clean interface
+    
+    updateLeaderboard() {
+        // Không cần cập nhật bảng xếp hạng nữa vì đã ẩn
+    }
+
+        updateLivesDisplay() {
+          const livesDisplay = document.getElementById("livesDisplay");
+          if (!livesDisplay) return;
+
+          // Clear existing hearts
+          livesDisplay.innerHTML = "";
+
+          // Draw hearts based on player's lives
+          for (let i = 0; i < this.player.lives; i++) {
+            const heart = document.createElement("div");
+            heart.className = "heart";
+            livesDisplay.appendChild(heart);
+          }
+        }
+
+        updateMissionDisplay() {
+          const missionDisplay = document.getElementById("missionDisplay");
+          if (!missionDisplay) return;
+
+          if (this.currentMissionIndex >= this.missions.length) {
+            missionDisplay.innerHTML = `
+                <div class="mission-title">MISSION</div>
+                <div class="mission-completed">ALL COMPLETED!</div>
+            `;
+            return;
+          }
+
+          const currentMission = this.missions[this.currentMissionIndex];
+          const elapsedTime = Math.floor((Date.now() - this.missionStartTime) / 1000);
+          const remainingTime = Math.max(0, currentMission.timeLimit - elapsedTime);
+          const progress = Math.min(100, (this.player.size / currentMission.targetSize) * 100);
+
+          missionDisplay.innerHTML = `
+            <div class="mission-title">MISSION</div>
+            <div class="mission-target">Target: Size ${currentMission.targetSize} (${Math.floor(progress)}%)</div>
+            <div class="mission-time">Time: ${remainingTime}s</div>
+        `;
+        }
+
+        checkMissions() {
+          if (this.currentMissionIndex >= this.missions.length) return; // All missions completed
+
+          const currentMission = this.missions[this.currentMissionIndex];
+          const elapsedTime = Math.floor((Date.now() - this.missionStartTime) / 1000);
+
+          // Check if mission is completed
+          if (this.player.size >= currentMission.targetSize) {
+            currentMission.completed = true;
+            this.score += currentMission.reward;
+            this.showMissionComplete(currentMission);
+
+            // Play level up sound
+            playAudio("levelUp");
+
+            this.nextMission();
+          }
+          // Check if mission is failed (time limit exceeded) -> immediate Game Over
+          else if (elapsedTime >= currentMission.timeLimit) {
+            // Immediate game over on mission fail
+            this.gameOver = true;
+            this.endGame();
+          }
+        }
+
+        nextMission() {
+          this.currentMissionIndex++;
+          this.missionStartTime = Date.now();
+
+          if (this.currentMissionIndex < this.missions.length) {
+            this.showNewMission();
+          } else {
+            this.showAllMissionsComplete();
+          }
+        }
+
+        showMissionComplete(mission) {
+          // No popup; mission completion is visible in the mission tab only.
+          return;
+        }
+
+        showMissionFailed(mission) {
+          // Show mission failed notification
+          const notification = document.createElement("div");
+          notification.style.cssText = `
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 1000;
+        `;
+          notification.textContent = `MISSION FAILED! Time's up!`;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            document.body.removeChild(notification);
+          }, 2000);
+        }
+
+        showNewMission() {
+          // No center-screen popup; mission is visible in the mission tab only.
+          return;
+        }
+
+        showAllMissionsComplete() {
+          const notification = document.createElement("div");
+          notification.style.cssText = `
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 215, 0, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 1000;
+        `;
+          notification.textContent = `ALL MISSIONS COMPLETE! YOU WIN!`;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            document.body.removeChild(notification);
+          }, 5000);
+        }
+    
+    draw() {
+        // Clear canvas
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        // Draw background elements
+        this.drawBackground();
+        
+        // Draw food
+        for (let food of this.foods) {
+            food.draw(this.ctx);
+        }
+
+          // Draw powerups
+          for (let p of this.powerUps) {
+            p.draw(this.ctx);
+          }
+        
+        // Draw AI fish
+        for (let fish of this.aiFish) {
+            fish.draw(this.ctx);
+        }
+        
+        // Draw player
+        this.player.draw(this.ctx);
+        
+          // Draw player shield ring when active
+          if (Date.now() < this.playerBuff.speedShieldUntil) {
+            const screenX = (this.player.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+            const screenY = (this.player.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+            const r = this.player.size * camera.zoom * 0.7;
+            this.ctx.strokeStyle = "rgba(0, 200, 255, 0.8)"; // Blue for power-up shield
+            this.ctx.lineWidth = 3;
+            this.ctx.beginPath();
+            this.ctx.arc(screenX, screenY, r, 0, Math.PI * 2);
+            this.ctx.stroke();
+          }
+
+          // Draw death shield ring when active
+          if (Date.now() < this.playerBuff.deathShieldUntil) {
+            const screenX = (this.player.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+            const screenY = (this.player.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+            const r = this.player.size * camera.zoom * 0.7;
+            this.ctx.strokeStyle = "rgba(255, 100, 100, 0.8)"; // Red for death shield
+            this.ctx.lineWidth = 3;
+            this.ctx.beginPath();
+            this.ctx.arc(screenX, screenY, r, 0, Math.PI * 2);
+            this.ctx.stroke();
+          }
+
+          // Draw power-up popup text above player
+          if (Date.now() < this.playerBuff.popupUntil && this.playerBuff.popupText) {
+            const screenX = (this.player.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+            const screenY = (this.player.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+            this.ctx.fillStyle = "#FFD700";
+            this.ctx.font = "bold 14px Arial";
+            this.ctx.textAlign = "center";
+            this.ctx.fillText(this.playerBuff.popupText, screenX, screenY - this.player.size * camera.zoom - 40);
+          }
+    }
+    
+    drawBackground() {
+          // Draw grid background
+          this.drawGrid();
+
+          // Draw stars
+          this.drawStars();
+        }
+
+        drawGrid() {
+          const gridSize = 50 * camera.zoom; // Scale grid based on camera zoom
+          const gridColor = "#333333";
+
+          this.ctx.strokeStyle = gridColor;
+          this.ctx.lineWidth = 1;
+
+          // Draw vertical lines
+          for (let x = 0; x <= CANVAS_WIDTH; x += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, CANVAS_HEIGHT);
+            this.ctx.stroke();
+          }
+
+          // Draw horizontal lines
+          for (let y = 0; y <= CANVAS_HEIGHT; y += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, y);
+            this.ctx.lineTo(CANVAS_WIDTH, y);
+            this.ctx.stroke();
+          }
+        }
+
+        drawStars() {
+          // Draw stars in world coordinates that move with camera
+          const starCount = 150; // Reasonable number of stars
+
+          for (let i = 0; i < starCount; i++) {
+            // Use consistent seed for each star to maintain world position
+            const seed = i * 12345;
+            const worldX = (seed * 1234) % WORLD_SIZE;
+            const worldY = (seed * 5678) % WORLD_SIZE;
+
+            // Convert world coordinates to screen coordinates with zoom
+            const screenX = (worldX - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+            const screenY = (worldY - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+
+            // Star properties based on seed for consistency
+            const starType = seed % 3; // 0: small, 1: medium, 2: large
+            const brightness = (seed * 7) % 3; // 0: dim, 1: medium, 2: bright
+
+            let starSize, starColor;
+
+            switch (starType) {
+              case 0: // Small stars (most common)
+                starSize = 1;
+                break;
+              case 1: // Medium stars
+                starSize = 2;
+                break;
+              case 2: // Large stars (rare)
+                starSize = 3;
+                break;
+            }
+
+            // Scale star size based on camera zoom
+            const scaledStarSize = starSize * camera.zoom;
+
+            // Only draw if on screen
+            if (screenX >= -10 && screenX <= CANVAS_WIDTH + 10 && screenY >= -10 && screenY <= CANVAS_HEIGHT + 10) {
+              switch (brightness) {
+                case 0: // Dim stars
+                  starColor = "#666666";
+                  break;
+                case 1: // Medium brightness
+                  starColor = "#AAAAAA";
+                  break;
+                case 2: // Bright stars
+                  starColor = "#FFFFFF";
+                  break;
+              }
+
+              // Draw the star
+              this.ctx.fillStyle = starColor;
+              this.ctx.fillRect(screenX, screenY, scaledStarSize, scaledStarSize);
+
+              // Add a subtle glow for bright stars
+              if (brightness === 2) {
+                this.ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+                this.ctx.fillRect(screenX - 1, screenY - 1, scaledStarSize + 2, scaledStarSize + 2);
+              }
+            }
+          }
+
+          // Add a few twinkling stars (very bright) in world coordinates
+          for (let i = 0; i < 20; i++) {
+            const seed = (i + 1000) * 9876;
+            const worldX = (seed * 1111) % WORLD_SIZE;
+            const worldY = (seed * 2222) % WORLD_SIZE;
+
+            // Convert world coordinates to screen coordinates with zoom
+            const screenX = (worldX - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+            const screenY = (worldY - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+
+            // Only draw if on screen
+            if (screenX >= -10 && screenX <= CANVAS_WIDTH + 10 && screenY >= -10 && screenY <= CANVAS_HEIGHT + 10) {
+              // Twinkling effect
+              const twinkle = Math.sin(Date.now() * 0.001 + i) * 0.5 + 0.5;
+              const twinkleSize = 2 * camera.zoom;
+
+              this.ctx.fillStyle = `rgba(255, 255, 255, ${twinkle * 0.8 + 0.2})`;
+              this.ctx.fillRect(screenX, screenY, twinkleSize, twinkleSize);
+
+              // Glow effect
+              this.ctx.fillStyle = `rgba(255, 255, 255, ${twinkle * 0.3})`;
+              this.ctx.fillRect(screenX - 2, screenY - 2, twinkleSize + 4, twinkleSize + 4);
+            }
+          }
+    }
+    
+    gameLoop() {
+        this.update();
+        this.draw();
+        
+        requestAnimationFrame(() => this.gameLoop());
+    }
+
+        maybeDropPowerUp(x, y) {
+          // 10% chance on enemy death
+          if (Math.random() < 0.1) {
+            const r = Math.random();
+            let kind = "speedShield";
+            if (r < 0.34) kind = "speedShield";
+            else if (r < 0.67) kind = "size";
+            else kind = "time";
+            this.powerUps.push(new PowerUp(x, y, kind));
+          }
+        }
+
+        checkPowerUpPickup() {
+          for (let p of this.powerUps) {
+            if (p.collected) continue;
+            const d = Math.hypot(this.player.x - p.x, this.player.y - p.y);
+            if (d <= this.player.size / 2 + p.size) {
+              p.collected = true;
+              this.applyPowerUp(p.kind);
+            }
+          }
+          // Cleanup collected
+          this.powerUps = this.powerUps.filter((p) => !p.collected);
+        }
+
+        applyPowerUp(kind) {
+          if (kind === "speedShield") {
+            // Speed boost + shield for 10s
+            this.player.maxSpeed *= 1.5;
+            this.player.speed *= 1.5;
+            this.playerBuff.speedShieldUntil = Date.now() + 10000;
+            // After 10s, reset speeds to base caps
+            setTimeout(() => {
+              if (this.player) {
+                this.player.maxSpeed /= 1.5;
+                this.player.speed /= 1.5;
+              }
+            }, 10000);
+            this.playerBuff.popupText = "+Speed & Shield (10s)";
+            this.playerBuff.popupUntil = Date.now() + 1500;
+          } else if (kind === "size") {
+            this.player.size += 10;
+            this.playerBuff.popupText = "+10 Size";
+            this.playerBuff.popupUntil = Date.now() + 1200;
+          } else if (kind === "time") {
+            // +10s to current mission time limit
+            if (this.currentMissionIndex < this.missions.length) {
+              this.missions[this.currentMissionIndex].timeLimit += 10;
+            }
+            this.playerBuff.popupText = "+10s Mission";
+            this.playerBuff.popupUntil = Date.now() + 1200;
+          }
+        }
+
+        randomFoodType() {
+          // Weighted distribution: plus1: 55%, plus2: 25%, plus3: 15%, plus5: 5%
+          const r = Math.random();
+          if (r < 0.55) return "plus1";
+          if (r < 0.8) return "plus2";
+          if (r < 0.95) return "plus3";
+          return "plus5";
+        }
+
+        randomEnemyName() {
+          const names = ["Zed", "Orion", "Nova", "Rex", "Vex", "Kiro", "Bora", "Zuno", "Meka", "Lumo"];
+          return names[Math.floor(Math.random() * names.length)];
+        }
+
+        showPlayerPopup(text, color = "white") {
+          // Show popup text above player
+          this.playerBuff.popupText = text;
+          this.playerBuff.popupUntil = Date.now() + 1500;
+        }
+      }
+
+      // Power-up type
+      class PowerUp {
+        constructor(x, y, kind) {
+          this.x = x;
+          this.y = y;
+          this.kind = kind; // 'speedShield' | 'size' | 'time'
+          this.size = 18;
+          this.collected = false;
+        }
+        draw(ctx) {
+          if (this.collected) return;
+          const screenX = (this.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+          const screenY = (this.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+          const scaledSize = this.size * camera.zoom;
+          if (
+            screenX < -scaledSize ||
+            screenX > CANVAS_WIDTH + scaledSize ||
+            screenY < -scaledSize ||
+            screenY > CANVAS_HEIGHT + scaledSize
+          )
+            return;
+          let img = null;
+          if (this.kind === "speedShield") img = powerupImages.speedShield;
+          else if (this.kind === "size") img = powerupImages.size;
+          else if (this.kind === "time") img = powerupImages.time;
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, screenX - scaledSize / 2, screenY - scaledSize / 2, scaledSize, scaledSize);
+          }
+        }
+      }
+
+      // Boss Thanos definition
+      class Thanos extends AIFish {
+        constructor(x, y) {
+          super(x, y, 7); // use enemy7 movement characteristics
+          this.name = "Thanos";
+          this.hasShield = true;
+          this.size = 80; // large boss base size
+          this.lastShieldToggle = Date.now();
+          this.shieldCycleMs = 30000; // every 30s
+          this.shieldDownMs = 5000; // 5s vulnerable
+          // Use custom sprite
+          this.customSprite = new Image();
+          this.customSprite.src =
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/18-aLogytgs1a9TfG1cD9olLfBkOfInNV.png?NXcD";
+        }
+        update(foods, otherFish) {
+          // Toggle shield cycle
+          const now = Date.now();
+          const elapsed = now - this.lastShieldToggle;
+          const cycle = elapsed % this.shieldCycleMs;
+          this.hasShield = !(cycle >= this.shieldCycleMs - this.shieldDownMs);
+          super.update(foods, otherFish);
+        }
+        draw(ctx) {
+          if (this.dead) return;
+          const screenX = (this.x - camera.x) * camera.zoom + CANVAS_WIDTH / 2;
+          const screenY = (this.y - camera.y) * camera.zoom + CANVAS_HEIGHT / 2;
+          const dispSize = this.getDisplaySize();
+          if (
+            screenX < -dispSize ||
+            screenX > CANVAS_WIDTH + dispSize ||
+            screenY < -dispSize ||
+            screenY > CANVAS_HEIGHT + dispSize
+          )
+            return;
+          ctx.save();
+          ctx.translate(screenX, screenY);
+          const img = this.customSprite;
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, -dispSize / 2, -dispSize / 2, dispSize, dispSize);
+          } else {
+            this.drawSprite(ctx, dispSize);
+          }
+          ctx.restore();
+          // Draw shield ring when shielded
+          if (this.hasShield) {
+            ctx.strokeStyle = "rgba(160, 120, 255, 0.9)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(screenX, screenY, dispSize * 0.6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // No size label; show name only
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.font = "12px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("Thanos", screenX, screenY - dispSize - 24);
+        }
+      }
+
+      // Initialize Farcade SDK when DOM is ready
+      document.addEventListener("DOMContentLoaded", farcadeReady);
+
+      // Prevent right-click context menu and other copy protections
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("selectstart", (e) => e.preventDefault());
+      document.addEventListener("dragstart", (e) => e.preventDefault());
+      document.addEventListener("copy", (e) => e.preventDefault());
+      document.addEventListener("cut", (e) => e.preventDefault());
+
+      // Prevent keyboard shortcuts for copy/paste
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+          e.preventDefault();
+        }
+      });
+    </script>
+</body>
+</html>

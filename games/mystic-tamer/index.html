@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mystic Tamer - Roguelike Animal Wrangler</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Press+Start+2P" />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Press Start 2P", monospace;
+        background: #2ecc71;
+        color: white;
+        overflow: hidden;
+        height: 100vh;
+        font-smooth: never;
+        /* Mobile viewport */
+        width: 100vw;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+
+      .game-container {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        background: #2ecc71;
+        /* Mobile fullscreen */
+        position: fixed;
+        top: 0;
+        left: 0;
+        overflow: hidden;
+      }
+
+      /* Game UI - Mobile optimized */
+      .game-ui {
+        position: absolute;
+        z-index: 1000;
+        top: 15px;
+        left: 20px;
+        width: auto;
+        display: block;
+        padding: 0;
+      }
+
+      .ui-element {
+        position: relative;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+        letter-spacing: 1px;
+        color: #fff;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .ui-element::before {
+        display: inline-block;
+        height: 12px;
+        padding: 1px 2px;
+        line-height: 14px;
+        font-size: 12px;
+        background: #fff;
+        text-shadow: none;
+        font-weight: 900;
+        letter-spacing: 0;
+        border-radius: 4px;
+        margin-right: 15px;
+        border: 1px solid #7dd8c9;
+      }
+
+      .points {
+        color: #e74c3c;
+      }
+
+      .points::before {
+        content: "POINTS";
+        color: #a61a9d;
+      }
+
+      .time {
+        color: #f4f430;
+        font-size: 14px;
+        font-weight: bold;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+      }
+
+      .time::before {
+        content: "TIMEOUT";
+        color: #f57214;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      /* Game Area - Full screen mobile */
+      .game-area {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #2ecc71;
+        /* Mobile touch optimization */
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+      }
+
+      #gameCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        /* Mobile canvas optimization */
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Wrangle Circle - Mobile optimized */
+      .wrangle-circle {
+        position: absolute;
+        border: 2px dashed #e74c3c;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s;
+        /* Mobile visibility */
+        z-index: 999;
+      }
+
+      .wrangle-circle.active {
+        opacity: 1;
+      }
+
+      /* Notifications - Mobile optimized */
+      .notifications {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1001;
+        pointer-events: none;
+        width: 90%;
+        max-width: 300px;
+      }
+
+      .notification {
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        margin: 8px 0;
+        text-align: center;
+        font-weight: bold;
+        animation: fadeInOut 2s ease-in-out;
+        font-family: "Press Start 2P", monospace;
+        font-size: 10px;
+        line-height: 1.4;
+        word-wrap: break-word;
+      }
+
+      .notification.cash {
+        color: #f1c40f;
+      }
+      .notification.points {
+        color: #e74c3c;
+      }
+      .notification.combo {
+        font-size: 14px !important;
+        font-weight: bold !important;
+        animation: comboBounce 1s ease-in-out;
+      }
+
+      @keyframes comboBounce {
+        0%,
+        100% {
+          transform: translateY(-20px) scale(1);
+        }
+        50% {
+          transform: translateY(0) scale(1.1);
+        }
+      }
+
+      @keyframes fadeInOut {
+        0%,
+        100% {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        20%,
+        80% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Main Menu Styles */
+      .main-menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #2ecc71 0%, #1abc9c 50%, #2ecc71 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 3000;
+      }
+
+      .menu-content {
+        text-align: center;
+        color: white;
+        max-width: 500px;
+        padding: 40px;
+      }
+
+      .game-title {
+        font-size: 3em;
+        margin-bottom: 10px;
+        color: #f1c40f;
+        text-shadow:
+          -3px 0 black,
+          0 3px black,
+          3px 0 black,
+          0 -3px black;
+        animation: titleGlow 2s ease-in-out infinite alternate;
+      }
+
+      .game-subtitle {
+        font-size: 1.2em;
+        margin-bottom: 40px;
+        color: #ecf0f1;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+      }
+
+      @keyframes titleGlow {
+        0% {
+          text-shadow:
+            -3px 0 black,
+            0 3px black,
+            3px 0 black,
+            0 -3px black;
+        }
+        100% {
+          text-shadow:
+            -3px 0 #f1c40f,
+            0 3px #f1c40f,
+            3px 0 #f1c40f,
+            0 -3px #f1c40f;
+        }
+      }
+
+      .menu-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .menu-btn {
+        background: linear-gradient(45deg, #e74c3c, #c0392b);
+        color: white;
+        border: none;
+        padding: 20px 40px;
+        font-family: "Press Start 2P", monospace;
+        font-size: 1.2em;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: all 0.3s;
+        min-width: 250px;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      }
+
+      .menu-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+      }
+
+      .menu-btn:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .play-btn {
+        background: linear-gradient(45deg, #f39c12, #e67e22);
+        font-size: 1.4em;
+        padding: 25px 50px;
+      }
+
+      /* Modal Styles */
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 4000;
+      }
+
+      .modal-content {
+        background: #2c3e50;
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+        text-align: center;
+        border: 3px solid #3498db;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+
+      .how-to-play-content {
+        max-width: 95vw;
+        max-height: 95vh;
+        padding: 30px;
+      }
+
+      .story-content {
+        max-width: 700px;
+        max-height: 90vh;
+        padding: 15px;
+      }
+
+      .credits-content {
+        max-width: 600px;
+        max-height: 90vh;
+        padding: 25px;
+      }
+
+      .modal-content h2 {
+        color: #f1c40f;
+        margin-bottom: 12px;
+        font-size: 1em;
+        text-shadow:
+          -2px 0 black,
+          0 2px black,
+          2px 0 black,
+          0 -2px black;
+      }
+
+      .instructions,
+      .story-text {
+        text-align: left;
+        line-height: 1.3;
+        margin-bottom: 10px;
+        font-size: 0.5em;
+      }
+
+      .main-instruction {
+        font-size: 1.1em;
+        text-align: center;
+        color: #f1c40f;
+        margin-bottom: 20px;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .scoring-guide {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-bottom: 15px;
+      }
+
+      .scoring-section h3 {
+        color: #f1c40f;
+        margin-bottom: 12px;
+        font-size: 0.9em;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .monster-grid,
+      .princess-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+        gap: 12px;
+        justify-items: center;
+      }
+
+      .monster-item,
+      .princess-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .monster-canvas,
+      .princess-canvas {
+        border: 1px solid #3498db;
+        border-radius: 4px;
+        background: #34495e;
+      }
+
+      .points {
+        font-size: 0.7em;
+        font-weight: bold;
+        color: #2ecc71;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .points.negative {
+        color: #e74c3c;
+      }
+
+      .instructions ul {
+        margin: 10px 0;
+        padding-left: 20px;
+      }
+
+      .story-text p {
+        margin-bottom: 8px;
+      }
+
+      .credits-text {
+        text-align: center;
+        line-height: 1.4;
+      }
+
+      .credit-section {
+        margin-bottom: 20px;
+      }
+
+      .credit-section h3 {
+        color: #f1c40f;
+        font-size: 0.8em;
+        margin-bottom: 10px;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .credit-section p {
+        font-size: 0.7em;
+        margin-bottom: 8px;
+        color: #ecf0f1;
+      }
+
+      .credit-section strong {
+        color: #f39c12;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .story-illustration {
+        display: flex;
+        justify-content: center;
+        margin: 10px 0;
+      }
+
+      .creature-example {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .story-monster-canvas,
+      .story-human-canvas {
+        border: 1px solid #3498db;
+        border-radius: 4px;
+        background: #34495e;
+      }
+
+      .creature-label {
+        font-size: 0.4em;
+        color: #ecf0f1;
+        text-align: center;
+        text-shadow:
+          -1px 0 black,
+          0 1px black,
+          1px 0 black,
+          0 -1px black;
+      }
+
+      .instructions li {
+        margin: 8px 0;
+      }
+
+      .close-btn {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        font-family: "Press Start 2P", monospace;
+        font-size: 1em;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.3s;
+      }
+
+      .close-btn:hover {
+        background: #c0392b;
+        transform: scale(1.05);
+      }
+
+      /* Mobile responsive for menu */
+      @media (max-width: 768px) {
+        .game-title {
+          font-size: 2em;
+        }
+
+        .game-subtitle {
+          font-size: 1em;
+        }
+
+        .menu-btn {
+          min-width: 200px;
+          padding: 15px 30px;
+          font-size: 1em;
+        }
+
+        .play-btn {
+          font-size: 1.2em;
+          padding: 20px 40px;
+        }
+
+        .modal-content {
+          margin: 20px;
+          padding: 20px;
+        }
+
+        /* Game Over Overlay Mobile Responsive */
+        #game-over-overlay > div {
+          padding: 20px !important;
+          margin: 10px !important;
+          max-width: 95vw !important;
+        }
+
+        #game-over-overlay h1 {
+          font-size: 1.8em !important;
+        }
+
+        #game-over-overlay .ui-element {
+          font-size: 0.8em !important;
+        }
+
+        #game-over-overlay button {
+          min-width: 180px !important;
+          padding: 12px 20px !important;
+          font-size: 0.9em !important;
+        }
+
+        #game-over-overlay #menu-btn {
+          min-width: 140px !important;
+          padding: 10px 20px !important;
+          font-size: 0.7em !important;
+        }
+      }
+
+      /* Extra small screens */
+      @media (max-width: 480px) {
+        #game-over-overlay > div {
+          padding: 15px !important;
+        }
+
+        #game-over-overlay h1 {
+          font-size: 1.5em !important;
+        }
+
+        #game-over-overlay button {
+          min-width: 160px !important;
+          padding: 10px 15px !important;
+          font-size: 0.8em !important;
+        }
+
+        #game-over-overlay #menu-btn {
+          min-width: 120px !important;
+          padding: 8px 15px !important;
+          font-size: 0.6em !important;
+        }
+      }
+
+      /* Landscape orientation for mobile */
+      @media (orientation: landscape) and (max-height: 500px) {
+        #game-over-overlay > div {
+          padding: 10px !important;
+          max-height: 90vh !important;
+        }
+
+        #game-over-overlay h1 {
+          font-size: 1.2em !important;
+          margin-bottom: 10px !important;
+        }
+
+        #game-over-overlay button {
+          padding: 8px 15px !important;
+          font-size: 0.7em !important;
+        }
+      }
+
+      /* Mobile specific optimizations */
+      @media (max-width: 768px) {
+        .ui-element {
+          font-size: 10px;
+        }
+
+        .ui-element::before {
+          height: 10px;
+          line-height: 12px;
+          font-size: 10px;
+          margin-right: 10px;
+        }
+
+        .game-ui {
+          top: 10px;
+          left: 15px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .ui-element {
+          font-size: 8px;
+        }
+
+        .ui-element::before {
+          height: 8px;
+          line-height: 10px;
+          font-size: 8px;
+          margin-right: 8px;
+        }
+      }
+
+      /* Landscape orientation for mobile */
+      @media (orientation: landscape) and (max-height: 500px) {
+        .game-ui {
+          top: 5px;
+          left: 10px;
+        }
+
+        .ui-element {
+          font-size: 8px;
+        }
+
+        .ui-element::before {
+          height: 8px;
+          line-height: 10px;
+          font-size: 8px;
+        }
+      }
+
+      /* Prevent zoom on mobile */
+      @media screen and (max-width: 768px) {
+        body {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-container">
+      <!-- Main Menu Overlay -->
+      <div id="main-menu" class="main-menu">
+        <div class="menu-content">
+          <h1 class="game-title">Mystic Tamer</h1>
+
+          <div class="menu-buttons">
+            <button id="play-btn" class="menu-btn play-btn">PLAY</button>
+            <button id="how-to-play-btn" class="menu-btn">HOW TO PLAY</button>
+            <button id="story-btn" class="menu-btn">STORY</button>
+            <button id="credits-btn" class="menu-btn">CREDITS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- How to Play Modal -->
+      <div id="how-to-play-modal" class="modal">
+        <div class="modal-content how-to-play-content">
+          <h2>HOW TO PLAY</h2>
+          <div class="instructions">
+            <p class="main-instruction">Draw a shape to catch monsters</p>
+
+            <div class="scoring-guide">
+              <div class="scoring-section">
+                <h3>MONSTERS</h3>
+                <div class="monster-grid">
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">+10</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">+10</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">+15</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">x2</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">+15</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">x3</span>
+                  </div>
+                  <div class="monster-item">
+                    <canvas class="monster-canvas" width="50" height="50"></canvas>
+                    <span class="points">+15</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="scoring-section">
+                <h3>PRINCESSES</h3>
+                <div class="princess-grid">
+                  <div class="princess-item">
+                    <canvas class="princess-canvas" width="55" height="55"></canvas>
+                    <span class="points negative">-100</span>
+                  </div>
+                  <div class="princess-item">
+                    <canvas class="princess-canvas" width="55" height="55"></canvas>
+                    <span class="points negative">-200</span>
+                  </div>
+                  <div class="princess-item">
+                    <canvas class="princess-canvas" width="55" height="55"></canvas>
+                    <span class="points">÷2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="close-btn" onclick="closeModal('how-to-play-modal')">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- Story Modal -->
+      <div id="story-modal" class="modal">
+        <div class="modal-content story-content">
+          <h2>STORY</h2>
+          <div class="story-text">
+            <p>
+              Welcome to the land of mythical creatures! Here, you are not a warrior, but a Wrangler, whose mission is
+              to restore balance to the ecosystem.
+            </p>
+
+            <div class="story-illustration">
+              <div class="creature-example">
+                <canvas class="story-monster-canvas" width="35" height="35"></canvas>
+                <span class="creature-label">Magical Creature</span>
+              </div>
+            </div>
+
+            <p>
+              The magical creatures are losing control, causing chaos in nature. Your magical rope will not destroy, but
+              gently wrangle them, bringing them to a safe place and restoring their lost energy.
+            </p>
+
+            <p>
+              Your task is only for the creatures of this world. Humans have souls and free will, and cannot be
+              wrangled. Focus on your goal and leave those who have strayed alone.
+            </p>
+
+            <div class="story-illustration">
+              <div class="creature-example">
+                <canvas class="story-human-canvas" width="35" height="35"></canvas>
+                <span class="creature-label">Human (Cannot Wrangle)</span>
+              </div>
+            </div>
+          </div>
+          <button class="close-btn" onclick="closeModal('story-modal')">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- Credits Modal -->
+      <div id="credits-modal" class="modal">
+        <div class="modal-content credits-content">
+          <h2>CREDITS</h2>
+          <div class="credits-text">
+            <div class="credit-section">
+              <h3>GAME DEVELOPMENT</h3>
+              <p>A Game By: <strong>StephenH</strong></p>
+            </div>
+
+            <div class="credit-section">
+              <h3>ASSETS</h3>
+              <p>Asset Credits:</p>
+              <p><strong>Game Jam Remix</strong></p>
+            </div>
+
+            <div class="credit-section">
+              <h3>AUDIO</h3>
+              <p>SFX Sound & Music: <strong>sunsetplanet</strong></p>
+            </div>
+          </div>
+          <button class="close-btn" onclick="closeModal('credits-modal')">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- Game UI - Minimalist (ẩn ban đầu) -->
+      <div class="game-ui" style="display: none">
+        <div class="ui-element points">0 / 50</div>
+        <div class="ui-element time">20.0s</div>
+      </div>
+
+      <!-- Game Area - Full Screen (ẩn ban đầu) -->
+      <div class="game-area" style="display: none">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <!-- Wrangle Circle -->
+        <div id="wrangle-circle" class="wrangle-circle"></div>
+      </div>
+
+      <!-- Notification System - Đã xóa vì không cần pop-up nữa -->
+      <!-- <div id="notifications" class="notifications"></div> -->
+    </div>
+
+    <script>
+      // Game State
+      let gameState = {
+        points: 0,
+        currentTarget: 50, // Target hiện tại (bắt đầu từ 50 điểm)
+        baseTarget: 50, // Target cơ bản mỗi 20s
+        time: 0,
+        targetStartTime: 0, // Thời điểm bắt đầu target hiện tại
+        targetDuration: 20, // Thời gian cho mỗi target (20 giây)
+        accumulatedBonusTime: 0, // Thời gian thừa tích lũy từ các target trước
+        isWrangling: true, // Changed to true so drawing is enabled by default
+        wrangleStart: null,
+        wrangleEnd: null,
+        drawPath: [], // Array to store drawing points
+        animals: [],
+        gameRunning: false, // Game sẽ chờ lệnh
+        lastTime: Date.now(),
+        isPulling: false, // Trạng thái đang kéo động vật
+        pulledAnimals: [], // Danh sách động vật đang bị kéo
+        pullOrigin: null, // Điểm bắt đầu của sợi dây
+        pullDestination: { x: 0, y: 0 }, // Điểm đích ở giữa đáy màn hình (sẽ được cập nhật trong resizeCanvas)
+        speedMultiplier: 1.0, // Hệ số tăng tốc theo điểm số
+        targetCompletedThisFrame: false, // Flag để tránh hiển thị nhiều pop-up target
+        gameOverTriggered: false, // Flag để tránh gọi gameOver nhiều lần
+        isMuted: false, // Trạng thái tắt/bật âm thanh
+      };
+
+      // Audio System
+      const sfx = {
+        click: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/ui%20click-mMLoXR3J43wVCbLZYE3daOQmodjf5v.wav?mZK8",
+        ),
+        collect: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/collect-kFyY0PtvYip0GMoAtLbl8cnmzjDeuk.wav?H46M",
+        ),
+      };
+
+      // Background Music
+      const bgm = new Audio(
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/backgoud_game_%28online-audio-converter.com%29-Ry3Bwgr7VmVdHYOWHj5bLMFAlRNe13.mp3?4MNZ",
+      );
+      bgm.loop = true;
+      bgm.volume = 0.3; // Nhỏ hơn SFX
+
+      // Audio Functions
+      function playBgm() {
+        if (gameState.isMuted) return;
+        try {
+          bgm.currentTime = 0;
+          bgm.play();
+        } catch (e) {
+          console.log("BGM play failed:", e);
+        }
+      }
+
+      function stopBgm() {
+        try {
+          bgm.pause();
+          bgm.currentTime = 0;
+        } catch (e) {
+          console.log("BGM stop failed:", e);
+        }
+      }
+
+      function playSfx(name) {
+        if (gameState.isMuted) return;
+        if (sfx[name]) {
+          try {
+            // Tạo mới Audio mỗi lần phát để tránh lỗi trên iOS
+            const src = sfx[name].src;
+            const audio = new Audio(src);
+            audio.currentTime = 0;
+            audio.volume = 0.5;
+            audio.play();
+          } catch (e) {
+            console.log("SFX play failed:", e);
+          }
+        }
+      }
+
+      // Toggle mute function
+      function toggleMute() {
+        gameState.isMuted = !gameState.isMuted;
+        if (gameState.isMuted) {
+          stopBgm();
+        } else {
+          playBgm();
+        }
+        return gameState.isMuted;
+      }
+
+      // Sprite Assets
+      const spriteAssets = {
+        // Quái vật (50x50)
+        monster1: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-10-sQ1BNpQnrwURVwIJiA8lXUoHzgmDbE.png?o0ER",
+          size: 50,
+          type: "monster",
+        },
+        monster2: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-29-ECqk8nsPXF1gwVSydNLxNiKekEMaG1.png?ia7r",
+          size: 50,
+          type: "monster",
+        },
+        monster3: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-169-Mud5lxVJCBfVegqSHuKNnaEeSyXKHU.png?pkPX",
+          size: 50,
+          type: "monster",
+        },
+        monster4: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-361-gweRdHsZQTvqlQa58OjzYn80vludaG.png?HhOt",
+          size: 50,
+          type: "monster",
+        },
+        monster5: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-474-nFrW8cND9UaiEeIgajibtdQietTlVa.png?bNuS",
+          size: 50,
+          type: "monster",
+        },
+        monster6: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-711-CImNabWohLDGjJ5iPzRqJMkIblxQ9V.png?oouF",
+          size: 50,
+          type: "monster",
+        },
+        monster7: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/souls-733-yzyyTQgYG5J6wV7wM57cNdec6w7keR.png?eikz",
+          size: 50,
+          type: "monster",
+        },
+        // Công chúa (60x60)
+        princess1: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/warriors-57-RuyvT8YA1MCSWeFAu91zyU5iuKollL.png?Ik76",
+          size: 60,
+          type: "princess",
+        },
+        princess2: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/warriors-85-z8NP1M8lkXgu64tDEZwk7BYMn9hrer.png?3Gqf",
+          size: 60,
+          type: "princess",
+        },
+        princess3: {
+          url: "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/05e8bcae-c087-4565-8fbc-abfebde60d74/warriors-122-MlV4ruYpPV0eUIF3N3PmgkDxH2oGKt.png?4oVK",
+          size: 60,
+          type: "princess",
+        },
+      };
+
+      // Random speeds for all characters (mixed monster/princess)
+      const randomSpeeds = [2.1, 3.8, 5.2, 4.7, 3.3, 6.1, 4.9, 2.8, 5.6, 3.9];
+
+      // Animal Types (now using sprite-based characters)
+      const animalTypes = {
+        monster1: { sprite: "monster1", size: 25, speed: randomSpeeds[0], type: "monster" },
+        monster2: { sprite: "monster2", size: 25, speed: randomSpeeds[1], type: "monster" },
+        monster3: { sprite: "monster3", size: 25, speed: randomSpeeds[2], type: "monster" },
+        monster4: { sprite: "monster4", size: 25, speed: randomSpeeds[3], type: "monster" },
+        monster5: { sprite: "monster5", size: 25, speed: randomSpeeds[4], type: "monster" },
+        monster6: { sprite: "monster6", size: 25, speed: randomSpeeds[5], type: "monster" },
+        monster7: { sprite: "monster7", size: 25, speed: randomSpeeds[6], type: "monster" },
+        princess1: { sprite: "princess1", size: 30, speed: randomSpeeds[7], type: "princess" },
+        princess2: { sprite: "princess2", size: 30, speed: randomSpeeds[8], type: "princess" },
+        princess3: { sprite: "princess3", size: 30, speed: randomSpeeds[9], type: "princess" },
+      };
+
+      // New scoring system
+      const scoringSystem = {
+        // Quái vật - Base points
+        monster1: { type: "base", points: 10, description: "Monster 1" },
+        monster2: { type: "base", points: 10, description: "Monster 2" },
+        monster4: { type: "base", points: 15, description: "Monster 4" },
+        monster6: { type: "base", points: 15, description: "Monster 6" },
+        monster7: { type: "base", points: 15, description: "Monster 7" },
+
+        // Quái vật - Multipliers (có thêm base points)
+        monster3: { type: "multiplier", value: 2, description: "x2 All Points", basePoints: 20 },
+        monster5: { type: "multiplier", value: 3, description: "x3 All Points", basePoints: 20 },
+
+        // Công chúa - TRỪ ĐIỂM (điểm âm)
+        princess1: { type: "base", points: -100, description: "Princess 1 (-100)" },
+        princess2: { type: "base", points: -200, description: "Princess 2 (-200)" },
+
+        // Công chúa - Divider (chia 2 số điểm hiện tại)
+        princess3: { type: "divider", value: 2, description: "/2 Current Points" },
+      };
+
+      // Canvas setup
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const wrangleCircle = document.getElementById("wrangle-circle");
+
+      // Sprite loading system
+      const loadedSprites = {};
+      let spritesLoaded = 0;
+      const totalSprites = Object.keys(spriteAssets).length;
+
+      // Load all sprites
+      function loadSprites() {
+        Object.keys(spriteAssets).forEach((key) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedSprites[key] = img;
+            spritesLoaded++;
+            if (spritesLoaded === totalSprites) {
+              console.log("All sprites loaded!");
+              initGame();
+            }
+          };
+          img.onerror = () => {
+            console.error(`Failed to load sprite: ${key}`);
+            spritesLoaded++;
+            if (spritesLoaded === totalSprites) {
+              console.log("All sprites loaded (with errors)!");
+              initGame();
+            }
+          };
+          img.src = spriteAssets[key].url;
+        });
+      }
+
+      // Initialize game
+      function initGame() {
+        // Set canvas size to match container
+        resizeCanvas();
+
+        // Event listeners
+        setupEventListeners();
+
+        // Show notification that drawing is enabled
+        // showNotification("DRAWING ENABLED: Touch and drag to wrangle animals!", "points");
+      }
+
+      // Resize canvas to fit container
+      function resizeCanvas() {
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+
+        // Cập nhật điểm đích khi resize canvas
+        gameState.pullDestination = {
+          x: canvas.width / 2,
+          y: canvas.height + 50,
+        };
+      }
+
+      // Spawn initial animals
+      function spawnInitialAnimals() {
+        console.log("Spawning initial animals...");
+        for (let i = 0; i < 8; i++) {
+          // Spawn animals at different heights to create a natural flow
+          const types = Object.keys(animalTypes);
+          const type = types[Math.floor(Math.random() * types.length)];
+
+          const animal = {
+            type: type,
+            x: Math.random() * (canvas.width - 50) + 25,
+            y: canvas.height + Math.random() * 200, // Spread out vertically
+            vx: (Math.random() - 0.5) * 0.5,
+            vy: -16, // Tăng từ -8 lên -16 để di chuyển nhanh hơn (x2)
+            size: animalTypes[type].size,
+            speed: animalTypes[type].speed,
+            targetY: Math.random() * (canvas.height * 0.7) + 50,
+            // Animation properties
+            animationFrame: 0,
+            animationTimer: 0,
+            isCaught: false,
+            caughtFrame: 0, // Frame khi bị bắt (mặt trước)
+          };
+          gameState.animals.push(animal);
+        }
+        console.log("Total animals spawned:", gameState.animals.length);
+      }
+
+      // Spawn a random animal
+      function spawnRandomAnimal() {
+        const types = Object.keys(animalTypes);
+        const type = types[Math.floor(Math.random() * types.length)];
+        spawnSpecificAnimal(type);
+      }
+
+      // Spawn a specific animal type
+      function spawnSpecificAnimal(type) {
+        // Spawn from bottom of screen, moving upward
+        const animal = {
+          type: type,
+          x: Math.random() * (canvas.width - 50) + 25,
+          y: canvas.height + 50, // Start below screen
+          vx: (Math.random() - 0.5) * 0.5, // Small horizontal movement
+          vy: -16, // Tăng từ -8 lên -16 để di chuyển nhanh hơn (x2)
+          size: animalTypes[type].size,
+          speed: animalTypes[type].speed,
+          targetY: Math.random() * (canvas.height * 0.7) + 50, // Random target height
+          // Animation properties
+          animationFrame: 0,
+          animationTimer: 0,
+          isCaught: false,
+          caughtFrame: 0, // Frame khi bị bắt (mặt trước)
+        };
+        gameState.animals.push(animal);
+      }
+
+      // Setup event listeners
+      function setupEventListeners() {
+        // Canvas events for wrangling (mouse)
+        canvas.addEventListener("mousedown", startWrangle);
+        canvas.addEventListener("mousemove", updateWrangle);
+        canvas.addEventListener("mouseup", endWrangle);
+
+        // Touch events for mobile
+        canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
+        canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+        canvas.addEventListener("touchend", handleTouchEnd, { passive: false });
+
+        // Window resize
+        window.addEventListener("resize", resizeCanvas);
+
+        // Keyboard controls
+        document.addEventListener("keydown", handleKeyPress);
+
+        // Prevent context menu on mobile
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
+
+      // Handle keyboard controls
+      function handleKeyPress(e) {
+        switch (e.code) {
+          case "Space":
+            e.preventDefault();
+            toggleWrangling();
+            break;
+          case "KeyR":
+            e.preventDefault();
+            restartGame();
+            break;
+        }
+      }
+
+      // Toggle wrangling mode
+      function toggleWrangling() {
+        gameState.isWrangling = !gameState.isWrangling;
+
+        if (gameState.isWrangling) {
+          // showNotification("WRANGLING MODE: Touch and drag to wrangle animals", "points");
+        } else {
+          wrangleCircle.classList.remove("active");
+        }
+      }
+
+      // Touch event handlers for mobile
+      function handleTouchStart(e) {
+        e.preventDefault();
+        if (!gameState.isWrangling) return;
+
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        const x = touch.clientX - rect.left;
+        const y = touch.clientY - rect.top;
+
+        // Start new drawing path
+        gameState.drawPath = [{ x, y }];
+        gameState.wrangleStart = { x, y };
+
+        // Show drawing indicator
+        wrangleCircle.style.left = x - 5 + "px";
+        wrangleCircle.style.top = y - 5 + "px";
+        wrangleCircle.style.width = "10px";
+        wrangleCircle.style.height = "10px";
+        wrangleCircle.classList.add("active");
+      }
+
+      function handleTouchMove(e) {
+        e.preventDefault();
+        if (!gameState.isWrangling || !gameState.wrangleStart) return;
+
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        const x = touch.clientX - rect.left;
+        const y = touch.clientY - rect.top;
+
+        // Add new point to drawing path
+        gameState.drawPath.push({ x, y });
+
+        // Update drawing indicator position
+        wrangleCircle.style.left = x - 5 + "px";
+        wrangleCircle.style.top = y - 5 + "px";
+      }
+
+      function handleTouchEnd(e) {
+        e.preventDefault();
+        if (!gameState.isWrangling || !gameState.wrangleStart) return;
+
+        const touch = e.changedTouches[0];
+        const rect = canvas.getBoundingClientRect();
+        const x = touch.clientX - rect.left;
+        const y = touch.clientY - rect.top;
+
+        // Add final point and close the path
+        gameState.drawPath.push({ x, y });
+
+        wrangleCircle.classList.remove("active");
+
+        // Check for animals in drawn area
+        const wrangledAnimals = gameState.animals.filter((animal) => {
+          return isPointInPolygon({ x: animal.x, y: animal.y }, gameState.drawPath);
+        });
+
+        if (wrangledAnimals.length >= 1) {
+          gameState.isPulling = true;
+
+          // Gán cho mỗi con vật một đường vẽ ban đầu và thông tin kéo
+          wrangledAnimals.forEach((animal) => {
+            animal.pullPath = [...gameState.drawPath]; // Lưu đường vẽ ban đầu
+            animal.pullIndex = animal.pullPath.length - 1; // Bắt đầu từ điểm cuối
+            animal.isArrived = false; // Trạng thái chưa đến đích
+            animal.isCaught = true; // Đánh dấu đã bị bắt
+            animal.caughtFrame = animal.animationFrame; // Lưu frame hiện tại
+          });
+
+          gameState.pulledAnimals = [...wrangledAnimals]; // Copy array
+
+          // Xóa đường vẽ để bắt đầu hoạt hình kéo
+          gameState.drawPath = [];
+        } else {
+          // Không có động vật nào bị bắt
+          // Không hiển thị thông báo
+        }
+
+        // Reset drawing state
+        gameState.wrangleStart = null;
+        gameState.wrangleEnd = null;
+      }
+
+      // Start wrangling
+      function startWrangle(e) {
+        if (!gameState.isWrangling) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Start new drawing path
+        gameState.drawPath = [{ x, y }];
+        gameState.wrangleStart = { x, y };
+
+        // Show drawing indicator
+        wrangleCircle.style.left = x - 5 + "px";
+        wrangleCircle.style.top = y - 5 + "px";
+        wrangleCircle.style.width = "10px";
+        wrangleCircle.style.height = "10px";
+        wrangleCircle.classList.add("active");
+      }
+
+      // Update wrangling
+      function updateWrangle(e) {
+        if (!gameState.isWrangling || !gameState.wrangleStart) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Add new point to drawing path
+        gameState.drawPath.push({ x, y });
+
+        // Update drawing indicator position
+        wrangleCircle.style.left = x - 5 + "px";
+        wrangleCircle.style.top = y - 5 + "px";
+      }
+
+      // End wrangling
+      function endWrangle(e) {
+        if (!gameState.isWrangling || !gameState.wrangleStart) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Add final point and close the path
+        gameState.drawPath.push({ x, y });
+
+        wrangleCircle.classList.remove("active");
+
+        // Check for animals in drawn area
+        const wrangledAnimals = gameState.animals.filter((animal) => {
+          return isPointInPolygon({ x: animal.x, y: animal.y }, gameState.drawPath);
+        });
+
+        if (wrangledAnimals.length >= 1) {
+          gameState.isPulling = true;
+
+          // Gán cho mỗi con vật một đường vẽ ban đầu và thông tin kéo
+          wrangledAnimals.forEach((animal) => {
+            animal.pullPath = [...gameState.drawPath]; // Lưu đường vẽ ban đầu
+            animal.pullIndex = animal.pullPath.length - 1; // Bắt đầu từ điểm cuối
+            animal.isArrived = false; // Trạng thái chưa đến đích
+            animal.isCaught = true; // Đánh dấu đã bị bắt
+            animal.caughtFrame = animal.animationFrame; // Lưu frame hiện tại
+          });
+
+          gameState.pulledAnimals = [...wrangledAnimals]; // Copy array
+
+          // Xóa đường vẽ để bắt đầu hoạt hình kéo
+          gameState.drawPath = [];
+        } else {
+          // Không có động vật nào bị bắt
+          // Không hiển thị thông báo
+        }
+
+        // Reset drawing state
+        gameState.wrangleStart = null;
+        gameState.wrangleEnd = null;
+      }
+
+      // Ray Casting Algorithm to check if point is inside polygon
+      function isPointInPolygon(point, polygon) {
+        if (polygon.length < 3) return false;
+
+        let inside = false;
+        const x = point.x;
+        const y = point.y;
+
+        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+          const xi = polygon[i].x;
+          const yi = polygon[i].y;
+          const xj = polygon[j].x;
+          const yj = polygon[j].y;
+
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+            inside = !inside;
+          }
+        }
+
+        return inside;
+      }
+
+      // Check which animals are in drawn area
+      function checkWrangledAnimals() {
+        if (!gameState.drawPath || gameState.drawPath.length < 3) return;
+
+        const wrangledAnimals = gameState.animals.filter((animal) => {
+          return isPointInPolygon({ x: animal.x, y: animal.y }, gameState.drawPath);
+        });
+
+        // Always process the drawing, regardless of how many animals are caught
+        processWrangledAnimals(wrangledAnimals);
+      }
+
+      // Process wrangled animals with new scoring system + CATCH COMBO
+      function processWrangledAnimals(animals) {
+        if (animals.length === 0) {
+          return; // No animals caught
+        }
+
+        let totalPoints = 0;
+        let hasMultiplier = false;
+        let hasDivider = false;
+        let multiplierValue = 1;
+        let dividerValue = 1;
+
+        // CATCH COMBO: Group animals by type and calculate combo bonuses
+        const animalGroups = {};
+        animals.forEach((animal) => {
+          if (!animalGroups[animal.type]) {
+            animalGroups[animal.type] = [];
+          }
+          animalGroups[animal.type].push(animal);
+        });
+
+        // Calculate points for each group with combo multipliers
+        Object.keys(animalGroups).forEach((type) => {
+          const group = animalGroups[type];
+          const count = group.length;
+          const scoring = scoringSystem[type];
+
+          if (scoring && scoring.type === "base") {
+            let groupPoints = scoring.points * count;
+
+            // Apply combo multiplier based on count
+            if (count >= 3) {
+              groupPoints *= 3; // 3+ same type = x3
+              console.log(`COMBO x3: ${count}x ${type} = ${scoring.points} × ${count} × 3 = ${groupPoints}`);
+
+              // Hiển thị combo notification với màu sắc
+              const animalType = animalTypes[type];
+              const comboColor = animalType.type === "monster" ? "#00FF00" : "#FF0000"; // Xanh lá cho monster, đỏ cho princess
+              // showComboNotification(`COMBO x${3}! ${count}x ${type}`, comboColor);
+            } else if (count === 2) {
+              groupPoints *= 2; // 2 same type = x2
+              console.log(`COMBO x2: ${count}x ${type} = ${scoring.points} × ${count} × 2 = ${groupPoints}`);
+
+              // Hiển thị combo notification với màu sắc
+              const animalType = animalTypes[type];
+              const comboColor = animalType.type === "monster" ? "#00FF00" : "#FF0000"; // Xanh lá cho monster, đỏ cho princess
+              // showComboNotification(`COMBO x${2}! ${count}x ${type}`, comboColor);
+            } else {
+              console.log(`Single: ${type} = ${scoring.points}`);
+            }
+
+            totalPoints += groupPoints;
+          }
+        });
+
+        // Apply special effect multipliers (monster3, monster5) - cũng thêm base points
+        animals.forEach((animal) => {
+          const scoring = scoringSystem[animal.type];
+          if (scoring && scoring.type === "multiplier") {
+            hasMultiplier = true;
+            multiplierValue = Math.max(multiplierValue, scoring.value);
+
+            // Thêm base points cho monster3 và monster5
+            if (scoring.basePoints) {
+              totalPoints += scoring.basePoints;
+              console.log(`Added ${scoring.basePoints} base points for ${animal.type}!`);
+            }
+          }
+        });
+
+        if (hasMultiplier) {
+          totalPoints *= multiplierValue;
+          console.log(`Applied ${multiplierValue}x multiplier! Total: ${totalPoints}`);
+        }
+
+        // Apply dividers (princess3) - chia 2 số điểm hiện tại
+        animals.forEach((animal) => {
+          const scoring = scoringSystem[animal.type];
+          if (scoring && scoring.type === "divider") {
+            hasDivider = true;
+            dividerValue = Math.max(dividerValue, scoring.value);
+          }
+        });
+
+        if (hasDivider) {
+          totalPoints = Math.floor(totalPoints / dividerValue);
+          console.log(`Applied /${dividerValue} divider! Total: ${totalPoints}`);
+        }
+
+        // Add points to game state
+        gameState.points += totalPoints;
+        console.log(`Added ${totalPoints} points! New total: ${gameState.points}`);
+
+        // Play collect sound
+        playSfx("collect");
+
+        // Trigger haptic feedback for better user experience
+        triggerHapticFeedback();
+
+        // Remove wrangled animals
+        animals.forEach((animal) => {
+          const index = gameState.animals.indexOf(animal);
+          if (index > -1) {
+            gameState.animals.splice(index, 1);
+          }
+        });
+
+        // Spawn new animals from bottom (ưu tiên quái vật có điểm dương)
+        for (let i = 0; i < Math.min(animals.length, 2); i++) {
+          // 85% khả năng spawn quái vật có điểm dương, 15% khả năng spawn công chúa (giảm từ 30% xuống 15%)
+          if (Math.random() < 0.85) {
+            // Spawn quái vật có điểm dương (monster1, monster2, monster4, monster6, monster7)
+            const positiveMonsters = ["monster1", "monster2", "monster4", "monster6", "monster7"];
+            const randomMonster = positiveMonsters[Math.floor(Math.random() * positiveMonsters.length)];
+            spawnSpecificAnimal(randomMonster);
+          } else {
+            // Spawn công chúa (giảm tần suất)
+            const princesses = ["princess1", "princess2", "princess3"];
+            const randomPrincess = princesses[Math.floor(Math.random() * princesses.length)];
+            spawnSpecificAnimal(randomPrincess);
+          }
+        }
+
+        // Check target completion and update
+        checkAndUpdateTarget();
+
+        // Check win condition (game continues indefinitely with new targets)
+        // if (gameState.points >= gameState.targetPoints) {
+        //     gameWon();
+        // }
+      }
+
+      // Check and update target system
+      function checkAndUpdateTarget() {
+        const timeInCurrentTarget = gameState.time - gameState.targetStartTime;
+
+        // Kiểm tra xem có đạt target không
+        if (gameState.points >= gameState.currentTarget) {
+          // Tránh hiển thị nhiều pop-up cùng lúc
+          if (gameState.targetCompletedThisFrame) {
+            return;
+          }
+          gameState.targetCompletedThisFrame = true;
+          // Tính toán thời gian thừa từ target hiện tại
+          const remainingTime = gameState.targetDuration - timeInCurrentTarget;
+          const bonusTime = Math.max(0, remainingTime);
+
+          // Kiểm tra xem có vượt target không (tự động hoàn thành các target tiếp theo)
+          let targetsCompleted = 1;
+          let totalBonusTime = bonusTime;
+
+          while (gameState.points >= gameState.currentTarget + gameState.baseTarget * targetsCompleted) {
+            targetsCompleted++;
+            totalBonusTime += gameState.targetDuration; // +20s cho mỗi target vượt qua
+          }
+
+          // Cập nhật target mới
+          gameState.currentTarget += gameState.baseTarget * targetsCompleted;
+
+          // QUAN TRỌNG: Cộng thời gian thừa vào target mới
+          // Thời gian thừa = thời gian hoàn thành sớm + thời gian từ các target vượt qua
+          const totalTimeExtension = totalBonusTime;
+
+          // Cập nhật thời gian thừa tích lũy cho target tiếp theo
+          gameState.accumulatedBonusTime = totalTimeExtension;
+
+          // Cập nhật thời điểm bắt đầu target mới
+          gameState.targetStartTime = gameState.time;
+
+          // Không cần hiển thị thông báo target completed nữa
+          // showTargetCompletedNotification(targetsCompleted, totalTimeExtension);
+
+          // Gửi điểm số cho Farcade SDK khi đạt target (chỉ để tracking, không dừng game)
+          if (window.FarcadeSDK && window.FarcadeSDK.singlePlayer.actions.updateScore) {
+            try {
+              const sdk = window.FarcadeSDK;
+              sdk.singlePlayer.actions.updateScore({
+                score: gameState.points,
+              });
+              console.log("FarcadeSDK: updateScore sent");
+
+              // Trigger haptic feedback for target completion
+              triggerHapticFeedback();
+            } catch (error) {
+              console.error("Error calling FarcadeSDK.updateScore:", error);
+            }
+          }
+
+          console.log(
+            `Target completed! ${targetsCompleted} targets completed. New target: ${gameState.currentTarget} points`,
+          );
+          console.log(`Total bonus time: +${totalTimeExtension.toFixed(1)}s`);
+          console.log(`New target will have ${gameState.targetDuration + totalTimeExtension}s to complete`);
+        }
+
+        // Kiểm tra timeout được xử lý trong gameLoop để tránh xung đột
+        // Debug: Log timeout check chi tiết
+        const actualTimeLimit = gameState.targetDuration + gameState.accumulatedBonusTime;
+        console.log(
+          `TIMEOUT DEBUG: timeInCurrentTarget=${timeInCurrentTarget.toFixed(1)}s, actualTimeLimit=${actualTimeLimit.toFixed(1)}s, remaining=${(actualTimeLimit - timeInCurrentTarget).toFixed(1)}s, gameOverTriggered=${gameState.gameOverTriggered}`,
+        );
+      }
+
+      // Đã xóa function showTargetCompletedNotification - không cần pop-up khi qua target
+
+      // Đã xóa function showTimeoutNotification - không cần pop-up timeout nữa
+
+      // Game over function (now only handles audio, game logic handled by checkGameEnd)
+      function gameOver() {
+        console.log("=== GAME OVER FUNCTION CALLED ===");
+        console.log("Final score:", gameState.points);
+        stopBgm();
+
+        // Game logic is now handled by checkGameEnd()
+        // This function is kept for compatibility
+      }
+
+      // Chức năng xử lý game over - gọi trong mọi trường hợp kết thúc game
+      function endGame(finalScore) {
+        // 1. Ngăn hàm chạy lại nhiều lần
+        if (gameState.gameOverTriggered) return;
+        gameState.gameOverTriggered = true;
+
+        // 2. Dừng vòng lặp game ngay lập tức
+        gameState.gameRunning = false;
+        console.log("🛑 Game loop stopped. Final score:", finalScore);
+
+        // 3. Dừng nhạc và các hoạt động khác
+        stopBgm();
+
+        // Dừng tất cả hoạt động của game
+        gameState.isPulling = false;
+        gameState.pulledAnimals = [];
+        gameState.drawPath = [];
+        gameState.wrangleStart = null;
+        gameState.wrangleEnd = null;
+
+        // Ẩn wrangle circle nếu đang hiển thị
+        const wrangleCircle = document.getElementById("wrangle-circle");
+        if (wrangleCircle) {
+          wrangleCircle.classList.remove("active");
+        }
+
+        // 4. Không cần hiển thị màn hình Game Over riêng nữa
+        // showGameOverScreen(finalScore); // Đã comment vì Farcade có UI riêng
+
+        // 5. Gửi điểm số cho Farcade
+        if (window.FarcadeSDK) {
+          try {
+            const sdk = window.FarcadeSDK;
+            // GỌI HÀM GAME OVER CỦA SDK
+            sdk.singlePlayer.actions.gameOver({ score: finalScore });
+            console.log("✅ FarcadeSDK.gameOver called with score:", finalScore);
+            // Kích hoạt rung (tùy chọn)
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (error) {
+            console.error("❌ Error calling FarcadeSDK.gameOver:", error);
+          }
+        }
+      }
+
+      // Legacy function for compatibility
+      function checkGameEnd(score) {
+        endGame(score);
+      }
+
+      // Reset toàn bộ game state - trở về trạng thái như vừa bấm Start
+      function resetGame() {
+        console.log("🔄 Resetting game state to initial state...");
+
+        // Dừng game hiện tại
+        if (gameState.gameRunning) {
+          gameState.gameRunning = false;
+          stopBgm();
+        }
+
+        // Không cần xóa overlay game over nữa vì Farcade quản lý UI
+        // const gameOverOverlay = document.getElementById("game-over-overlay");
+        // if (gameOverOverlay) {
+        //   gameOverOverlay.remove();
+        // }
+
+        // Xóa overlay timeout nếu có (đã loại bỏ showTimeoutOverlay)
+        // Không cần thiết nữa vì đã xóa hàm showTimeoutOverlay
+
+        // Reset toàn bộ game state về ban đầu
+        gameState.gameOverTriggered = false;
+        gameState.points = 0;
+        gameState.time = 0;
+        gameState.animals = [];
+        gameState.drawPath = [];
+        gameState.currentTarget = 50;
+        gameState.targetStartTime = 0;
+        gameState.accumulatedBonusTime = 0;
+        gameState.speedMultiplier = 1.0;
+        gameState.isPulling = false;
+        gameState.pulledAnimals = [];
+        gameState.targetCompletedThisFrame = false;
+        gameState.isMuted = false;
+        gameState.lastTime = Date.now();
+
+        // Reset canvas
+        const canvas = document.getElementById("gameCanvas");
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Ẩn wrangle circle nếu đang hiển thị
+        const wrangleCircle = document.getElementById("wrangle-circle");
+        if (wrangleCircle) {
+          wrangleCircle.classList.remove("active");
+        }
+
+        console.log("✅ Game state reset complete - ready for new game!");
+      }
+
+      // XÓA BỎ HÀM showTimeoutOverlay - NGUYÊN NHÂN GÂY DELAY
+      // Hàm này đã được loại bỏ để tránh delay khi gọi endGame()
+
+      // Hiển thị màn hình game over
+      function showGameOverScreen(score) {
+        // Tạo overlay game over với thiết kế đẹp hơn
+        const gameOverOverlay = document.createElement("div");
+        gameOverOverlay.id = "game-over-overlay";
+        gameOverOverlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(135deg, rgba(0, 0, 0, 0.95) 0%, rgba(46, 204, 113, 0.1) 100%);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 5000;
+          color: white;
+          font-family: "Press Start 2P", monospace;
+          animation: fadeIn 0.5s ease-in-out;
+        `;
+
+        // Thêm keyframes cho animation
+        const style = document.createElement("style");
+        style.textContent = `
+          @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+          }
+          @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+          }
+          @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+          }
+        `;
+        document.head.appendChild(style);
+
+        // Tính toán thời gian chơi
+        const playTime = gameState.time;
+        const minutes = Math.floor(playTime / 60);
+        const seconds = Math.floor(playTime % 60);
+        const timeString = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+
+        // Tính toán hiệu suất
+        const targetAchieved = Math.floor(score / gameState.baseTarget);
+        const performance = targetAchieved > 0 ? "EXCELLENT" : "GOOD TRY";
+
+        gameOverOverlay.innerHTML = `
+          <div style="
+            text-align: center; 
+            padding: 40px; 
+            background: rgba(44, 62, 80, 0.95);
+            border-radius: 20px;
+            border: 3px solid #e74c3c;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-in-out;
+          ">
+            <div style="margin-bottom: 30px;">
+              <h1 style="
+                color: #e74c3c; 
+                margin-bottom: 20px; 
+                font-size: 2.5em;
+                text-shadow: -3px 0 black, 0 3px black, 3px 0 black, 0 -3px black;
+                animation: pulse 2s ease-in-out infinite;
+              ">GAME OVER</h1>
+              
+              <div style="
+                background: rgba(231, 76, 60, 0.2);
+                border: 2px solid #e74c3c;
+                border-radius: 15px;
+                padding: 20px;
+                margin-bottom: 25px;
+              ">
+                <p style="
+                  font-size: 1.5em; 
+                  margin-bottom: 10px;
+                  color: #f1c40f;
+                  text-shadow: -2px 0 black, 0 2px black, 2px 0 black, 0 -2px black;
+                ">FINAL SCORE</p>
+                <p style="
+                  font-size: 2.2em; 
+                  margin-bottom: 15px;
+                  color: #e74c3c;
+                  font-weight: bold;
+                  text-shadow: -2px 0 black, 0 2px black, 2px 0 black, 0 -2px black;
+                ">${score}</p>
+              </div>
+            </div>
+
+            <div style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+              margin-bottom: 30px;
+              text-align: left;
+            ">
+              <div style="
+                background: rgba(52, 152, 219, 0.2);
+                border: 2px solid #3498db;
+                border-radius: 10px;
+                padding: 15px;
+              ">
+                <p style="
+                  font-size: 0.8em;
+                  color: #3498db;
+                  margin-bottom: 5px;
+                  text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+                ">PLAY TIME</p>
+                <p style="
+                  font-size: 1.2em;
+                  color: #ecf0f1;
+                  font-weight: bold;
+                ">${timeString}</p>
+              </div>
+              
+              <div style="
+                background: rgba(46, 204, 113, 0.2);
+                border: 2px solid #2ecc71;
+                border-radius: 10px;
+                padding: 15px;
+              ">
+                <p style="
+                  font-size: 0.8em;
+                  color: #2ecc71;
+                  margin-bottom: 5px;
+                  text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+                ">PERFORMANCE</p>
+                <p style="
+                  font-size: 1.2em;
+                  color: #ecf0f1;
+                  font-weight: bold;
+                ">${performance}</p>
+              </div>
+            </div>
+
+            <div style="
+              background: rgba(155, 89, 182, 0.2);
+              border: 2px solid #9b59b6;
+              border-radius: 10px;
+              padding: 15px;
+              margin-bottom: 25px;
+            ">
+              <p style="
+                font-size: 0.9em;
+                color: #9b59b6;
+                margin-bottom: 10px;
+                text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+              ">GAME STATS</p>
+              <div style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                font-size: 0.7em;
+              ">
+                <div>
+                  <span style="color: #bdc3c7;">Targets Achieved:</span>
+                  <span style="color: #f1c40f; margin-left: 10px;">${targetAchieved}</span>
+                </div>
+                <div>
+                  <span style="color: #bdc3c7;">Speed Level:</span>
+                  <span style="color: #f1c40f; margin-left: 10px;">${Math.floor(gameState.speedMultiplier * 100)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+              <p style="
+                font-size: 0.8em; 
+                color: #bdc3c7;
+                line-height: 1.4;
+                margin-bottom: 15px;
+              ">
+                ${
+                  targetAchieved > 0
+                    ? `🎉 Congratulations! You achieved ${targetAchieved} target${targetAchieved > 1 ? "s" : ""}!`
+                    : "💪 Don't give up! Try again to reach your target!"
+                }
+              </p>
+            </div>
+
+            <div style="
+              display: flex;
+              flex-direction: column;
+              gap: 15px;
+              align-items: center;
+            ">
+              <button id="restart-btn" style="
+                background: linear-gradient(45deg, #e74c3c, #c0392b);
+                color: white;
+                border: none;
+                padding: 15px 30px;
+                font-family: 'Press Start 2P', monospace;
+                font-size: 1em;
+                cursor: pointer;
+                border-radius: 10px;
+                transition: all 0.3s;
+                min-width: 200px;
+                text-shadow: -2px 0 black, 0 2px black, 2px 0 black, 0 -2px black;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+              " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 12px rgba(0,0,0,0.4)'" 
+                 onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.3)'">
+                PLAY AGAIN
+              </button>
+              
+              <button id="menu-btn" style="
+                background: linear-gradient(45deg, #34495e, #2c3e50);
+                color: white;
+                border: none;
+                padding: 12px 25px;
+                font-family: 'Press Start 2P', monospace;
+                font-size: 0.8em;
+                cursor: pointer;
+                border-radius: 8px;
+                transition: all 0.3s;
+                min-width: 150px;
+                text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+                box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+              " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 5px 10px rgba(0,0,0,0.4)'" 
+                 onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 3px 6px rgba(0,0,0,0.3)'">
+                MAIN MENU
+              </button>
+            </div>
+
+            <div style="
+              margin-top: 20px;
+              padding: 10px;
+              background: rgba(0, 0, 0, 0.3);
+              border-radius: 8px;
+            ">
+              <p style="
+                font-size: 0.6em; 
+                color: #95a5a6;
+                margin: 0;
+              ">Waiting for Farcade to restart...</p>
+            </div>
+          </div>
+        `;
+
+        document.body.appendChild(gameOverOverlay);
+
+        // Thêm event listeners cho các nút
+        setTimeout(() => {
+          const restartBtn = document.getElementById("restart-btn");
+          const menuBtn = document.getElementById("menu-btn");
+
+          if (restartBtn) {
+            restartBtn.addEventListener("click", () => {
+              playSfx("click");
+              gameOverOverlay.remove();
+              startGame();
+            });
+          }
+
+          if (menuBtn) {
+            menuBtn.addEventListener("click", () => {
+              playSfx("click");
+              gameOverOverlay.remove();
+              restartGame();
+            });
+          }
+        }, 100);
+      }
+
+      // Đã xóa các function notification - không cần pop-up nữa
+      // showComboNotification và showNotification đã bị loại bỏ
+
+      // Game won (không còn cần thiết với target system mới)
+      function gameWon() {
+        // Game continues indefinitely with new targets
+        // This function is kept for compatibility but not used
+      }
+
+      // Restart game
+      function restartGame() {
+        // Show main menu
+        document.getElementById("main-menu").style.display = "flex";
+        document.querySelector(".game-ui").style.display = "none";
+        document.querySelector(".game-area").style.display = "none";
+
+        // Stop game loop
+        gameState.gameRunning = false;
+
+        // Stop background music
+        stopBgm();
+      }
+
+      // Update animals
+      function updateAnimals(deltaTime) {
+        // Tăng tốc độ theo điểm số (+8% mỗi 100 điểm)
+        const currentSpeedLevel = Math.floor(gameState.points / 100);
+        const targetSpeedMultiplier = 1 + currentSpeedLevel * 0.08;
+
+        if (targetSpeedMultiplier > gameState.speedMultiplier) {
+          gameState.speedMultiplier = targetSpeedMultiplier;
+          console.log(`Speed increased to ${gameState.speedMultiplier.toFixed(2)}x at ${gameState.points} points!`);
+        }
+
+        for (let i = gameState.animals.length - 1; i >= 0; i--) {
+          const animal = gameState.animals[i];
+
+          // Update position với hệ số tăng tốc
+          animal.x += animal.vx * animal.speed * gameState.speedMultiplier * deltaTime;
+          animal.y += animal.vy * animal.speed * gameState.speedMultiplier * deltaTime;
+
+          // Update animation
+          if (!animal.isCaught) {
+            animal.animationTimer += deltaTime;
+            if (animal.animationTimer >= 0.15) {
+              // Change frame every 0.15 seconds
+              animal.animationFrame = (animal.animationFrame + 1) % 4; // 4 frames in row 3
+              animal.animationTimer = 0;
+            }
+          }
+
+          // Debug: Log first animal position every 60 frames
+          if (i === 0 && Math.random() < 0.01) {
+            console.log(
+              `Animal position: x=${animal.x.toFixed(1)}, y=${animal.y.toFixed(1)}, vy=${animal.vy.toFixed(2)}, speed=${gameState.speedMultiplier.toFixed(1)}x`,
+            );
+          }
+
+          // Bounce off left/right walls
+          if (animal.x <= animal.size || animal.x >= canvas.width - animal.size) {
+            animal.vx *= -1;
+          }
+
+          // Keep animals in horizontal bounds
+          animal.x = Math.max(animal.size, Math.min(canvas.width - animal.size, animal.x));
+
+          // Remove animals that go off the top of the screen
+          if (animal.y < 0) {
+            gameState.animals.splice(i, 1);
+            continue;
+          }
+        }
+
+        // Cập nhật vị trí của các con vật đang được kéo
+        if (gameState.isPulling) {
+          for (let i = gameState.pulledAnimals.length - 1; i >= 0; i--) {
+            const animal = gameState.pulledAnimals[i];
+
+            if (!animal.isArrived) {
+              // Tính toán vector hướng từ con vật đến điểm đích
+              const dx = gameState.pullDestination.x - animal.x;
+              const dy = gameState.pullDestination.y - animal.y;
+              const distance = Math.sqrt(dx * dx + dy * dy);
+
+              // Tốc độ kéo
+              const pullSpeed = 400 * deltaTime;
+
+              if (distance > pullSpeed) {
+                // Di chuyển con vật về phía đích
+                animal.x += (dx / distance) * pullSpeed;
+                animal.y += (dy / distance) * pullSpeed;
+              } else {
+                // Con vật đã đến đích
+                animal.isArrived = true;
+
+                // Xóa con vật khỏi mảng pulledAnimals
+                gameState.pulledAnimals.splice(i, 1);
+
+                // Xóa con vật khỏi mảng animals chính
+                const index = gameState.animals.indexOf(animal);
+                if (index > -1) {
+                  gameState.animals.splice(index, 1);
+                }
+
+                // Cập nhật điểm
+                processWrangledAnimals([animal]);
+              }
+            }
+          }
+
+          // Reset trạng thái kéo khi tất cả con vật đã đến đích
+          if (gameState.pulledAnimals.length === 0) {
+            gameState.isPulling = false;
+          }
+        }
+
+        // Spawn new animals periodically với tần suất tăng theo thời gian
+        const spawnChance = Math.min(0.08 + (gameState.speedMultiplier - 1) * 0.02, 0.15); // Tăng từ 0.08 lên tối đa 0.15
+        if (gameState.animals.length < 8 && Math.random() < spawnChance) {
+          // 90% khả năng spawn quái vật có điểm dương, 10% khả năng spawn công chúa (giảm từ 20% xuống 10%)
+          if (Math.random() < 0.9) {
+            // Spawn quái vật có điểm dương
+            const positiveMonsters = ["monster1", "monster2", "monster4", "monster6", "monster7"];
+            const randomMonster = positiveMonsters[Math.floor(Math.random() * positiveMonsters.length)];
+            spawnSpecificAnimal(randomMonster);
+          } else {
+            // Spawn công chúa (giảm tần suất)
+            const princesses = ["princess1", "princess2", "princess3"];
+            const randomPrincess = princesses[Math.floor(Math.random() * princesses.length)];
+            spawnSpecificAnimal(randomPrincess);
+          }
+        }
+      }
+
+      // Render game
+      function render() {
+        // Clear canvas
+        ctx.fillStyle = "#2ecc71";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw grass pattern
+        ctx.fillStyle = "#229954";
+        for (let x = 0; x < canvas.width; x += 20) {
+          for (let y = 0; y < canvas.height; y += 20) {
+            if (Math.random() > 0.7) {
+              ctx.fillRect(x, y, 2, 2);
+            }
+          }
+        }
+
+        // Draw animals with sprites
+        gameState.animals.forEach((animal) => {
+          const animalType = animalTypes[animal.type];
+          const spriteKey = animalType.sprite;
+          const sprite = loadedSprites[spriteKey];
+
+          if (sprite) {
+            const spriteSize = spriteAssets[spriteKey].size;
+            const frameSize = spriteSize;
+            const framesPerRow = 4;
+            const framesPerCol = 4;
+
+            // Calculate frame position
+            let frameX, frameY;
+            if (animal.isCaught) {
+              // Use caught frame (front view - first frame of row 3)
+              frameX = 0;
+              frameY = 2; // Row 3 (0-indexed)
+            } else {
+              // Use animation frames (row 3, columns 0-3)
+              frameX = animal.animationFrame;
+              frameY = 2; // Row 3 (0-indexed)
+            }
+
+            // Calculate source rectangle
+            const srcX = frameX * frameSize;
+            const srcY = frameY * frameSize;
+
+            // Calculate destination rectangle
+            const destSize = animal.size * 2;
+            const destX = animal.x - destSize / 2;
+            const destY = animal.y - destSize / 2;
+
+            // Draw sprite
+            ctx.drawImage(sprite, srcX, srcY, frameSize, frameSize, destX, destY, destSize, destSize);
+          } else {
+            // Fallback to circle if sprite not loaded
+            ctx.fillStyle = "#FF0000";
+            ctx.beginPath();
+            ctx.arc(animal.x, animal.y, animal.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw animal type indicator
+            ctx.fillStyle = "#000";
+            ctx.font = "12px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(animal.type.charAt(0).toUpperCase(), animal.x, animal.y + 4);
+          }
+        });
+
+        // Draw current drawing path
+        if (gameState.drawPath && gameState.drawPath.length > 1) {
+          ctx.strokeStyle = "#e74c3c";
+          ctx.lineWidth = 3;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+
+          // Draw the path
+          ctx.moveTo(gameState.drawPath[0].x, gameState.drawPath[0].y);
+          for (let i = 1; i < gameState.drawPath.length; i++) {
+            ctx.lineTo(gameState.drawPath[i].x, gameState.drawPath[i].y);
+          }
+
+          ctx.stroke();
+
+          // Draw points on the path
+          ctx.fillStyle = "#e74c3c";
+          gameState.drawPath.forEach((point) => {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Vẽ hoạt hình kéo
+        if (gameState.isPulling) {
+          // Vẽ túi đích (điểm đích)
+          ctx.fillStyle = "#8B4513";
+          ctx.beginPath();
+          ctx.arc(gameState.pullDestination.x, gameState.pullDestination.y, 15, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Vẽ viền túi
+          ctx.strokeStyle = "#654321";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(gameState.pullDestination.x, gameState.pullDestination.y, 15, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Vẽ chữ "BAG" trên túi
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 10px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("BAG", gameState.pullDestination.x, gameState.pullDestination.y + 3);
+
+          // Vẽ các con vật đang bị kéo và sợi dây
+          gameState.pulledAnimals.forEach((animal) => {
+            if (!animal.isArrived) {
+              // Vẽ sợi dây từ con vật đến túi
+              ctx.strokeStyle = "#fff";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([3, 3]); // Tạo hiệu ứng đứt đoạn nhỏ
+              ctx.beginPath();
+              ctx.moveTo(animal.x, animal.y);
+              ctx.lineTo(gameState.pullDestination.x, gameState.pullDestination.y);
+              ctx.stroke();
+              ctx.setLineDash([]); // Reset về đường liền
+
+              // Vẽ con vật đang được kéo với hiệu ứng phát sáng
+              ctx.shadowColor = "#fff";
+              ctx.shadowBlur = 8;
+
+              // Draw sprite for pulled animal
+              const animalType = animalTypes[animal.type];
+              const spriteKey = animalType.sprite;
+              const sprite = loadedSprites[spriteKey];
+
+              if (sprite) {
+                const spriteSize = spriteAssets[spriteKey].size;
+                const frameSize = spriteSize;
+
+                // Use caught frame (front view)
+                const frameX = 0;
+                const frameY = 2; // Row 3 (0-indexed)
+
+                // Calculate source rectangle
+                const srcX = frameX * frameSize;
+                const srcY = frameY * frameSize;
+
+                // Calculate destination rectangle
+                const destSize = animal.size * 2;
+                const destX = animal.x - destSize / 2;
+                const destY = animal.y - destSize / 2;
+
+                // Draw sprite
+                ctx.drawImage(sprite, srcX, srcY, frameSize, frameSize, destX, destY, destSize, destSize);
+              } else {
+                // Fallback to circle if sprite not loaded
+                ctx.fillStyle = "#FF0000";
+                ctx.beginPath();
+                ctx.arc(animal.x, animal.y, animal.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw animal type indicator
+                ctx.fillStyle = "#000";
+                ctx.font = "12px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText(animal.type.charAt(0).toUpperCase(), animal.x, animal.y + 4);
+              }
+
+              // Reset shadow
+              ctx.shadowBlur = 0;
+            }
+          });
+        }
+      }
+
+      // Vòng lặp game
+      function gameLoop() {
+        if (!gameState.gameRunning) {
+          console.log("🛑 Game not running, stopping loop");
+          return;
+        }
+
+        // Kiểm tra điều kiện thắng (đạt target)
+        if (gameState.points >= gameState.currentTarget && !gameState.gameOverTriggered) {
+          console.log("🎯 TARGET ACHIEVED! Game won!");
+          endGame(gameState.points);
+          return; // Dừng vòng lặp ngay khi game kết thúc
+        }
+
+        const currentTime = Date.now();
+        const deltaTime = (currentTime - gameState.lastTime) / 1000;
+        gameState.lastTime = currentTime;
+
+        // Update time
+        gameState.time += deltaTime;
+
+        // Reset target completion flag for this frame
+        gameState.targetCompletedThisFrame = false;
+
+        // Debug: Log time every second
+        if (
+          Math.floor(gameState.time) % 5 === 0 &&
+          Math.floor(gameState.time) !== Math.floor(gameState.time - deltaTime)
+        ) {
+          const timeInCurrentTarget = gameState.time - gameState.targetStartTime;
+          const actualTimeLimit = gameState.targetDuration + gameState.accumulatedBonusTime;
+          const remaining = Math.max(0, actualTimeLimit - timeInCurrentTarget);
+          console.log(
+            `⏰ Time: ${gameState.time.toFixed(1)}s, Target: ${gameState.currentTarget}, Remaining: ${remaining.toFixed(1)}s`,
+          );
+        }
+
+        // Update UI
+        const timeInCurrentTarget = gameState.time - gameState.targetStartTime;
+        const actualTimeLimit = gameState.targetDuration + gameState.accumulatedBonusTime;
+        const remainingTime = Math.max(0, actualTimeLimit - timeInCurrentTarget);
+
+        const pointsElement = document.querySelector(".ui-element.points");
+        const timeElement = document.querySelector(".ui-element.time");
+
+        if (pointsElement) {
+          pointsElement.textContent = `${gameState.points} / ${gameState.currentTarget}`;
+        }
+
+        if (timeElement) {
+          timeElement.textContent = `${remainingTime.toFixed(1)}s`;
+        }
+
+        // Update game logic
+        updateAnimals(deltaTime);
+
+        // Check target completion and timeout
+        checkAndUpdateTarget();
+
+        // Check timeout directly in gameLoop to ensure immediate game over
+        if (timeInCurrentTarget >= actualTimeLimit && !gameState.gameOverTriggered) {
+          console.log("🚨 TIMEOUT IN GAMELOOP! Ending game now...");
+
+          // GỌI TRỰC TIẾP HÀM endGame VÀ DỪNG GAME NGAY LẬP TỨC
+          endGame(gameState.points);
+
+          return; // Stop the game loop immediately
+        }
+
+        // Render
+        render();
+
+        // Continue loop
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Start the game when page loads
+      window.addEventListener("load", loadSprites);
+
+      // Thêm haptic feedback khi bắt được động vật (tùy chọn)
+      function triggerHapticFeedback() {
+        if (window.FarcadeSDK) {
+          try {
+            const sdk = window.FarcadeSDK;
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (error) {
+            console.warn("Haptic feedback failed:", error);
+          }
+        }
+      }
+
+      // Chức năng khởi động game
+      function startGame() {
+        if (gameState.gameRunning) return;
+
+        console.log("🚀 Starting game...");
+
+        // Xóa màn hình game over nếu có
+        const gameOverOverlay = document.getElementById("game-over-overlay");
+        if (gameOverOverlay) {
+          gameOverOverlay.remove();
+        }
+
+        // Ẩn màn hình chính và hiển thị giao diện game
+        document.getElementById("main-menu").style.display = "none";
+        document.querySelector(".game-ui").style.display = "block";
+        document.querySelector(".game-area").style.display = "block";
+
+        // Đảm bảo game area đã hiển thị trước khi thiết lập canvas
+        setTimeout(() => {
+          console.log("🎮 Setting up canvas and game...");
+
+          // Thiết lập canvas size và event listeners
+          resizeCanvas();
+          setupEventListeners();
+
+          // Reset toàn bộ trạng thái game về ban đầu
+          gameState.gameRunning = true;
+          gameState.lastTime = Date.now();
+          gameState.points = 0;
+          gameState.time = 0;
+          gameState.animals = [];
+          gameState.drawPath = [];
+          gameState.currentTarget = 50;
+          gameState.targetStartTime = 0;
+          gameState.accumulatedBonusTime = 0;
+          gameState.speedMultiplier = 1.0;
+          gameState.isPulling = false;
+          gameState.pulledAnimals = [];
+          gameState.targetCompletedThisFrame = false;
+          gameState.gameOverTriggered = false;
+          gameState.isMuted = false;
+
+          // Tạo quái vật ban đầu
+          spawnInitialAnimals();
+          console.log("🐾 Animals spawned:", gameState.animals.length);
+
+          // Bắt đầu vòng lặp game
+          console.log("🔄 Starting game loop...");
+          requestAnimationFrame(gameLoop);
+
+          // Start background music
+          playBgm();
+
+          // Send gameStart event to Farcade if available
+          if (window.FarcadeSDK && window.FarcadeSDK.singlePlayer.actions.gameStart) {
+            try {
+              const sdk = window.FarcadeSDK;
+              sdk.singlePlayer.actions.gameStart({
+                gameId: "mystic-tamer",
+                gameName: "Mystic Tamer",
+                gameVersion: "1.0.0",
+              });
+              console.log("✅ FarcadeSDK: gameStart event sent");
+
+              // Trigger haptic feedback for game start
+              triggerHapticFeedback();
+            } catch (error) {
+              console.error("❌ Error calling FarcadeSDK.gameStart:", error);
+            }
+          }
+        }, 100);
+      }
+
+      // Function to close modals
+      function closeModal(modalId) {
+        playSfx("click");
+        document.getElementById(modalId).style.display = "none";
+      }
+
+      // Close modals when clicking outside
+      window.addEventListener("click", function (event) {
+        const modals = document.querySelectorAll(".modal");
+        modals.forEach((modal) => {
+          if (event.target === modal) {
+            modal.style.display = "none";
+          }
+        });
+      });
+
+      // Function to draw sprites in Story modal
+      function drawStorySprites() {
+        // Draw monster sprite
+        const monsterCanvas = document.querySelector(".story-monster-canvas");
+        if (monsterCanvas) {
+          const sprite = loadedSprites["monster1"]; // Use first monster as example
+          const ctx = monsterCanvas.getContext("2d");
+
+          if (sprite) {
+            const spriteSize = spriteAssets["monster1"].size;
+            // Draw first frame (row 0, column 0)
+            ctx.drawImage(sprite, 0, 0, spriteSize, spriteSize, 0, 0, 35, 35);
+          } else {
+            // Fallback
+            ctx.fillStyle = "#FF0000";
+            ctx.fillRect(0, 0, 35, 35);
+          }
+        }
+
+        // Draw human sprite (use princess as human example)
+        const humanCanvas = document.querySelector(".story-human-canvas");
+        if (humanCanvas) {
+          const sprite = loadedSprites["princess1"]; // Use first princess as human example
+          const ctx = humanCanvas.getContext("2d");
+
+          if (sprite) {
+            const spriteSize = spriteAssets["princess1"].size;
+            // Draw first frame (row 0, column 0)
+            ctx.drawImage(sprite, 0, 0, spriteSize, spriteSize, 0, 0, 35, 35);
+          } else {
+            // Fallback
+            ctx.fillStyle = "#FF69B4";
+            ctx.fillRect(0, 0, 35, 35);
+          }
+        }
+      }
+
+      // Function to draw sprites in How to Play modal
+      function drawHowToPlaySprites() {
+        const monsterCanvases = document.querySelectorAll(".monster-canvas");
+        const princessCanvases = document.querySelectorAll(".princess-canvas");
+
+        // Monster sprites order: monster1, monster2, monster4, monster3, monster6, monster5, monster7
+        const monsterOrder = ["monster1", "monster2", "monster4", "monster3", "monster6", "monster5", "monster7"];
+
+        // Princess sprites order: princess1, princess2, princess3
+        const princessOrder = ["princess1", "princess2", "princess3"];
+
+        // Draw monster sprites
+        monsterCanvases.forEach((canvas, index) => {
+          if (index < monsterOrder.length) {
+            const spriteKey = monsterOrder[index];
+            const sprite = loadedSprites[spriteKey];
+            const ctx = canvas.getContext("2d");
+
+            if (sprite) {
+              const spriteSize = spriteAssets[spriteKey].size;
+              // Draw first frame (row 0, column 0)
+              ctx.drawImage(sprite, 0, 0, spriteSize, spriteSize, 0, 0, 50, 50);
+            } else {
+              // Fallback
+              ctx.fillStyle = "#FF0000";
+              ctx.fillRect(0, 0, 50, 50);
+            }
+          }
+        });
+
+        // Draw princess sprites
+        princessCanvases.forEach((canvas, index) => {
+          if (index < princessOrder.length) {
+            const spriteKey = princessOrder[index];
+            const sprite = loadedSprites[spriteKey];
+            const ctx = canvas.getContext("2d");
+
+            if (sprite) {
+              const spriteSize = spriteAssets[spriteKey].size;
+              // Draw first frame (row 0, column 0)
+              ctx.drawImage(sprite, 0, 0, spriteSize, spriteSize, 0, 0, 55, 55);
+            } else {
+              // Fallback
+              ctx.fillStyle = "#FF69B4";
+              ctx.fillRect(0, 0, 55, 55);
+            }
+          }
+        });
+      }
+
+      // HÀM KHỞI TẠO TỔNG HỢP, ĐƯỢC GỌI DUY NHẤT MỘT LẦN
+      function init() {
+        console.log("🚀 Initializing game and setting up listeners...");
+
+        // Cài đặt chức năng cho các nút menu
+        document.getElementById("play-btn").addEventListener("click", () => {
+          playSfx("click");
+          startGame();
+        });
+        document.getElementById("how-to-play-btn").addEventListener("click", function () {
+          playSfx("click");
+          document.getElementById("how-to-play-modal").style.display = "flex";
+          setTimeout(drawHowToPlaySprites, 100);
+        });
+        document.getElementById("story-btn").addEventListener("click", function () {
+          playSfx("click");
+          document.getElementById("story-modal").style.display = "flex";
+          setTimeout(drawStorySprites, 100);
+        });
+        document.getElementById("credits-btn").addEventListener("click", function () {
+          playSfx("click");
+          document.getElementById("credits-modal").style.display = "flex";
+        });
+
+        // Khởi tạo các thành phần game
+        initGame();
+        console.log("✅ Game components initialized!");
+
+        // Tích hợp Farcade SDK
+        if (window.FarcadeSDK) {
+          const sdk = window.FarcadeSDK;
+
+          // 1. Báo cho Farcade rằng game đã sẵn sàng
+          sdk.singlePlayer.actions.ready();
+          console.log("✅ FarcadeSDK: ready() called successfully!");
+
+          // 2. Lắng nghe sự kiện "play_again"
+          sdk.on("play_again", () => {
+            console.log("🎮 FarcadeSDK: play_again event received!");
+
+            // Không cần xóa màn hình game over vì Farcade quản lý UI
+            // const gameOverOverlay = document.getElementById("game-over-overlay");
+            // if (gameOverOverlay) {
+            //   gameOverOverlay.remove();
+            // }
+
+            // Reset và bắt đầu game mới
+            resetGame();
+            startGame();
+          });
+
+          // 3. Lắng nghe sự kiện "toggle_mute"
+          sdk.on("toggle_mute", (data) => {
+            console.log("🔇 FarcadeSDK: toggle_mute event received!", data);
+            if (data && typeof data.isMuted === "boolean") {
+              gameState.isMuted = data.isMuted;
+              if (gameState.isMuted) {
+                stopBgm();
+              } else if (gameState.gameRunning) {
+                // Chỉ bật lại nhạc nếu game đang chạy
+                playBgm();
+              }
+            }
+          });
+          console.log("✅ FarcadeSDK event listeners set up successfully");
+        } else {
+          console.log("❌ FarcadeSDK not available, running in standalone mode");
+        }
+      }
+
+      // Gọi hàm khởi tạo tổng hợp khi DOM đã sẵn sàng
+      document.addEventListener("DOMContentLoaded", () => {
+        init();
+      });
+
+      // Game đã sẵn sàng sau khi init() hoàn tất
+      console.log("🎮 Game ready for Farcade SDK integration!");
+    </script>
+  </body>
+</html>

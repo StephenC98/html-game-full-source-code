@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tank Battle</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #000;
+        overflow: hidden;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      canvas {
+        border: 2px solid #fff;
+      }
+      #playBtn {
+        position: absolute;
+        padding: 15px 30px;
+        font-size: 24px;
+        background-color: #fff;
+        color: #000;
+        border: 2px solid #000;
+        cursor: pointer;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+      }
+      #playBtn:hover {
+        background-color: #ddd;
+      }
+      #instructions {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        right: 20px;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        font-size: 16px;
+        text-align: center;
+        z-index: 10;
+        max-width: 320px;
+        padding: 10px;
+        background-color: rgba(0, 0, 0, 0.7);
+        border-radius: 5px;
+      }
+      #tankSelection {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        z-index: 100;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        display: none;
+      }
+      #tankSelection button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 18px;
+        cursor: pointer;
+        background-color: #fff;
+        color: #000;
+        border: 2px solid #000;
+        border-radius: 5px;
+      }
+      #tankSelection button:hover {
+        background-color: #ddd;
+      }
+      .tank-preview {
+        width: 90px;
+        height: 90px;
+        margin: 10px;
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 5px;
+        vertical-align: middle;
+      }
+      #joystickBase {
+        position: fixed;
+        bottom: 50px;
+        left: 20px;
+        width: 120px;
+        height: 120px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        display: none;
+        pointer-events: auto;
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        opacity: 0.5;
+        transition: opacity 0.2s;
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M60 20 L50 40 L70 40 Z" fill="rgba(255,255,255,0.7)"/><path d="M60 100 L50 80 L70 80 Z" fill="rgba(255,255,255,0.7)"/><path d="M20 60 L40 50 L40 70 Z" fill="rgba(255,255,255,0.7)"/><path d="M100 60 L80 50 L80 70 Z" fill="rgba(255,255,255,0.7)"/></svg>');
+        background-size: 80%;
+        background-position: center;
+        background-repeat: no-repeat;
+        touch-action: none;
+      }
+      #joystickBase.active {
+        opacity: 1;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+      }
+      #joystickKnob {
+        position: fixed;
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 50%;
+        display: none;
+        touch-action: none;
+      }
+      #joystickKnob.active {
+        opacity: 1;
+      }
+      #fireBtn {
+        position: fixed;
+        bottom: 50px;
+        right: 20px;
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 0, 0, 0.4);
+        border-radius: 50%;
+        display: none;
+        text-align: center;
+        pointer-events: auto;
+        z-index: 10;
+        box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        touch-action: none;
+      }
+      #fireBtn img {
+        width: 40px;
+        height: 40px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+      #fireBtn:active {
+        background: rgba(255, 0, 0, 0.7);
+        box-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+      }
+      .power-up-icon {
+        width: 20px;
+        height: 20px;
+        margin: 5px;
+        display: inline-block;
+        vertical-align: middle;
+        border-radius: 50%;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gameCanvas"></canvas>
+    <button id="playBtn">PLAY</button>
+    <div id="instructions">
+      <h2>Welcome to Tank Battle!</h2>
+      <p>
+        <strong>Game Mechanism:</strong> Control your tank to eliminate all enemies to advance to the next level. The
+        game ends when you lose all 3 lives, time runs out (60 seconds), or the fortress is destroyed. Difficulty
+        increases with each level.
+      </p>
+      <p><strong>Controls:</strong></p>
+      <ul>
+        <li><strong>For PC:</strong> Use Arrow keys to move and Spacebar to shoot.</li>
+        <li><strong>For Mobile:</strong> Use the left joystick to move and the right fire button to shoot.</li>
+      </ul>
+      <p>
+        <strong>Power-ups:</strong>
+        <span
+          ><div style="background-color: #00f" class="power-up-icon"></div>
+          Speed</span
+        >
+        <span
+          ><div style="background-color: #f0f" class="power-up-icon"></div>
+          Rapid Fire</span
+        >
+        <span
+          ><div style="background-color: #0ff" class="power-up-icon"></div>
+          Shield</span
+        >
+        <span
+          ><div style="background-color: #0f0" class="power-up-icon"></div>
+          Life</span
+        >
+      </p>
+    </div>
+    <div id="tankSelection">
+      <h2>Select Your Tank</h2>
+      <div>
+        <img
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/2-fZwfPLRLcbieb63jWwvxU6WsLZ1NTv.png?ip2b"
+          class="tank-preview"
+          alt="Tank 1"
+        />
+        <button id="selectTank1">Tank 1</button>
+      </div>
+      <div>
+        <img
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/3-FWlNKHafFL0CVtKonZKbqdOwqCkfQW.png?42iI"
+          class="tank-preview"
+          alt="Tank 2"
+        />
+        <button id="selectTank2">Tank 2</button>
+      </div>
+      <div>
+        <img
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/5-hkhykrDSv8JMQ5iSlb8nmFDtMAwO98.png?Kju1"
+          class="tank-preview"
+          alt="Tank 3"
+        />
+        <button id="selectTank3">Tank 3</button>
+      </div>
+    </div>
+    <div id="joystickBase"></div>
+    <div id="joystickKnob"></div>
+    <div id="fireBtn">
+      <img
+        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/firer-YceigMcUX4CNUXZveyTdEMqQHnUBVE.png?edc3"
+        alt="Fire"
+      />
+    </div>
+    <audio id="bgMusic" loop>
+      <source
+        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/1-6TUABxJzvnwnXh46XIY4rQkE5Vl9Rj.mp3?Vt0o"
+        type="audio/mpeg"
+      />
+    </audio>
+    <audio id="shootSound">
+      <source
+        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/tankshoot-36Irf6Xsf3ornOujek9BYqPImIezaJ.mp3?qPq4"
+        type="audio/mpeg"
+      />
+    </audio>
+    <audio id="hitSound">
+      <source src="https://freesound.org/data/previews/321/321105_5263619-lq.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="explosionSound">
+      <source src="https://freesound.org/data/previews/83/83258_1521116-lq.mp3" type="audio/mpeg" />
+    </audio>
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const playBtn = document.getElementById("playBtn");
+      const instructions = document.getElementById("instructions");
+      const tankSelection = document.getElementById("tankSelection");
+      const selectTank1 = document.getElementById("selectTank1");
+      const selectTank2 = document.getElementById("selectTank2");
+      const selectTank3 = document.getElementById("selectTank3");
+      const joystickBase = document.getElementById("joystickBase");
+      const joystickKnob = document.getElementById("joystickKnob");
+      const fireBtn = document.getElementById("fireBtn");
+      const bgMusic = document.getElementById("bgMusic");
+      const shootSound = document.getElementById("shootSound");
+      const hitSound = document.getElementById("hitSound");
+      const explosionSound = document.getElementById("explosionSound");
+
+      // Dynamic canvas size (9:16 aspect ratio)
+      const aspectRatio = 9 / 16;
+      let width = window.innerWidth * 0.9;
+      let height = width / aspectRatio;
+      if (height > window.innerHeight * 0.9) {
+        height = window.innerHeight * 0.9;
+        width = height * aspectRatio;
+      }
+      canvas.width = width;
+      canvas.height = height;
+
+      // Load tank images
+      const tankImages = {
+        tank1: new Image(),
+        tank2: new Image(),
+        tank3: new Image(),
+        soldier: new Image(),
+        boss1: new Image(),
+        boss2: new Image(),
+        boss3: new Image(),
+      };
+      tankImages.tank1.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/2-fZwfPLRLcbieb63jWwvxU6WsLZ1NTv.png?ip2b";
+      tankImages.tank2.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/3-FWlNKHafFL0CVtKonZKbqdOwqCkfQW.png?42iI";
+      tankImages.tank3.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/5-hkhykrDSv8JMQ5iSlb8nmFDtMAwO98.png?Kju1";
+      tankImages.soldier.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/6-sqUqCzSnq3pOAUijvLcrdPqiJVPIpd.png?9sYG";
+      tankImages.boss1.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/7-3D5XY7dGBE2X3hZnBp8njX5ys6sLyH.png?rI7K";
+      tankImages.boss2.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/7-3D5XY7dGBE2X3hZnBp8njX5ys6sLyH.png?rI7K";
+      tankImages.boss3.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/4-6snxJkqVOJM0YfSEJX2JtGVPeOVt4J.png?F0ub";
+      const remixLogo = new Image();
+      remixLogo.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7c0782e9-d367-4a9e-b7b7-8ab18bdb318a/Farcade_Mystery_Logo-fTlOWKD3kn6QmXwBt7DSdSRmoKHKnN.png?zeCw";
+
+      // Check audio loading
+      bgMusic.addEventListener("error", (e) => console.error("Background music failed to load:", e));
+      bgMusic.addEventListener("canplaythrough", () => console.log("Background music loaded successfully"));
+
+      // Game constants
+      const TANK_SIZE = width / 10.67;
+      const BARREL_LENGTH = TANK_SIZE / 4;
+      const BARREL_WIDTH = TANK_SIZE / 5;
+      const BULLET_SIZE = TANK_SIZE / 5;
+      const WALL_SIZE = TANK_SIZE / 2;
+      const BASE_SIZE = width / 10.67;
+      const SCORE_POPUP_LIFE = 120;
+      const PARTICLE_COUNT = 15;
+      const PARTICLE_LIFE = 40;
+      const INITIAL_TIME = 60;
+      const DODGE_DISTANCE = TANK_SIZE * 2.5;
+      const JOYSTICK_RADIUS = 60;
+      const REPULSION_FORCE = 0.7;
+      const SHIELD_RADIUS = TANK_SIZE * 1.5;
+      const SMOKE_INTERVAL = 10;
+      const SHAKE_DURATION = 12;
+      const BOSS_SPAWN_DURATION = 40;
+      const POWER_UP_LIFE = 1200;
+      const EFFECT_DURATION = 600;
+      const MAX_WALLS = 25;
+
+      // Game state
+      let player = {
+        x: WALL_SIZE,
+        y: height - TANK_SIZE - WALL_SIZE,
+        speed: TANK_SIZE * 0.05,
+        lives: 3,
+        direction: "up",
+        shield: false,
+        rapidFire: false,
+        speedBoost: false,
+        effectTimer: 0,
+        shieldTimer: 0,
+        smokeTimer: 0,
+        tankType: "tank1",
+      };
+      let base = {
+        x: width / 2 - BASE_SIZE / 2,
+        y: height - BASE_SIZE - TANK_SIZE - WALL_SIZE,
+        health: 3,
+        destroyed: false,
+        shield: false,
+      };
+      let enemies = [];
+      let bullets = [];
+      let walls = [];
+      let powerUps = [];
+      let particles = [];
+      let scorePopups = [];
+      let score = 0;
+      let level = 1;
+      let timeLeft = INITIAL_TIME;
+      let gameStarted = false;
+      let lastShot = 0;
+      let joystick = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        deltaX: 0,
+        deltaY: 0,
+        touchId: null,
+        smoothDeltaX: 0,
+        smoothDeltaY: 0,
+      };
+      let isFiring = false;
+      let shakeTimer = 0;
+      let shakeOffsetX = 0;
+      let shakeOffsetY = 0;
+      let animationFrameId = null;
+      let audioUnlocked = false;
+      let isMuted = false;
+
+      // Enable audio on user interaction
+      function enableAudio() {
+        if (!audioUnlocked && bgMusic.readyState >= 2) {
+          bgMusic
+            .play()
+            .then(() => {
+              audioUnlocked = true;
+              console.log("Background music started successfully");
+            })
+            .catch((e) => console.warn("Background music play failed:", e.message));
+        }
+      }
+
+      // Farcade SDK initialization
+      window.FarcadeSDK.on("play_again", () => {
+        resetGame();
+        tankSelection.style.display = "block";
+      });
+
+      window.FarcadeSDK.on("toggle_mute", (data) => {
+        isMuted = data.isMuted;
+        if (isMuted) {
+          bgMusic.pause();
+          shootSound.muted = true;
+          hitSound.muted = true;
+          explosionSound.muted = true;
+        } else {
+          if (audioUnlocked && bgMusic.readyState >= 2) {
+            bgMusic.play().catch((e) => console.warn("Background music play failed on unmute:", e.message));
+          }
+          shootSound.muted = false;
+          hitSound.muted = false;
+          explosionSound.muted = false;
+        }
+      });
+
+      // Input handling
+      const keys = {};
+      window.addEventListener("keydown", (e) => (keys[e.code] = true));
+      window.addEventListener("keyup", (e) => (keys[e.code] = false));
+
+      // Tank selection
+      function startGameAfterTankSelection(tankType) {
+        console.log(`Starting game with tank type: ${tankType}`);
+        player.tankType = tankType;
+        tankSelection.style.display = "none";
+        joystickBase.style.display = "block";
+        joystickKnob.style.display = "block";
+        fireBtn.style.display = "block";
+        gameStarted = true;
+        initLevel();
+        // Defer SDK ready call to ensure initialization completes
+        setTimeout(() => {
+          window.FarcadeSDK.singlePlayer.actions.ready();
+          console.log("Farcade SDK ready action called");
+        }, 0);
+        // Cancel any existing animation frame to prevent duplicates
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+        }
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      // Remove event listeners after selection to prevent multiple triggers
+      function setupTankSelection() {
+        const tankButtons = [
+          { button: selectTank1, type: "tank1" },
+          { button: selectTank2, type: "tank2" },
+          { button: selectTank3, type: "tank3" },
+        ];
+
+        tankButtons.forEach(({ button, type }) => {
+          const clickHandler = () => {
+            startGameAfterTankSelection(type);
+            // Remove all tank selection event listeners
+            tankButtons.forEach(({ button }) => {
+              button.removeEventListener("click", clickHandler);
+              button.removeEventListener("touchstart", touchHandler);
+            });
+          };
+          const touchHandler = (e) => {
+            e.preventDefault();
+            startGameAfterTankSelection(type);
+            // Remove all tank selection event listeners
+            tankButtons.forEach(({ button }) => {
+              button.removeEventListener("click", clickHandler);
+              button.removeEventListener("touchstart", touchHandler);
+            });
+          };
+          button.addEventListener("click", clickHandler);
+          button.addEventListener("touchstart", touchHandler);
+        });
+      }
+
+      // Initialize tank selection event listeners
+      setupTankSelection();
+
+      // Joystick controls
+      joystickBase.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (!joystick.active && gameStarted) {
+          const touch = e.changedTouches[0];
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = width / rect.width;
+          const scaleY = height / rect.height;
+          joystick.active = true;
+          joystick.touchId = touch.identifier;
+          joystick.startX = (20 + JOYSTICK_RADIUS) * scaleX;
+          joystick.startY = (height - 50 - JOYSTICK_RADIUS) * scaleY;
+          joystick.deltaX = 0;
+          joystick.deltaY = 0;
+          joystick.smoothDeltaX = 0;
+          joystick.smoothDeltaY = 0;
+          joystickBase.classList.add("active");
+          joystickKnob.classList.add("active");
+          joystickKnob.style.left = `${rect.left + joystick.startX / scaleX - JOYSTICK_RADIUS / 2}px`;
+          joystickKnob.style.top = `${rect.top + joystick.startY / scaleY - JOYSTICK_RADIUS / 2}px`;
+        }
+      });
+
+      document.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        for (let touch of e.changedTouches) {
+          if (touch.identifier === joystick.touchId && joystick.active && gameStarted) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = width / rect.width;
+            const scaleY = height / rect.height;
+            const clientX = touch.clientX - rect.left;
+            const clientY = touch.clientY - rect.top;
+            let newDeltaX = (clientX - joystick.startX / scaleX) * scaleX;
+            let newDeltaY = (clientY - joystick.startY / scaleY) * scaleY;
+            const distance = Math.sqrt(newDeltaX ** 2 + newDeltaY ** 2);
+            if (distance > JOYSTICK_RADIUS) {
+              const scale = JOYSTICK_RADIUS / distance;
+              newDeltaX *= scale;
+              newDeltaY *= scale;
+            }
+            joystick.deltaX = joystick.deltaX * 0.6 + newDeltaX * 0.4;
+            joystick.deltaY = joystick.deltaY * 0.6 + newDeltaY * 0.4;
+            joystick.smoothDeltaX = joystick.smoothDeltaX * 0.8 + joystick.deltaX * 0.2;
+            joystick.smoothDeltaY = joystick.smoothDeltaY * 0.8 + joystick.deltaY * 0.2;
+            joystickKnob.style.left = `${rect.left + joystick.startX / scaleX + joystick.deltaX / scaleX - JOYSTICK_RADIUS / 2}px`;
+            joystickKnob.style.top = `${rect.top + joystick.startY / scaleY + joystick.deltaY / scaleY - JOYSTICK_RADIUS / 2}px`;
+          }
+        }
+      });
+
+      document.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        for (let touch of e.changedTouches) {
+          if (touch.identifier === joystick.touchId && joystick.active && gameStarted) {
+            joystick.active = false;
+            joystick.touchId = null;
+            const decayInterval = setInterval(() => {
+              joystick.smoothDeltaX *= 0.9;
+              joystick.smoothDeltaY *= 0.9;
+              if (Math.abs(joystick.smoothDeltaX) < 0.1 && Math.abs(joystick.smoothDeltaY) < 0.1) {
+                joystick.smoothDeltaX = 0;
+                joystick.smoothDeltaY = 0;
+                clearInterval(decayInterval);
+              }
+            }, 16);
+            joystick.deltaX = 0;
+            joystick.deltaY = 0;
+            joystickBase.classList.remove("active");
+            joystickKnob.classList.remove("active");
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = width / rect.width;
+            const scaleY = height / rect.height;
+            joystickKnob.style.left = `${rect.left + joystick.startX / scaleX - JOYSTICK_RADIUS / 2}px`;
+            joystickKnob.style.top = `${rect.top + joystick.startY / scaleY - JOYSTICK_RADIUS / 2}px`;
+          }
+        }
+      });
+
+      // Fire button controls
+      fireBtn.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (gameStarted) isFiring = true;
+      });
+      fireBtn.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        isFiring = false;
+      });
+
+      // Play button handler
+      playBtn.addEventListener("click", () => {
+        playBtn.style.display = "none";
+        instructions.style.display = "none";
+        tankSelection.style.display = "block";
+        enableAudio(); // Move audio initialization here
+      });
+      playBtn.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        playBtn.style.display = "none";
+        instructions.style.display = "none";
+        tankSelection.style.display = "block";
+        enableAudio(); // Move audio initialization here
+      });
+
+      // Game objects
+      function createEnemy(isBoss = false, bossType = null) {
+        let x, y;
+        let attempts = 0;
+        const maxAttempts = isBoss ? 10 : 50;
+        const enemySize = isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+        do {
+          if (isBoss) {
+            x = width / 2 - enemySize / 2;
+            y = WALL_SIZE;
+          } else {
+            x = Math.random() * (width - enemySize);
+            y = WALL_SIZE;
+          }
+          attempts++;
+          if (attempts > maxAttempts) {
+            x = isBoss ? width / 2 - enemySize / 2 : width - enemySize - WALL_SIZE;
+            y = WALL_SIZE * 2;
+            console.warn(`Đặt ${isBoss ? "trùm" : "địch"} ở vị trí dự phòng sau ${maxAttempts} lần thử`);
+            break;
+          }
+        } while (
+          checkCollision(
+            x,
+            y,
+            enemySize,
+            walls,
+            enemies.concat([{ x: player.x, y: player.y, isBoss: false }]),
+            TANK_SIZE / 4,
+          ) ||
+          (x < base.x + BASE_SIZE + WALL_SIZE &&
+            x + enemySize > base.x - WALL_SIZE &&
+            y < base.y + BASE_SIZE + WALL_SIZE &&
+            y + enemySize > base.y - WALL_SIZE)
+        );
+        if (!x || !y) {
+          console.warn(`Không thể đặt ${isBoss ? "trùm" : "địch"}, bỏ qua`);
+          return null;
+        }
+        return {
+          x,
+          y,
+          direction: ["up", "down", "left", "right"][Math.floor(Math.random() * 4)],
+          speed: isBoss
+            ? Math.min(3.0, TANK_SIZE * (0.05 + (level - 1) * 0.01))
+            : Math.min(3.0, TANK_SIZE * (0.04 + (level - 1) * 0.02)),
+          shootTimer: Math.random() * (isBoss ? 30 : 60),
+          isBoss,
+          bossType: isBoss ? bossType : null,
+          health: isBoss ? (level <= 2 ? 4 : level <= 5 ? 5 : 6) : 1,
+          chaseTimer: level >= 3 ? 60 + level * 10 : null,
+          dodgeTimer: level >= 3 ? 30 + level * 5 : null,
+          smokeTimer: 0,
+          spawnTimer: isBoss ? BOSS_SPAWN_DURATION : 0,
+          stuckTimer: 0,
+          targetBase: level >= 4 && Math.random() < 0.5,
+          patternTimer: 0,
+          patternIndex: 0,
+        };
+      }
+
+      function createBullet(x, y, direction, isPlayer, isBoss = false) {
+        let dx = 0,
+          dy = 0;
+        let bulletX = x,
+          bulletY = y;
+        const tankSize = isPlayer ? TANK_SIZE : isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+        if (direction === "up") {
+          dy = -1;
+          bulletX = x + tankSize / 2 - BULLET_SIZE / 2;
+          bulletY = y - BARREL_LENGTH;
+        } else if (direction === "down") {
+          dy = 1;
+          bulletX = x + tankSize / 2 - BULLET_SIZE / 2;
+          bulletY = y + tankSize + BARREL_LENGTH;
+        } else if (direction === "left") {
+          dx = -1;
+          bulletX = x - BARREL_LENGTH;
+          bulletY = y + tankSize / 2 - BULLET_SIZE / 2;
+        } else if (direction === "right") {
+          dx = 1;
+          bulletX = x + tankSize + BARREL_LENGTH;
+          bulletY = y + tankSize / 2 - BULLET_SIZE / 2;
+        }
+        return { x: bulletX, y: bulletY, dx, dy, speed: isPlayer ? TANK_SIZE * 0.2 : TANK_SIZE * 0.15, isPlayer };
+      }
+
+      function createWall(x, y, isSteel) {
+        return { x, y, isSteel, health: isSteel ? Infinity : 1 };
+      }
+
+      function createPowerUp(x, y, type) {
+        return { x, y, type, lifeTimer: POWER_UP_LIFE };
+      }
+
+      function createParticle(x, y, isSmoke = false) {
+        return {
+          x,
+          y,
+          dx: isSmoke ? (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * 8,
+          dy: isSmoke ? (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * 8,
+          life: isSmoke ? PARTICLE_LIFE / 2 : PARTICLE_LIFE,
+          isSmoke,
+        };
+      }
+
+      function createScorePopup(x, y, points) {
+        return { x, y, points, life: SCORE_POPUP_LIFE };
+      }
+
+      function checkCollision(x, y, size, walls, entities = [], buffer = 0) {
+        for (let wall of walls) {
+          if (
+            x + size + buffer > wall.x &&
+            x - buffer < wall.x + WALL_SIZE &&
+            y + size + buffer > wall.y &&
+            y - buffer < wall.y + WALL_SIZE
+          ) {
+            return true;
+          }
+        }
+        for (let entity of entities) {
+          const entitySize = entity.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+          if (
+            x + size + buffer > entity.x &&
+            x - buffer < entity.x + entitySize &&
+            y + size + buffer > entity.y &&
+            y - buffer < entity.y + entitySize
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      const letterPatterns = {
+        R: [
+          [1, 1, 1, 0, 0],
+          [1, 0, 0, 1, 0],
+          [1, 1, 1, 0, 0],
+          [1, 0, 1, 0, 0],
+          [1, 0, 0, 1, 0],
+        ],
+        E: [
+          [1, 1, 1, 1, 1],
+          [1, 0, 0, 0, 0],
+          [1, 1, 1, 0, 0],
+          [1, 0, 0, 0, 0],
+          [1, 1, 1, 1, 1],
+        ],
+        M: [
+          [1, 0, 0, 0, 1],
+          [1, 1, 0, 1, 1],
+          [1, 0, 1, 0, 1],
+          [1, 0, 0, 0, 1],
+          [1, 0, 0, 0, 1],
+        ],
+        I: [
+          [1, 1, 1, 1, 1],
+          [0, 0, 1, 0, 0],
+          [0, 0, 1, 0, 0],
+          [0, 0, 1, 0, 0],
+          [1, 1, 1, 1, 1],
+        ],
+        X: [
+          [1, 0, 0, 0, 1],
+          [0, 1, 0, 1, 0],
+          [0, 0, 1, 0, 0],
+          [0, 1, 0, 1, 0],
+          [1, 0, 0, 0, 1],
+        ],
+      };
+
+      function createLetterWalls(word, centerX, height) {
+        const walls = [];
+        const letterWidth = 5 * WALL_SIZE;
+        const letterHeight = 5 * WALL_SIZE;
+        const spacing = WALL_SIZE;
+        const totalWidth = word.length * letterWidth + (word.length - 1) * spacing;
+        let currentX = centerX - totalWidth / 2;
+        const startY = WALL_SIZE * 3;
+        const maxRows = Math.min(
+          3,
+          Math.floor((height - startY - BASE_SIZE - TANK_SIZE - WALL_SIZE) / (letterHeight + spacing)),
+        );
+        const buffer = TANK_SIZE / 2;
+        const maxAttempts = 30;
+
+        for (let i = 0; i < word.length; i++) {
+          const pattern = letterPatterns[word[i]];
+          if (!pattern) {
+            console.warn(`No pattern defined for character ${word[i]}`);
+            currentX += letterWidth + spacing;
+            continue;
+          }
+
+          let placed = false;
+          let currentY = startY;
+          let attempts = 0;
+
+          while (attempts < maxRows && !placed && attempts < maxAttempts) {
+            let canPlace = true;
+            for (let y = 0; y < 5 && canPlace; y++) {
+              for (let x = 0; x < 5; x++) {
+                if (pattern[y][x]) {
+                  const wallX = currentX + x * WALL_SIZE;
+                  const wallY = currentY + y * WALL_SIZE;
+                  if (
+                    wallX < 0 ||
+                    wallX + WALL_SIZE > width ||
+                    wallY < 0 ||
+                    wallY + WALL_SIZE > height ||
+                    checkCollision(
+                      wallX,
+                      wallY,
+                      WALL_SIZE,
+                      walls,
+                      enemies.concat([{ x: player.x, y: player.y, isBoss: false }]),
+                      buffer,
+                    ) ||
+                    (wallX < base.x + BASE_SIZE + WALL_SIZE + buffer &&
+                      wallX + WALL_SIZE > base.x - WALL_SIZE - buffer &&
+                      wallY < base.y + BASE_SIZE + WALL_SIZE + buffer &&
+                      wallY + WALL_SIZE > base.y - WALL_SIZE - buffer)
+                  ) {
+                    canPlace = false;
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (canPlace) {
+              for (let y = 0; y < 5; y++) {
+                for (let x = 0; x < 5; x++) {
+                  if (pattern[y][x]) {
+                    const wallX = currentX + x * WALL_SIZE;
+                    const wallY = currentY + y * WALL_SIZE;
+                    walls.push(createWall(wallX, wallY, false));
+                  }
+                }
+              }
+              placed = true;
+            } else {
+              currentY += letterHeight + spacing;
+              attempts++;
+            }
+          }
+
+          if (!placed) {
+            console.warn(
+              `Failed to place letter ${word[i]} after ${attempts} attempts at x=${currentX}, starting y=${startY}`,
+            );
+          }
+
+          currentX += letterWidth + spacing;
+        }
+
+        return walls;
+      }
+
+      function initLevel() {
+        console.log(`Initializing level ${level}, enemies: ${enemies.length}, walls: ${walls.length}`);
+        enemies = [];
+        bullets = [];
+        walls = [];
+        powerUps = [];
+        particles = [];
+        scorePopups = [];
+        timeLeft = INITIAL_TIME;
+        base.health = 3;
+        base.destroyed = false;
+        base.shield = player.shield;
+        player.x = WALL_SIZE;
+        player.y = height - TANK_SIZE - WALL_SIZE;
+
+        const numRegularEnemies = Math.min(2 + (level - 1), 8);
+        for (let i = 0; i < numRegularEnemies; i++) {
+          const enemy = createEnemy(false);
+          if (enemy) enemies.push(enemy);
+        }
+        if (level >= 3) {
+          if (level === 3) {
+            let boss = createEnemy(true, "boss1");
+            if (boss) {
+              boss = {
+                x: width / 2 - (TANK_SIZE * 1.5) / 2,
+                y: WALL_SIZE * 2,
+                direction: ["up", "down", "left", "right"][Math.floor(Math.random() * 4)],
+                speed: Math.min(3.0, TANK_SIZE * (0.05 + (level - 1) * 0.01)),
+                shootTimer: Math.random() * 30,
+                isBoss: true,
+                bossType: "boss1",
+                health: 5,
+                chaseTimer: 60 + level * 10,
+                dodgeTimer: 30 + level * 5,
+                smokeTimer: 0,
+                spawnTimer: BOSS_SPAWN_DURATION,
+                stuckTimer: 0,
+                targetBase: Math.random() < 0.5,
+                patternTimer: 0,
+                patternIndex: 0,
+              };
+              enemies.push(boss);
+            }
+          } else if (level === 6) {
+            const boss1 = createEnemy(true, "boss1");
+            const boss2 = createEnemy(true, "boss2");
+            if (boss1) enemies.push(boss1);
+            if (boss2) enemies.push(boss2);
+          } else if (level >= 7 && level <= 9) {
+            const boss = createEnemy(true, "boss2");
+            if (boss) enemies.push(boss);
+          } else if (level === 10) {
+            const boss1 = createEnemy(true, "boss1");
+            const boss2 = createEnemy(true, "boss2");
+            const boss3 = createEnemy(true, "boss3");
+            if (boss1) enemies.push(boss1);
+            if (boss2) enemies.push(boss2);
+            if (boss3) enemies.push(boss3);
+          } else if (level > 10) {
+            const bossTypes = ["boss1", "boss2", "boss3"];
+            const boss = createEnemy(true, bossTypes[Math.floor(Math.random() * 3)]);
+            if (boss) enemies.push(boss);
+          }
+        }
+
+        const words = { 1: "REMIX", 2: "REMI", 3: "REM", 4: "RE", 5: "R" };
+        if (level <= 5) {
+          const centerX = width / 2;
+          walls = createLetterWalls(words[level], centerX, height);
+          console.log(`Placed ${walls.length} walls for word ${words[level]}`);
+        } else {
+          const wallCount = Math.min(5 + level, MAX_WALLS);
+          let attempts = 0;
+          const maxAttempts = 20;
+          const buffer = TANK_SIZE / 4;
+          for (let i = 0; i < wallCount; i++) {
+            let x, y;
+            do {
+              x = Math.floor(Math.random() * (width / WALL_SIZE)) * WALL_SIZE;
+              y = Math.floor(Math.random() * (height / WALL_SIZE)) * WALL_SIZE;
+              attempts++;
+              if (attempts > maxAttempts) break;
+            } while (
+              checkCollision(
+                x,
+                y,
+                WALL_SIZE,
+                walls,
+                enemies.concat([{ x: player.x, y: player.y, isBoss: false }]),
+                buffer,
+              ) ||
+              (x < base.x + BASE_SIZE + WALL_SIZE + buffer &&
+                x + WALL_SIZE > base.x - WALL_SIZE - buffer &&
+                y < base.y + BASE_SIZE + WALL_SIZE + buffer &&
+                y + WALL_SIZE > base.y - WALL_SIZE - buffer)
+            );
+            if (attempts <= maxAttempts) walls.push(createWall(x, y, false));
+            attempts = 0;
+          }
+        }
+
+        const steelCount = Math.min(2 + level, 10);
+        let attempts = 0;
+        const maxAttempts = 20;
+        const buffer = TANK_SIZE / 4;
+        for (let i = 0; i < steelCount; i++) {
+          let x, y;
+          do {
+            x = Math.floor(Math.random() * (width / WALL_SIZE)) * WALL_SIZE;
+            y = Math.floor(Math.random() * (height / WALL_SIZE)) * WALL_SIZE;
+            attempts++;
+            if (attempts >= maxAttempts) break;
+          } while (
+            checkCollision(
+              x,
+              y,
+              WALL_SIZE,
+              walls,
+              enemies.concat([{ x: player.x, y: player.y, isBoss: false }]),
+              buffer,
+            ) ||
+            (x < base.x + BASE_SIZE + WALL_SIZE + buffer &&
+              x + WALL_SIZE > base.x - WALL_SIZE - buffer &&
+              y < base.y + BASE_SIZE + WALL_SIZE + buffer &&
+              y + WALL_SIZE > base.y - WALL_SIZE - buffer)
+          );
+          if (attempts <= maxAttempts) walls.push(createWall(x, y, true));
+          attempts = 0;
+        }
+
+        const playerBaseThickness = Math.floor(Math.random() * 3) + 1;
+        for (let i = -playerBaseThickness; i <= playerBaseThickness; i++) {
+          for (let j = -playerBaseThickness; j <= playerBaseThickness; j++) {
+            if (Math.abs(i) === playerBaseThickness || Math.abs(j) === playerBaseThickness) {
+              const x = base.x + i * WALL_SIZE;
+              const y = base.y + j * WALL_SIZE;
+              if (
+                x >= 0 &&
+                x < width &&
+                y >= 0 &&
+                y < height &&
+                !checkCollision(
+                  x,
+                  y,
+                  WALL_SIZE,
+                  walls,
+                  enemies.concat([{ x: player.x, y: player.y, isBoss: false }]),
+                  TANK_SIZE / 4,
+                )
+              ) {
+                walls.push(createWall(x, y, false));
+              }
+            }
+          }
+        }
+        console.log(`Level ${level} initialized, enemies: ${enemies.length}, walls: ${walls.length}`);
+      }
+
+      function resetGame() {
+        player = {
+          x: WALL_SIZE,
+          y: height - TANK_SIZE - WALL_SIZE,
+          speed: TANK_SIZE * 0.05,
+          lives: 3,
+          direction: "up",
+          shield: false,
+          rapidFire: false,
+          speedBoost: false,
+          effectTimer: 0,
+          shieldTimer: 0,
+          smokeTimer: 0,
+          tankType: "tank1",
+        };
+        base = {
+          x: width / 2 - BASE_SIZE / 2,
+          y: height - BASE_SIZE - TANK_SIZE - WALL_SIZE,
+          health: 3,
+          destroyed: false,
+          shield: false,
+        };
+        score = 0;
+        level = 1;
+        timeLeft = INITIAL_TIME;
+        gameStarted = false;
+        joystick.active = false;
+        joystickBase.style.display = "none";
+        joystickKnob.style.display = "none";
+        fireBtn.style.display = "none";
+        tankSelection.style.display = "none";
+        playBtn.style.display = "block";
+        instructions.style.display = "block";
+        bgMusic.currentTime = 0;
+        audioUnlocked = false;
+        cancelAnimationFrame(animationFrameId);
+        // Reinitialize tank selection event listeners
+        setupTankSelection();
+      }
+
+      function gameLoop() {
+        if (gameStarted) {
+          update();
+          draw();
+          animationFrameId = requestAnimationFrame(gameLoop);
+        } else {
+          draw();
+          cancelAnimationFrame(animationFrameId);
+        }
+      }
+
+      function update() {
+        if (!gameStarted) return;
+
+        if (shakeTimer > 0) {
+          shakeOffsetX = (Math.random() - 0.5) * 3;
+          shakeOffsetY = (Math.random() - 0.5) * 3;
+          shakeTimer--;
+          if (shakeTimer === 0) {
+            shakeOffsetX = 0;
+            shakeOffsetY = 0;
+          }
+          canvas.style.transform = `translate(${shakeOffsetX}px, ${shakeOffsetY}px)`;
+        }
+
+        timeLeft -= 1 / 60;
+        if (timeLeft <= 0 || player.lives <= 0 || base.destroyed) {
+          setTimeout(() => window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score }), 0);
+          gameStarted = false;
+          resetGame();
+          return;
+        }
+
+        let dx = 0,
+          dy = 0;
+        if (keys["KeyW"] || keys["ArrowUp"]) {
+          dy -= player.speed;
+          if (!keys["KeyA"] && !keys["KeyD"] && !keys["ArrowLeft"] && !keys["ArrowRight"]) {
+            player.direction = "up";
+          }
+        }
+        if (keys["KeyS"] || keys["ArrowDown"]) {
+          dy += player.speed;
+          if (!keys["KeyA"] && !keys["KeyD"] && !keys["ArrowLeft"] && !keys["ArrowRight"]) {
+            player.direction = "down";
+          }
+        }
+        if (keys["KeyA"] || keys["ArrowLeft"]) {
+          dx -= player.speed;
+          if (!keys["KeyW"] && !keys["KeyS"] && !keys["ArrowUp"] && !keys["ArrowDown"]) {
+            player.direction = "left";
+          }
+        }
+        if (keys["KeyD"] || keys["ArrowRight"]) {
+          dx += player.speed;
+          if (!keys["KeyW"] && !keys["KeyS"] && !keys["ArrowUp"] && !keys["ArrowDown"]) {
+            player.direction = "right";
+          }
+        }
+        if (joystick.active || Math.abs(joystick.smoothDeltaX) > 0.1 || Math.abs(joystick.smoothDeltaY) > 0.1) {
+          const magnitude = Math.sqrt(joystick.smoothDeltaX ** 2 + joystick.smoothDeltaY ** 2);
+          if (magnitude > 15) {
+            dx = (joystick.smoothDeltaX / JOYSTICK_RADIUS) * player.speed;
+            dy = (joystick.smoothDeltaY / JOYSTICK_RADIUS) * player.speed;
+            const angle = Math.atan2(joystick.smoothDeltaY, joystick.smoothDeltaX);
+            const threshold = Math.PI / 3;
+            if (Math.abs(angle) < threshold) player.direction = "right";
+            else if (Math.abs(angle) > Math.PI - threshold) player.direction = "left";
+            else if (angle > 0) player.direction = "down";
+            else player.direction = "up";
+          }
+        }
+
+        player.smokeTimer++;
+        if ((dx !== 0 || dy !== 0) && player.smokeTimer >= SMOKE_INTERVAL) {
+          const smokeX =
+            player.x +
+            TANK_SIZE / 2 +
+            (player.direction === "left" ? TANK_SIZE : player.direction === "right" ? -TANK_SIZE : 0);
+          const smokeY =
+            player.y +
+            TANK_SIZE / 2 +
+            (player.direction === "up" ? TANK_SIZE : player.direction === "down" ? -TANK_SIZE : 0);
+          particles.push(createParticle(smokeX, smokeY, true));
+          player.smokeTimer = 0;
+        }
+
+        const newPlayerX = player.x + dx;
+        const newPlayerY = player.y + dy;
+        const entities = enemies.concat([{ x: base.x, y: base.y, isBoss: false }]);
+        let canMoveX = !checkCollision(newPlayerX, player.y, TANK_SIZE, walls, entities, TANK_SIZE / 10);
+        let canMoveY = !checkCollision(player.x, newPlayerY, TANK_SIZE, walls, entities, TANK_SIZE / 10);
+        const baseCollision =
+          newPlayerX < base.x + BASE_SIZE + TANK_SIZE / 4 &&
+          newPlayerX + TANK_SIZE > base.x - TANK_SIZE / 4 &&
+          newPlayerY < base.y + BASE_SIZE + TANK_SIZE / 4 &&
+          newPlayerY + TANK_SIZE > base.y - TANK_SIZE / 4;
+
+        if (!baseCollision) {
+          if (canMoveX) {
+            player.x = Math.max(0, Math.min(width - TANK_SIZE, newPlayerX));
+          }
+          if (canMoveY) {
+            player.y = Math.max(0, Math.min(height - TANK_SIZE, newPlayerY));
+          }
+        }
+
+        const now = Date.now();
+        const shootDelay = player.rapidFire ? 100 : 500;
+        if ((keys["Space"] || isFiring) && now - lastShot >= shootDelay) {
+          bullets.push(createBullet(player.x, player.y, player.direction, true));
+          lastShot = now;
+          window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+          shootSound.currentTime = 0;
+          if (!isMuted) shootSound.play().catch((e) => console.warn("Shoot sound play failed:", e.message));
+        }
+
+        if (player.effectTimer > 0) {
+          player.effectTimer--;
+          if (player.effectTimer <= 0) {
+            player.speed = TANK_SIZE * 0.05;
+            player.rapidFire = false;
+            player.speedBoost = false;
+          }
+        }
+        if (player.shield) {
+          player.shieldTimer--;
+          if (player.shieldTimer <= 0) {
+            player.shield = false;
+            base.shield = false;
+          }
+        }
+
+        const patterns = [
+          ["right", "down", "left", "up"],
+          ["down", "right", "up", "left"],
+          ["right", "left", "right", "left"],
+        ];
+        enemies.forEach((enemy) => {
+          let dx = 0,
+            dy = 0;
+          let dodging = false;
+
+          if (enemy.isBoss && enemy.spawnTimer > 0) {
+            enemy.spawnTimer--;
+            if (enemy.spawnTimer === BOSS_SPAWN_DURATION - 1) {
+              shakeTimer = SHAKE_DURATION;
+            }
+            return;
+          }
+
+          enemy.smokeTimer++;
+          if (enemy.smokeTimer >= SMOKE_INTERVAL) {
+            const enemySize = enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+            const smokeX =
+              enemy.x +
+              enemySize / 2 +
+              (enemy.direction === "left" ? enemySize : enemy.direction === "right" ? -enemySize : 0);
+            const smokeY =
+              enemy.y +
+              enemySize / 2 +
+              (enemy.direction === "up" ? enemySize : enemy.direction === "down" ? -enemySize : 0);
+            if (Math.random() < 0.5) {
+              particles.push(createParticle(smokeX, smokeY, true));
+            }
+            enemy.smokeTimer = 0;
+          }
+
+          enemy.shootTimer--;
+          const shootDelay = enemy.isBoss ? 30 : 60;
+          if (enemy.shootTimer <= 0) {
+            bullets.push(createBullet(enemy.x, enemy.y, enemy.direction, false, enemy.isBoss));
+            enemy.shootTimer = shootDelay + Math.random() * shootDelay;
+            if (!isMuted) {
+              shootSound.currentTime = 0;
+              shootSound.play().catch((e) => console.warn("Shoot sound play failed:", e.message));
+            }
+          }
+
+          if (enemy.dodgeTimer !== null && enemy.dodgeTimer <= 0) {
+            for (let bullet of bullets) {
+              if (bullet.isPlayer) {
+                const distX = bullet.x - enemy.x;
+                const distY = bullet.y - enemy.y;
+                const dist = Math.sqrt(distX * distX + distY * distY);
+                if (dist < DODGE_DISTANCE) {
+                  if (bullet.dx !== 0) {
+                    enemy.direction = Math.random() < 0.5 ? "up" : "down";
+                  } else if (bullet.dy !== 0) {
+                    enemy.direction = Math.random() < 0.5 ? "left" : "right";
+                  }
+                  const dodgeDelay = enemy.isBoss ? 30 - (level - 3) * 5 : 30 - (level - 3) * 2;
+                  enemy.dodgeTimer = Math.max(20, dodgeDelay);
+                  dodging = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (enemy.dodgeTimer !== null) enemy.dodgeTimer--;
+
+          if (enemy.chaseTimer !== null && !dodging && enemy.chaseTimer <= 0) {
+            const targetX = enemy.targetBase ? base.x + BASE_SIZE / 2 : player.x;
+            const targetY = enemy.targetBase ? base.y + BASE_SIZE / 2 : player.y;
+            const dxTarget = targetX - enemy.x - (enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE) / 2;
+            const dyTarget = targetY - enemy.y - (enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE) / 2;
+            if (Math.abs(dxTarget) > Math.abs(dyTarget)) {
+              enemy.direction = dxTarget > 0 ? "right" : "left";
+              dx = enemy.speed * (dxTarget > 0 ? 1 : -1);
+              dy = 0;
+            } else {
+              enemy.direction = dyTarget > 0 ? "down" : "up";
+              dy = enemy.speed * (dyTarget > 0 ? 1 : -1);
+              dx = 0;
+            }
+            enemy.chaseTimer = 60 + level * 10;
+          } else if (!dodging && !enemy.isBoss) {
+            enemy.patternTimer++;
+            if (enemy.patternTimer >= 60) {
+              enemy.patternIndex = (enemy.patternIndex + 1) % 4;
+              enemy.direction = patterns[Math.floor(Math.random() * patterns.length)][enemy.patternIndex];
+              enemy.patternTimer = 0;
+            }
+            if (enemy.direction === "up") dy = -enemy.speed;
+            else if (enemy.direction === "down") dy = enemy.speed;
+            else if (enemy.direction === "left") dx = -enemy.speed;
+            else if (enemy.direction === "right") dx = enemy.speed;
+          } else if (enemy.chaseTimer !== null) {
+            enemy.chaseTimer--;
+            if (enemy.direction === "up") dy = -enemy.speed;
+            else if (enemy.direction === "down") dy = enemy.speed;
+            else if (enemy.direction === "left") dx = -enemy.speed;
+            else if (enemy.direction === "right") dx = enemy.speed;
+          }
+
+          enemies.forEach((otherEnemy) => {
+            if (otherEnemy !== enemy) {
+              const otherSize = otherEnemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+              const thisSize = enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+              const dx = enemy.x + thisSize / 2 - (otherEnemy.x + otherSize / 2);
+              const dy = enemy.y + thisSize / 2 - (otherEnemy.y + otherSize / 2);
+              const distance = Math.sqrt(dx * dx + dy * dy);
+              const minDistance = (thisSize + otherSize) / 2 + 5;
+              if (distance < minDistance && distance > 0) {
+                const pushX = (dx / distance) * REPULSION_FORCE;
+                const pushY = (dy / distance) * REPULSION_FORCE;
+                enemy.x += pushX;
+                enemy.y += pushY;
+                otherEnemy.x -= pushX;
+                otherEnemy.y -= pushY;
+              }
+            }
+          });
+
+          const enemySize = enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+          const newEnemyX = enemy.x + dx;
+          const newEnemyY = enemy.y + dy;
+          const otherEntities = enemies.filter((e) => e !== enemy).concat([{ x: base.x, y: base.y, isBoss: false }]);
+          if (
+            !checkCollision(newEnemyX, newEnemyY, enemySize, walls, otherEntities, TANK_SIZE / 8) &&
+            !(
+              newEnemyX < base.x + BASE_SIZE &&
+              newEnemyX + enemySize > base.x &&
+              newEnemyY < base.y + BASE_SIZE &&
+              newEnemyY + enemySize > base.y
+            )
+          ) {
+            enemy.x = Math.max(0, Math.min(width - enemySize, newEnemyX));
+            enemy.y = Math.max(0, Math.min(height - enemySize, newEnemyY));
+          }
+        });
+
+        bullets = bullets.filter((bullet) => {
+          bullet.x += bullet.dx * bullet.speed;
+          bullet.y += bullet.dy * bullet.speed;
+          if (bullet.x < 0 || bullet.x > width || bullet.y < 0 || bullet.y > height) return false;
+
+          for (let wall of walls) {
+            if (
+              bullet.x < wall.x + WALL_SIZE &&
+              bullet.x + BULLET_SIZE > wall.x &&
+              bullet.y < wall.y + WALL_SIZE &&
+              bullet.y + BULLET_SIZE > wall.y
+            ) {
+              if (!wall.isSteel) wall.health--;
+              for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(createParticle(bullet.x, bullet.y));
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+              return false;
+            }
+          }
+
+          for (let otherBullet of bullets) {
+            if (otherBullet !== bullet && bullet.isPlayer !== otherBullet.isPlayer) {
+              if (
+                bullet.x < otherBullet.x + BULLET_SIZE &&
+                bullet.x + BULLET_SIZE > otherBullet.x &&
+                bullet.y < otherBullet.y + BULLET_SIZE &&
+                bullet.y + BULLET_SIZE > otherBullet.y
+              ) {
+                bullets.splice(bullets.indexOf(bullet), 1);
+                bullets.splice(bullets.indexOf(otherBullet), 1);
+                for (let i = 0; i < PARTICLE_COUNT / 2; i++) particles.push(createParticle(bullet.x, bullet.y));
+                window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+                return false;
+              }
+            }
+          }
+
+          if (!bullet.isPlayer) {
+            if (
+              bullet.x < player.x + TANK_SIZE &&
+              bullet.x + BULLET_SIZE > player.x &&
+              bullet.y < player.y + TANK_SIZE &&
+              bullet.y + BULLET_SIZE > player.y &&
+              !player.shield
+            ) {
+              player.lives--;
+              shakeTimer = SHAKE_DURATION;
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+              if (!isMuted) {
+                hitSound.currentTime = 0;
+                hitSound.play().catch((e) => console.warn("Hit sound play failed:", e.message));
+              }
+              if (player.lives <= 0) {
+                setTimeout(() => window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score }), 0);
+                resetGame();
+              }
+              player.x = WALL_SIZE;
+              player.y = height - TANK_SIZE - WALL_SIZE;
+              return false;
+            }
+            if (
+              bullet.x < base.x + BASE_SIZE &&
+              bullet.x + BULLET_SIZE > base.x &&
+              bullet.y < base.y + BASE_SIZE &&
+              bullet.y + BULLET_SIZE > base.y &&
+              !base.shield
+            ) {
+              base.health--;
+              shakeTimer = SHAKE_DURATION;
+              for (let i = 0; i < PARTICLE_COUNT * 2; i++) particles.push(createParticle(bullet.x, bullet.y));
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+              if (!isMuted) {
+                hitSound.currentTime = 0;
+                hitSound.play().catch((e) => console.warn("Hit sound play failed:", e.message));
+              }
+              if (base.health <= 0) {
+                base.destroyed = true;
+                setTimeout(() => window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score }), 0);
+                resetGame();
+              }
+              return false;
+            }
+          }
+
+          if (bullet.isPlayer) {
+            for (let enemy of enemies) {
+              const enemySize = enemy.isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+              if (
+                bullet.x < enemy.x + enemySize &&
+                bullet.x + BULLET_SIZE > enemy.x &&
+                bullet.y < enemy.y + enemySize &&
+                bullet.y + BULLET_SIZE > enemy.y
+              ) {
+                enemy.health--;
+                if (!isMuted) {
+                  hitSound.currentTime = 0;
+                  hitSound.play().catch((e) => console.warn("Hit sound play failed:", e.message));
+                }
+                if (enemy.health <= 0) {
+                  enemies.splice(enemies.indexOf(enemy), 1);
+                  const points = enemy.isBoss ? 50 : 10;
+                  score += points;
+                  scorePopups.push(createScorePopup(enemy.x, enemy.y, points));
+                  shakeTimer = enemy.isBoss ? SHAKE_DURATION * 2 : SHAKE_DURATION;
+                  for (let i = 0; i < PARTICLE_COUNT * (enemy.isBoss ? 2 : 1); i++) {
+                    particles.push(createParticle(bullet.x, bullet.y));
+                  }
+                  window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+                  if (Math.random() < 0.5) {
+                    const types = ["speed", "rapid", "shield", "life"];
+                    powerUps.push(createPowerUp(enemy.x, enemy.y, types[Math.floor(Math.random() * types.length)]));
+                  }
+                }
+                return false;
+              }
+            }
+          }
+
+          return true;
+        });
+
+        walls = walls.filter((wall) => wall.health > 0);
+
+        powerUps = powerUps.filter((pu) => {
+          pu.lifeTimer--;
+          if (pu.lifeTimer <= 0) return false;
+          if (
+            player.x < pu.x + WALL_SIZE &&
+            player.x + TANK_SIZE > pu.x &&
+            player.y < pu.y + WALL_SIZE &&
+            player.y + TANK_SIZE > pu.y
+          ) {
+            if (pu.type === "speed") {
+              player.speed = TANK_SIZE * 0.075;
+              player.speedBoost = true;
+              player.effectTimer = EFFECT_DURATION;
+            } else if (pu.type === "rapid") {
+              player.rapidFire = true;
+              player.effectTimer = EFFECT_DURATION;
+            } else if (pu.type === "shield") {
+              player.shield = true;
+              player.shieldTimer = EFFECT_DURATION;
+              base.shield = true;
+            } else if (pu.type === "life") {
+              player.lives++;
+            }
+            window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            return false;
+          }
+          return true;
+        });
+
+        particles = particles.filter((p) => {
+          p.x += p.dx;
+          p.y += p.dy;
+          p.life--;
+          return p.life > 0;
+        });
+
+        scorePopups = scorePopups.filter((p) => {
+          p.y -= 0.5;
+          p.life--;
+          return p.life > 0;
+        });
+
+        if (enemies.length === 0) {
+          level++;
+          initLevel();
+        }
+      }
+
+      function drawTank(x, y, direction, isBoss, isPlayer, spawnTimer = 0, bossType = null) {
+        let icon = isPlayer
+          ? tankImages[player.tankType]
+          : isBoss
+            ? tankImages[bossType || "boss1"]
+            : tankImages.soldier;
+        const baseSize = isBoss ? TANK_SIZE * 1.5 : TANK_SIZE;
+        let size = baseSize;
+        if (isBoss && spawnTimer > 0) {
+          const progress = spawnTimer / BOSS_SPAWN_DURATION;
+          size *= (1 - progress) * 0.5 + progress * 1.5;
+        }
+        ctx.save();
+        ctx.translate(x + baseSize / 2, y + baseSize / 2);
+        if (direction === "up") ctx.rotate(0);
+        else if (direction === "down") ctx.rotate(Math.PI);
+        else if (direction === "left") ctx.rotate(-Math.PI / 2);
+        else if (direction === "right") ctx.rotate(Math.PI / 2);
+        if (icon.complete) {
+          ctx.drawImage(icon, -size / 2, -size / 2, size, size);
+        } else {
+          ctx.fillStyle = isPlayer && player.shield ? "#0ff" : isBoss ? "#f00" : isPlayer ? "#0f0" : "#00f";
+          ctx.fillRect(-size / 2, -size / 2, size, size);
+        }
+        ctx.fillStyle = isPlayer ? "#f00" : "#555";
+        ctx.fillRect(-BARREL_WIDTH / 2, -size / 2 - BARREL_LENGTH, BARREL_WIDTH, BARREL_LENGTH);
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.font = `${width / 10}px Arial`;
+        ctx.textAlign = "center";
+        ctx.fillText("Play, Build and Remix", width / 2, height / 2 + TANK_SIZE / 4);
+        ctx.textAlign = "left";
+
+        if (base.shield) {
+          ctx.beginPath();
+          ctx.arc(base.x + BASE_SIZE / 2, base.y + BASE_SIZE / 2, SHIELD_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0, 255, 255, 0.3)";
+          ctx.fill();
+        }
+        ctx.fillStyle = "#8b4513";
+        ctx.fillRect(base.x, base.y, BASE_SIZE, BASE_SIZE);
+        if (!base.destroyed && gameStarted && remixLogo.complete) {
+          ctx.globalAlpha = 0.6 + Math.sin(Date.now() / 200) * 0.2;
+          ctx.drawImage(remixLogo, base.x + BASE_SIZE / 4, base.y + BASE_SIZE / 4, BASE_SIZE / 2, BASE_SIZE / 2);
+          ctx.globalAlpha = 1;
+        }
+
+        if (player.shield) {
+          ctx.beginPath();
+          ctx.arc(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, SHIELD_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0, 255, 255, 0.3)";
+          ctx.fill();
+        }
+        drawTank(player.x, player.y, player.direction, false, true);
+
+        enemies.forEach((enemy) => {
+          drawTank(enemy.x, enemy.y, enemy.direction, enemy.isBoss, false, enemy.spawnTimer, enemy.bossType);
+        });
+
+        ctx.fillStyle = "#ff0";
+        bullets.forEach((bullet) => {
+          ctx.fillRect(bullet.x, bullet.y, BULLET_SIZE, BULLET_SIZE);
+        });
+
+        walls.forEach((wall) => {
+          ctx.fillStyle = wall.isSteel ? "#888" : "#8b4513";
+          ctx.fillRect(wall.x, wall.y, WALL_SIZE, WALL_SIZE);
+        });
+
+        const blinkAlpha = 0.6 + Math.sin(Date.now() / 200) * 0.2;
+        powerUps.forEach((pu) => {
+          ctx.globalAlpha = blinkAlpha;
+          ctx.beginPath();
+          ctx.arc(pu.x + WALL_SIZE / 2, pu.y + WALL_SIZE / 2, WALL_SIZE / 2, 0, Math.PI * 2);
+          ctx.fillStyle =
+            pu.type === "speed" ? "#00f" : pu.type === "rapid" ? "#f0f" : pu.type === "shield" ? "#0ff" : "#0f0";
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        });
+
+        particles.forEach((p) => {
+          ctx.fillStyle = p.isSmoke ? "#888" : "#ff0";
+          ctx.globalAlpha = p.isSmoke ? 0.5 : p.life / PARTICLE_LIFE;
+          ctx.fillRect(p.x, p.y, p.isSmoke ? 4 : 3, p.isSmoke ? 4 : 3);
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = "#fff";
+        ctx.font = `${TANK_SIZE / 3}px Arial`;
+        scorePopups.forEach((p) => {
+          ctx.globalAlpha = p.life / SCORE_POPUP_LIFE;
+          ctx.fillText(`+${p.points}`, p.x, p.y);
+          ctx.globalAlpha = 1;
+        });
+
+        ctx.fillStyle = "#fff";
+        ctx.font = `${TANK_SIZE / 3}px Arial`;
+        ctx.fillText(`Score: ${score}`, 10, 30);
+        ctx.fillText(`Lives: ${player.lives}`, 10, 60);
+        ctx.fillText(`Time: ${Math.ceil(timeLeft)}`, 10, 90);
+        ctx.fillText(`Level: ${level}`, 10, 120);
+      }
+
+      draw();
+    </script>
+  </body>
+</html>

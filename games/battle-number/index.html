@@ -1,0 +1,1498 @@
+<!doctype html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Battle Number</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@0.0.12/dist/index.min.js"></script>
+    <script>
+      // Initialize Farcade SDK
+      const sdk = window.FarcadeSDK;
+    </script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 15px;
+        min-height: 100vh;
+        max-height: 100vh;
+        overflow: hidden;
+        position: relative;
+        transition: background 1s ease;
+      }
+
+      /* Background gradients */
+      .gradient-1 {
+        background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+      }
+
+      .gradient-2 {
+        background: linear-gradient(135deg, #1a237e 0%, #4a148c 100%);
+      }
+
+      .gradient-3 {
+        background: linear-gradient(135deg, #0d47a1 0%, #006064 100%);
+      }
+
+      body::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+          radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+        pointer-events: none;
+        animation: backgroundPulse 15s ease-in-out infinite;
+      }
+
+      @keyframes backgroundPulse {
+        0% {
+          transform: scale(1);
+          opacity: 0.5;
+        }
+        50% {
+          transform: scale(1.02);
+          opacity: 0.7;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 0.5;
+        }
+      }
+
+      h1 {
+        color: #333;
+        text-align: center;
+        margin: 8px 0;
+        font-size: clamp(18px, 3.5vw, 28px);
+      }
+
+      .game-status-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 750px;
+        margin: 5px 0;
+        gap: 15px;
+      }
+
+      .game-status {
+        font-size: clamp(12px, 2vw, 15px);
+        color: #333;
+        white-space: nowrap;
+      }
+
+      .current-number {
+        font-size: clamp(16px, 2.8vw, 20px);
+        font-weight: bold;
+        color: #2e7d32;
+        white-space: nowrap;
+        background-color: #e8f5e9;
+        padding: 4px 12px;
+        border-radius: 12px;
+      }
+
+      .game-container {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin: 5px 0;
+        width: 100%;
+        max-width: 750px;
+        flex-wrap: nowrap;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow:
+          0 4px 6px rgba(0, 0, 0, 0.2),
+          0 1px 3px rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .board {
+        background-color: rgba(255, 255, 255, 0.95);
+        padding: 12px;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        width: min(200px, 25vw);
+        min-width: 180px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.3s ease;
+        animation: none;
+      }
+
+      .board:hover {
+        transform: translateY(-2px);
+      }
+
+      .board-title {
+        text-align: center;
+        font-weight: bold;
+        margin-bottom: 6px;
+        color: #333;
+        font-size: clamp(12px, 2vw, 15px);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        width: 100%;
+        aspect-ratio: 1;
+        margin: 0;
+        padding: 0;
+      }
+
+      .cell {
+        position: relative;
+        width: 100%;
+        padding-bottom: 100%;
+        border: 2px solid rgba(204, 204, 204, 0.6);
+        border-radius: 6px;
+        background-color: rgba(255, 255, 255, 0.95);
+        box-sizing: border-box;
+        transition: all 0.3s ease;
+      }
+
+      .cell:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .cell.current {
+        border-color: #4caf50;
+        background-color: #e8f5e9;
+        box-shadow: 0 0 10px rgba(76, 175, 80, 0.4);
+      }
+
+      .cell.match-2 {
+        border-color: #ff9800;
+        background-color: #fff3e0;
+        box-shadow: 0 0 15px rgba(255, 152, 0, 0.5);
+      }
+
+      .cell.match-3 {
+        border-color: #f44336;
+        background-color: #ffebee;
+        box-shadow: 0 0 20px rgba(244, 67, 54, 0.7);
+      }
+
+      .cell span {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(18px, 2.8vw, 24px);
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .cell.current span {
+        color: #2e7d32;
+        text-shadow: 0 0 2px rgba(46, 125, 50, 0.3);
+      }
+
+      .cell.match-2 span {
+        color: #e65100;
+        text-shadow: 0 0 2px rgba(230, 81, 0, 0.3);
+      }
+
+      .cell.match-3 span {
+        color: #c62828;
+        text-shadow: 0 0 2px rgba(198, 40, 40, 0.3);
+      }
+
+      .cell[data-number="1"] {
+        background-color: #e8f5e9;
+        border-color: #81c784;
+      }
+      .cell[data-number="1"] span {
+        color: #2e7d32;
+      }
+
+      .cell[data-number="2"] {
+        background-color: #fff3e0;
+        border-color: #ffb74d;
+      }
+      .cell[data-number="2"] span {
+        color: #ef6c00;
+      }
+
+      .cell[data-number="3"] {
+        background-color: #e3f2fd;
+        border-color: #64b5f6;
+      }
+      .cell[data-number="3"] span {
+        color: #1565c0;
+      }
+
+      .cell[data-number="4"] {
+        background-color: #f3e5f5;
+        border-color: #ba68c8;
+        box-shadow: 0 0 8px rgba(186, 104, 200, 0.3);
+      }
+      .cell[data-number="4"] span {
+        color: #7b1fa2;
+        text-shadow: 0 0 2px rgba(123, 31, 162, 0.3);
+      }
+
+      .cell[data-number="5"] {
+        background-color: #ffebee;
+        border-color: #e57373;
+        box-shadow: 0 0 8px rgba(229, 115, 115, 0.3);
+      }
+      .cell[data-number="5"] span {
+        color: #c62828;
+        text-shadow: 0 0 2px rgba(198, 40, 40, 0.3);
+      }
+
+      .cell[data-number="6"] {
+        background-color: #e0f2f1;
+        border-color: #4db6ac;
+        box-shadow: 0 0 8px rgba(77, 182, 172, 0.3);
+      }
+      .cell[data-number="6"] span {
+        color: #00695c;
+        text-shadow: 0 0 2px rgba(0, 105, 92, 0.3);
+      }
+
+      @keyframes matchPulse {
+        0% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 5px rgba(255, 152, 0, 0.3);
+        }
+        25% {
+          transform: scale(1.02) translateX(-1px);
+          filter: brightness(1.1);
+          box-shadow: 0 0 10px rgba(255, 152, 0, 0.4);
+        }
+        50% {
+          transform: scale(1) translateX(1px);
+          filter: brightness(1);
+          box-shadow: 0 0 5px rgba(255, 152, 0, 0.3);
+        }
+        75% {
+          transform: scale(1.02) translateX(1px);
+          filter: brightness(1.1);
+          box-shadow: 0 0 10px rgba(255, 152, 0, 0.4);
+        }
+        100% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 5px rgba(255, 152, 0, 0.3);
+        }
+      }
+
+      @keyframes matchTriplePulse {
+        0% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 8px rgba(244, 67, 54, 0.4);
+        }
+        25% {
+          transform: scale(1.03) translateX(-2px);
+          filter: brightness(1.15);
+          box-shadow: 0 0 15px rgba(244, 67, 54, 0.5);
+        }
+        50% {
+          transform: scale(1) translateX(2px);
+          filter: brightness(1);
+          box-shadow: 0 0 8px rgba(244, 67, 54, 0.4);
+        }
+        75% {
+          transform: scale(1.03) translateX(2px);
+          filter: brightness(1.15);
+          box-shadow: 0 0 15px rgba(244, 67, 54, 0.5);
+        }
+        100% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 8px rgba(244, 67, 54, 0.4);
+        }
+      }
+
+      .cell.match-2 {
+        animation: matchPulse 2.5s infinite;
+        z-index: 1;
+      }
+
+      .cell.match-3 {
+        animation: matchTriplePulse 2s infinite;
+        z-index: 2;
+      }
+
+      .column-scores {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        margin-top: 4px;
+        width: 100%;
+      }
+
+      .column-score {
+        position: relative;
+        width: 100%;
+        padding-bottom: 35%;
+        background-color: #f8f8f8;
+        border-radius: 4px;
+      }
+
+      .column-score span {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #666;
+        font-size: clamp(10px, 1.8vw, 14px);
+      }
+
+      .column-score.match-2 {
+        background-color: rgba(255, 152, 0, 0.1);
+        border: 1px solid rgba(255, 152, 0, 0.3);
+        animation: matchPulse 2.5s infinite;
+      }
+
+      .column-score.match-3 {
+        background-color: rgba(244, 67, 54, 0.1);
+        border: 1px solid rgba(244, 67, 54, 0.3);
+        animation: matchTriplePulse 2s infinite;
+      }
+
+      .column-score.match-2 span {
+        color: #e65100;
+        font-weight: bold;
+      }
+
+      .column-score.match-3 span {
+        color: #c62828;
+        font-weight: bold;
+      }
+
+      .column-score .calculation {
+        position: absolute;
+        bottom: -14px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: clamp(8px, 1.4vw, 11px);
+        background: rgba(255, 255, 255, 0.95);
+        padding: 1px 6px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .column-score.match-2 .calculation {
+        color: #e65100;
+        animation: matchPulse 2.5s infinite;
+      }
+
+      .column-score.match-3 .calculation {
+        color: #c62828;
+        animation: matchTriplePulse 2s infinite;
+      }
+
+      .total-score {
+        font-size: clamp(14px, 2.2vw, 18px);
+        font-weight: bold;
+        color: #333;
+        padding: 8px 12px;
+        background-color: rgba(255, 255, 255, 0.9);
+        border-radius: 5px;
+        box-shadow:
+          0 2px 4px rgba(0, 0, 0, 0.1),
+          inset 0 1px 2px rgba(255, 255, 255, 0.5);
+        margin: 0 12px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .winning {
+        color: #4caf50;
+      }
+
+      .losing {
+        color: #f44336;
+      }
+
+      #startGame {
+        padding: 10px 20px;
+        font-size: 18px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+      }
+
+      #startGame:hover {
+        background-color: #45a049;
+      }
+
+      .timer-container {
+        position: fixed;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 200px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        z-index: 100;
+      }
+
+      .timer-bar {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to top, #00e676 0%, #00c853 50%, #00b248 100%);
+        transition: height 1s linear;
+        box-shadow: 0 0 20px rgba(0, 230, 118, 0.6);
+      }
+
+      .timer-warning {
+        background: linear-gradient(to top, #ffd600 0%, #ffab00 50%, #ff8f00 100%);
+        box-shadow: 0 0 20px rgba(255, 214, 0, 0.6);
+      }
+
+      .timer-danger {
+        background: linear-gradient(to top, #ff1744 0%, #d50000 50%, #b71c1c 100%);
+        box-shadow: 0 0 20px rgba(255, 23, 68, 0.6);
+      }
+
+      .timer-container::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.2) 0%,
+          rgba(255, 255, 255, 0) 50%,
+          rgba(255, 255, 255, 0.2) 100%
+        );
+        pointer-events: none;
+      }
+
+      .timer-container::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 6px;
+        box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.2);
+        box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        pointer-events: none;
+      }
+
+      .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+      }
+
+      .overlay.show {
+        display: block;
+      }
+
+      .popup {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        z-index: 1001;
+        text-align: center;
+      }
+
+      .popup.show {
+        display: block;
+      }
+
+      .popup h2 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .ai-win {
+        color: #f44336;
+      }
+
+      .player-win {
+        color: #4caf50;
+      }
+
+      .draw {
+        color: #ff9800;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 12px;
+        }
+
+        .game-status-container {
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .game-container {
+          flex-direction: column;
+          gap: 10px;
+          padding: 4px;
+        }
+
+        .board {
+          width: min(165px, 75vw);
+          min-width: 150px;
+        }
+
+        .total-score {
+          margin: 4px 0;
+        }
+      }
+      #instructions.show {
+        display: block;
+      }
+
+      #instructions {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 300px;
+        font-size: 16px;
+        background: rgba(0, 0, 0, 0.85);
+        color: #fff;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: center;
+        opacity: 1;
+        z-index: 1001;
+      }
+
+      .instruction-item {
+        display: flex;
+        align-items: center;
+        margin: 15px 0;
+        text-align: left;
+      }
+
+      .instruction-icon {
+        width: 28px;
+        height: 28px;
+        margin-right: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .instruction-text {
+        flex: 1;
+        color: #e0e0e0;
+        font-size: 15px;
+        line-height: 1.3;
+      }
+
+      #startWithInstructions {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        border: none;
+        padding: 12px 35px;
+        font-size: 20px;
+        border-radius: 25px;
+        cursor: pointer;
+        margin-top: 25px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: bold;
+      }
+
+      #startWithInstructions:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(76, 175, 80, 0.6);
+      }
+
+      #startWithInstructions:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 10px rgba(76, 175, 80, 0.4);
+      }
+
+      #instructionsOverlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(5px);
+        opacity: 1;
+        z-index: 1000;
+      }
+
+      .board.player-turn {
+        animation: boardPulse 0.2s ease-in-out 1;
+      }
+
+      @keyframes boardPulse {
+        0% {
+          transform: scale(1);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        50% {
+          transform: scale(1.02);
+          box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        100% {
+          transform: scale(1);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+      }
+
+      #instructions h2 {
+        color: #4caf50;
+        font-size: 32px;
+        margin-bottom: 25px;
+        text-shadow: 0 0 15px rgba(76, 175, 80, 0.7);
+        font-weight: bold;
+        letter-spacing: 1px;
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: titleGlow 2s ease-in-out infinite;
+      }
+
+      @keyframes titleGlow {
+        0% {
+          text-shadow: 0 0 15px rgba(76, 175, 80, 0.7);
+        }
+        50% {
+          text-shadow: 0 0 25px rgba(76, 175, 80, 0.9);
+        }
+        100% {
+          text-shadow: 0 0 15px rgba(76, 175, 80, 0.7);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="timer-container">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+    <div class="game-status-container">
+      <div class="game-status" id="gameStatus">Start the game!</div>
+      <div class="current-number" id="currentNumber"></div>
+    </div>
+    <div class="game-container">
+      <div class="board">
+        <div class="board-title">AI</div>
+        <div id="aiBoard"></div>
+      </div>
+      <div class="total-score" id="totalScore">AI: 0 - 0 :Player</div>
+      <div class="board">
+        <div class="board-title">Player</div>
+        <div id="playerBoard"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="popup" id="popup">
+      <h2 id="popupMessage"></h2>
+    </div>
+    <div class="overlay show" id="instructionsOverlay"></div>
+    <div class="popup show" id="instructions">
+      <h2>Battle Number</h2>
+      <div class="instruction-item">
+        <div class="instruction-icon">🎯</div>
+        <div class="instruction-text">Match 3 numbers in a column for bonus</div>
+      </div>
+      <div class="instruction-item">
+        <div class="instruction-icon">⚔️</div>
+        <div class="instruction-text">Remove opponent's pieces to win</div>
+      </div>
+      <div class="instruction-item">
+        <div class="instruction-icon">🏆</div>
+        <div class="instruction-text">Beat AI to score</div>
+      </div>
+      <button id="startWithInstructions">Start Game</button>
+    </div>
+    <script>
+      class SoundManager {
+        constructor() {
+          this.sounds = {
+            place: new Audio("https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"),
+            remove: new Audio("https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3"),
+            match2: new Audio("https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3"),
+            match3: new Audio("https://assets.mixkit.co/active_storage/sfx/2574/2574-preview.mp3"),
+            gameOver: new Audio("https://assets.mixkit.co/active_storage/sfx/2575/2575-preview.mp3"),
+            startGame: new Audio("https://assets.mixkit.co/active_storage/sfx/2576/2576-preview.mp3"),
+            background: new Audio("https://assets.mixkit.co/music/preview/mixkit-game-background-music-667.mp3"),
+          };
+
+          // Set default volumes
+          Object.values(this.sounds).forEach((sound) => {
+            sound.volume = 0.5;
+          });
+
+          // Set background music volume lower and enable looping
+          this.sounds.background.volume = 0.2;
+          this.sounds.background.loop = true;
+
+          // Preload sounds
+          Object.values(this.sounds).forEach((sound) => {
+            sound.load();
+          });
+        }
+
+        setMute(muted) {
+          Object.values(this.sounds).forEach((sound) => {
+            sound.muted = muted;
+          });
+        }
+
+        play(soundName) {
+          const sound = this.sounds[soundName];
+          if (sound) {
+            sound.currentTime = 0;
+            sound.play().catch((error) => {
+              console.log("Sound play failed:", error);
+              // Try to play again if failed
+              setTimeout(() => {
+                sound.play().catch((error) => console.log("Retry sound play failed:", error));
+              }, 100);
+            });
+          }
+        }
+
+        startBackgroundMusic() {
+          if (!this.sounds.background.muted) {
+            this.sounds.background.play().catch((error) => {
+              console.log("Background music play failed:", error);
+              // Try to play again if failed
+              setTimeout(() => {
+                this.sounds.background.play().catch((error) => console.log("Retry background music failed:", error));
+              }, 100);
+            });
+          }
+        }
+
+        stopBackgroundMusic() {
+          this.sounds.background.pause();
+          this.sounds.background.currentTime = 0;
+        }
+      }
+
+      class Game {
+        constructor() {
+          this.aiBoard = Array(9).fill(null);
+          this.playerBoard = Array(9).fill(null);
+          this.currentTurn = null;
+          this.gameOver = false;
+          this.aiScore = 0;
+          this.playerScore = 0;
+          this.currentNumber = null;
+          this.timeLeft = 8;
+          this.timerInterval = null;
+          this.soundManager = new SoundManager();
+          this.isMuted = false;
+          this.isBackgroundMusicPlaying = false;
+          this.aiThinkingTime = 0;
+          this.consecutiveTimeouts = 0;
+          this.maxConsecutiveTimeouts = 3;
+          this.consecutiveSkips = 0;
+          this.maxConsecutiveSkips = 3;
+
+          this.initializeBoards();
+          this.setupEventListeners();
+          this.initializeTimer();
+          this.setRandomBackground();
+
+          // Start background music when game starts
+          this.startBackgroundMusic();
+
+          setTimeout(() => this.initializeFarcade(), 0);
+        }
+
+        initializeFarcade() {
+          try {
+            sdk.singlePlayer.actions.ready();
+            console.log("Farcade SDK: Game ready");
+
+            sdk.on("play_again", () => {
+              this.restartGame();
+            });
+
+            sdk.on("toggle_mute", (data) => {
+              if (data && typeof data.isMuted === "boolean") {
+                this.isMuted = data.isMuted;
+                this.soundManager.setMute(this.isMuted);
+              }
+            });
+
+            sdk.singlePlayer.actions.gameStart({
+              gameId: "battle-number",
+              gameName: "Battle Number",
+              gameVersion: "1.0.0",
+              gameDescription: "A strategic number placement game where players compete against AI",
+              gameInstructions:
+                "Place numbers strategically to create matching pairs or triplets in columns for bonus points!",
+            });
+
+            this.addHapticFeedback();
+          } catch (error) {
+            console.error("Error initializing Farcade SDK:", error);
+          }
+        }
+
+        addHapticFeedback() {
+          if (!window.FarcadeSDK) return;
+          const sdk = window.FarcadeSDK;
+
+          this.originalHandlePlayerMove = this.handlePlayerMove;
+          this.handlePlayerMove = (index) => {
+            this.originalHandlePlayerMove(index);
+            sdk.singlePlayer.actions.hapticFeedback();
+          };
+
+          this.originalMakeAIMove = this.makeAIMove;
+          this.makeAIMove = () => {
+            this.originalMakeAIMove();
+            sdk.singlePlayer.actions.hapticFeedback();
+          };
+
+          this.originalStartNewGame = this.startNewGame;
+          this.startNewGame = () => {
+            this.originalStartNewGame();
+            sdk.singlePlayer.actions.hapticFeedback();
+          };
+        }
+
+        initializeBoards() {
+          const aiBoard = document.getElementById("aiBoard");
+          const playerBoard = document.getElementById("playerBoard");
+
+          aiBoard.innerHTML = "";
+          playerBoard.innerHTML = "";
+
+          const aiGridContainer = document.createElement("div");
+          aiGridContainer.className = "grid-container";
+          aiBoard.appendChild(aiGridContainer);
+
+          const playerGridContainer = document.createElement("div");
+          playerGridContainer.className = "grid-container";
+          playerBoard.appendChild(playerGridContainer);
+
+          const aiGrid = document.createElement("div");
+          aiGrid.className = "grid";
+          aiGridContainer.appendChild(aiGrid);
+
+          const playerGrid = document.createElement("div");
+          playerGrid.className = "grid";
+          playerGridContainer.appendChild(playerGrid);
+
+          for (let i = 0; i < 9; i++) {
+            const aiCell = document.createElement("div");
+            aiCell.className = "cell empty";
+            aiCell.dataset.index = i.toString();
+            const aiSpan = document.createElement("span");
+            aiCell.appendChild(aiSpan);
+            aiGrid.appendChild(aiCell);
+
+            const playerCell = document.createElement("div");
+            playerCell.className = "cell empty";
+            playerCell.dataset.index = i.toString();
+            const playerSpan = document.createElement("span");
+            playerCell.appendChild(playerSpan);
+            playerCell.addEventListener("click", () => this.handlePlayerMove(i));
+            playerGrid.appendChild(playerCell);
+          }
+
+          const aiScores = document.createElement("div");
+          aiScores.className = "column-scores";
+          aiGridContainer.appendChild(aiScores);
+
+          const playerScores = document.createElement("div");
+          playerScores.className = "column-scores";
+          playerGridContainer.appendChild(playerScores);
+
+          for (let i = 0; i < 3; i++) {
+            const aiScore = document.createElement("div");
+            aiScore.className = "column-score";
+            const aiScoreSpan = document.createElement("span");
+            aiScore.appendChild(aiScoreSpan);
+            aiScores.appendChild(aiScore);
+
+            const playerScore = document.createElement("div");
+            playerScore.className = "column-score";
+            const playerScoreSpan = document.createElement("span");
+            playerScore.appendChild(playerScoreSpan);
+            playerScores.appendChild(playerScore);
+          }
+        }
+
+        setupEventListeners() {
+          // Remove the line causing the error
+        }
+
+        initializeTimer() {
+          const timerBar = document.getElementById("timerBar");
+          timerBar.style.height = "100%";
+        }
+
+        startTimer() {
+          const timerBar = document.getElementById("timerBar");
+          timerBar.style.height = "100%";
+          timerBar.className = "timer-bar";
+
+          this.timerInterval = setInterval(() => {
+            this.timeLeft--;
+            const percentage = (this.timeLeft / (this.currentTurn === "ai" ? this.aiThinkingTime : 8)) * 100;
+            timerBar.style.height = `${percentage}%`;
+
+            if (this.timeLeft <= 3) {
+              timerBar.classList.add("timer-danger");
+            } else if (this.timeLeft <= 5) {
+              timerBar.classList.add("timer-warning");
+            }
+
+            if (this.timeLeft <= 0) {
+              clearInterval(this.timerInterval);
+              if (this.currentTurn === "player") {
+                this.consecutiveSkips++;
+                const gameStatus = document.getElementById("gameStatus");
+                gameStatus.textContent = `Auto-move ${this.consecutiveSkips}/${this.maxConsecutiveSkips} times!`;
+                
+                if (this.consecutiveSkips >= this.maxConsecutiveSkips) {
+                  this.playerScore = 0;
+                  this.updateTotalScore();
+                  this.gameOver = true;
+                  this.updateGameStatus();
+                  return;
+                }
+
+                const emptyIndices = this.playerBoard
+                  .map((cell, index) => (cell === null ? index : null))
+                  .filter((index) => index !== null);
+
+                if (emptyIndices.length > 0) {
+                  const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                  this.handlePlayerMove(randomIndex);
+                }
+              }
+            }
+          }, 1000);
+        }
+
+        setRandomBackground() {
+          const gradients = ["gradient-1", "gradient-2", "gradient-3"];
+          const randomGradient = gradients[Math.floor(Math.random() * gradients.length)];
+          document.body.className = randomGradient;
+        }
+
+        determineTurn() {
+          const gameStatus = document.getElementById("gameStatus");
+          const currentNumberElement = document.getElementById("currentNumber");
+          const playerBoard = document.querySelector('.board:nth-child(3)');
+
+          this.currentNumber = Math.floor(Math.random() * 6) + 1;
+          currentNumberElement.textContent = this.currentNumber.toString();
+
+          if (this.currentTurn === "ai") {
+            gameStatus.textContent = "AI is thinking...";
+            playerBoard.classList.remove('player-turn');
+            this.aiThinkingTime = Math.floor(Math.random() * 6) + 1;
+            this.timeLeft = this.aiThinkingTime;
+            this.startTimer();
+            setTimeout(() => this.makeAIMove(), this.aiThinkingTime * 1000);
+          } else {
+            gameStatus.textContent = "Player's Turn";
+            playerBoard.classList.add('player-turn');
+            this.timeLeft = 8;
+            this.startTimer();
+          }
+        }
+
+        handlePlayerMove(index) {
+          if (this.playerBoard[index] === null && !this.gameOver && this.currentTurn === "player") {
+            clearInterval(this.timerInterval);
+            // Only reset skip counter if it's a manual move
+            if (this.timeLeft > 0) {
+              this.consecutiveSkips = 0;
+              const gameStatus = document.getElementById("gameStatus");
+              gameStatus.textContent = "Player's Turn";
+            }
+            this.playerBoard[index] = this.currentNumber;
+            this.updateBoard("player", index, this.currentNumber);
+            this.removeMatchingNumberFromColumn("ai", index % 3, this.currentNumber);
+            this.endTurn();
+          }
+        }
+
+        makeAIMove() {
+          if (this.gameOver) return;
+          clearInterval(this.timerInterval);
+
+          // 1. First priority: Remove player's potential matches
+          const bestMove = this.findBestMoveToBlockPlayer();
+          if (bestMove) {
+            this.executeAIMove(bestMove.index, bestMove.column);
+            return;
+          }
+
+          // 2. Second priority: Create own matches
+          const ownMatchMove = this.findBestMoveForOwnMatch();
+          if (ownMatchMove) {
+            this.executeAIMove(ownMatchMove.index, ownMatchMove.column);
+            return;
+          }
+
+          // 3. Third priority: Place in column with highest potential
+          const potentialMove = this.findBestPotentialMove();
+          if (potentialMove) {
+            this.executeAIMove(potentialMove.index, potentialMove.column);
+            return;
+          }
+
+          // 4. Last resort: Random move
+          const emptyIndices = this.aiBoard
+            .map((cell, index) => (cell === null ? index : null))
+            .filter((index) => index !== null);
+
+          if (emptyIndices.length > 0) {
+            const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+            this.executeAIMove(randomIndex, randomIndex % 3);
+          }
+        }
+
+        findBestMoveToBlockPlayer() {
+          // Check each column for potential player matches
+          for (let col = 0; col < 3; col++) {
+            const playerColumn = [this.playerBoard[col], this.playerBoard[col + 3], this.playerBoard[col + 6]];
+            const aiColumn = [this.aiBoard[col], this.aiBoard[col + 3], this.aiBoard[col + 6]];
+            
+            // If player has 2 matching numbers in a column
+            const playerNumbers = playerColumn.filter(n => n !== null);
+            const uniqueNumbers = [...new Set(playerNumbers)];
+            
+            for (const num of uniqueNumbers) {
+              const count = playerNumbers.filter(n => n === num).length;
+              if (count === 2) {
+                // Find empty cell in AI's column
+                const emptyIndex = aiColumn.findIndex(cell => cell === null);
+                if (emptyIndex !== -1) {
+                  return { index: col + emptyIndex * 3, column: col };
+                }
+              }
+            }
+          }
+          return null;
+        }
+
+        findBestMoveForOwnMatch() {
+          // Check each column for potential AI matches
+          for (let col = 0; col < 3; col++) {
+            const aiColumn = [this.aiBoard[col], this.aiBoard[col + 3], this.aiBoard[col + 6]];
+            const emptyIndex = aiColumn.findIndex(cell => cell === null);
+            
+            if (emptyIndex !== -1) {
+              const existingNumbers = aiColumn.filter(n => n !== null);
+              if (existingNumbers.length === 2 && existingNumbers[0] === existingNumbers[1]) {
+                // Only make the match if we have a defensive position
+                const playerColumn = [this.playerBoard[col], this.playerBoard[col + 3], this.playerBoard[col + 6]];
+                const playerNumbers = playerColumn.filter(n => n !== null);
+                if (playerNumbers.length < 2) { // Only match if player has less than 2 numbers in the column
+                  return { index: col + emptyIndex * 3, column: col };
+                }
+              }
+            }
+          }
+          return null;
+        }
+
+        findBestPotentialMove() {
+          let bestMove = null;
+          let bestScore = -1;
+
+          for (let col = 0; col < 3; col++) {
+            const aiColumn = [this.aiBoard[col], this.aiBoard[col + 3], this.aiBoard[col + 6]];
+            const playerColumn = [this.playerBoard[col], this.playerBoard[col + 3], this.playerBoard[col + 6]];
+            
+            // Skip if column is full
+            if (aiColumn.filter(n => n !== null).length >= 2) continue;
+            
+            const emptyIndex = aiColumn.findIndex(cell => cell === null);
+            if (emptyIndex !== -1) {
+              const index = col + emptyIndex * 3;
+              const score = this.evaluateMovePotential(index, col);
+              if (score > bestScore) {
+                bestScore = score;
+                bestMove = { index, column: col };
+              }
+            }
+          }
+          return bestMove;
+        }
+
+        evaluateMovePotential(index, column) {
+          let score = 0;
+          const aiColumn = [this.aiBoard[column], this.aiBoard[column + 3], this.aiBoard[column + 6]];
+          const playerColumn = [this.playerBoard[column], this.playerBoard[column + 3], this.playerBoard[column + 6]];
+          
+          // Check for potential matches in AI's column
+          const aiNumbers = aiColumn.filter(n => n !== null);
+          if (aiNumbers.length === 2 && aiNumbers[0] === aiNumbers[1]) {
+            score += 50;
+          }
+          
+          // Check for potential matches in player's column
+          const playerNumbers = playerColumn.filter(n => n !== null);
+          if (playerNumbers.length === 2 && playerNumbers[0] === playerNumbers[1]) {
+            score += 30;
+          }
+          
+          // Prefer columns with more AI pieces but less than 2
+          score += aiNumbers.length * 10;
+          
+          // Avoid columns with many player pieces
+          score -= playerNumbers.length * 5;
+          
+          // Prefer columns where player has no pieces
+          if (playerNumbers.length === 0) {
+            score += 20;
+          }
+          
+          return score;
+        }
+
+        executeAIMove(index, column) {
+          this.aiBoard[index] = this.currentNumber;
+          this.updateBoard("ai", index, this.currentNumber);
+          this.removeMatchingNumberFromColumn("player", column, this.currentNumber);
+          this.endTurn();
+        }
+
+        endTurn() {
+          const isAiFull = !this.aiBoard.includes(null);
+          const isPlayerFull = !this.playerBoard.includes(null);
+
+          if (isAiFull || isPlayerFull || this.gameOver) {
+            this.gameOver = true;
+            this.updateGameStatus();
+          } else {
+            this.currentTurn = this.currentTurn === "ai" ? "player" : "ai";
+            this.determineTurn();
+          }
+        }
+
+        updateBoard(boardType, index, number) {
+          const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+          const span = cell.querySelector("span");
+          cell.className = "cell";
+          cell.dataset.number = number.toString();
+          span.textContent = number.toString();
+          this.calculateScore(boardType);
+        }
+
+        removeMatchingNumberFromColumn(boardType, columnIndex, number) {
+          const board = boardType === "ai" ? this.aiBoard : this.playerBoard;
+          let hasRemoved = false;
+
+          for (let i = 0; i < 3; i++) {
+            const index = columnIndex + i * 3;
+            if (board[index] === number) {
+              board[index] = null;
+              const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+              const span = cell.querySelector("span");
+              cell.className = "cell empty";
+              cell.dataset.number = "";
+              span.textContent = "";
+              hasRemoved = true;
+            }
+          }
+
+          if (hasRemoved) {
+            this.soundManager.play("remove"); // Keep this sound
+            // Trigger haptic feedback if the PLAYER'S piece was removed
+            if (boardType === "player") {
+              try {
+                window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+              } catch (e) {
+                console.warn("Haptic feedback failed (piece removed):", e);
+              }
+            }
+            this.calculateScore(boardType);
+          }
+        }
+
+        calculateScore(boardType) {
+          const board = boardType === "ai" ? this.aiBoard : this.playerBoard;
+          let totalScore = 0;
+
+          for (let col = 0; col < 3; col++) {
+            const column = [board[col], board[col + 3], board[col + 6]];
+            const nonNullNumbers = column.filter((n) => n !== null);
+            let columnScore = 0;
+            let multiplier = 1;
+            const numberCount = {};
+
+            // Reset previous match classes
+            for (let i = 0; i < 3; i++) {
+              const index = col + i * 3;
+              const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+              if (cell) {
+                cell.classList.remove("match-2", "match-3");
+              }
+            }
+            const scoreElement = document.querySelector(`#${boardType}Board .column-score:nth-child(${col + 1})`);
+            if (scoreElement) {
+              scoreElement.classList.remove("match-2", "match-3");
+              const existingCalc = scoreElement.querySelector(".calculation");
+              if (existingCalc) {
+                existingCalc.remove();
+              }
+            }
+
+            nonNullNumbers.forEach((num) => {
+              numberCount[num] = (numberCount[num] || 0) + 1;
+            });
+
+            const maxCount = Math.max(...Object.values(numberCount));
+            const matchingNumber = Object.keys(numberCount).find((num) => numberCount[num] === maxCount);
+
+            if (maxCount === 2) {
+              multiplier = 2;
+              // Add match-2 class to matching cells
+              for (let i = 0; i < 3; i++) {
+                const index = col + i * 3;
+                if (board[index] === Number(matchingNumber)) {
+                  const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+                  if (cell) {
+                    cell.classList.add("match-2");
+                  }
+                }
+              }
+              if (scoreElement) {
+                scoreElement.classList.add("match-2");
+                const calculation = document.createElement("div");
+                calculation.className = "calculation";
+                calculation.textContent = `${nonNullNumbers.reduce((sum, num) => sum + num, 0)}×2`;
+                scoreElement.appendChild(calculation);
+              }
+              this.soundManager.play("match2"); // Keep this sound
+              // Trigger haptic feedback if the PLAYER scored a match 2
+              if (boardType === "player") {
+                try {
+                  window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+                } catch (e) {
+                  console.warn("Haptic feedback failed (match 2):", e);
+                }
+              }
+            } else if (maxCount === 3) {
+              multiplier = 3;
+              // Add match-3 class to matching cells
+              for (let i = 0; i < 3; i++) {
+                const index = col + i * 3;
+                if (board[index] === Number(matchingNumber)) {
+                  const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+                  if (cell) {
+                    cell.classList.add("match-3");
+                  }
+                }
+              }
+              if (scoreElement) {
+                scoreElement.classList.add("match-3");
+                const calculation = document.createElement("div");
+                calculation.className = "calculation";
+                calculation.textContent = `${nonNullNumbers.reduce((sum, num) => sum + num, 0)}×3`;
+                scoreElement.appendChild(calculation);
+              }
+              this.soundManager.play("match3"); // Keep this sound
+              // Trigger haptic feedback if the PLAYER scored a match 3
+              if (boardType === "player") {
+                try {
+                  window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+                } catch (e) {
+                  console.warn("Haptic feedback failed (match 3):", e);
+                }
+              }
+            }
+
+            columnScore = nonNullNumbers.reduce((sum, num) => sum + num, 0) * multiplier;
+            totalScore += columnScore;
+
+            const scoreSpan = document.querySelector(`#${boardType}Board .column-score:nth-child(${col + 1}) span`);
+            if (scoreSpan) {
+              scoreSpan.textContent = columnScore > 0 ? `${columnScore}` : "";
+            }
+          }
+
+          if (boardType === "ai") {
+            this.aiScore = totalScore;
+          } else {
+            this.playerScore = totalScore;
+          }
+
+          this.updateTotalScore();
+        }
+
+        updateTotalScore() {
+          const totalScoreElement = document.getElementById("totalScore");
+          let aiClass = "",
+            playerClass = "";
+
+          if (this.aiScore > this.playerScore) {
+            aiClass = "winning";
+            playerClass = "losing";
+          } else if (this.playerScore > this.aiScore) {
+            aiClass = "losing";
+            playerClass = "winning";
+          }
+
+          totalScoreElement.innerHTML = `<span class="${aiClass}">AI: ${this.aiScore}</span> - <span class="${playerClass}">${this.playerScore} :Player</span>`;
+        }
+
+        updateGameStatus() {
+          const popup = document.getElementById("popup");
+          const overlay = document.getElementById("overlay");
+          const popupMessage = document.getElementById("popupMessage");
+
+          let message = "";
+          let messageClass = "";
+
+          if (this.aiScore > this.playerScore) {
+            message = "AI Wins!";
+            messageClass = "ai-win";
+            this.playerScore = 0;
+          } else if (this.playerScore > this.aiScore) {
+            message = "Player Wins!";
+            messageClass = "player-win";
+          } else {
+            message = "It's a Draw!";
+            messageClass = "draw";
+          }
+
+          document.getElementById("gameStatus").textContent = message;
+          popupMessage.textContent = message;
+          popupMessage.className = messageClass;
+
+          // Update score immediately
+          this.updateTotalScore();
+          
+          // Wait 5 seconds before ending the game
+          setTimeout(() => {
+            this.soundManager.play("gameOver");
+            try {
+              sdk.singlePlayer.actions.gameOver({ score: this.playerScore });
+            } catch (error) {
+              console.error("Error reporting game over to Farcade SDK:", error);
+            }
+          }, 5000);
+        }
+
+        startNewGame() {
+          this.aiBoard = Array(9).fill(null);
+          this.playerBoard = Array(9).fill(null);
+          this.aiScore = 0;
+          this.playerScore = 0;
+          this.gameOver = false;
+          this.currentTurn = "ai";
+          this.initializeBoards();
+          this.updateTotalScore();
+          this.setRandomBackground();
+
+          // Use determineTurn() to handle startup logic correctly
+          this.determineTurn();
+          this.soundManager.play("startGame");
+        }
+
+        restartGame() {
+          document.getElementById("popup").classList.remove("show");
+          document.getElementById("overlay").classList.remove("show");
+          this.startNewGame();
+        }
+
+        startBackgroundMusic() {
+          if (!this.isMuted && !this.isBackgroundMusicPlaying) {
+            this.soundManager.startBackgroundMusic();
+            this.isBackgroundMusicPlaying = true;
+          }
+        }
+
+        stopBackgroundMusic() {
+          this.soundManager.stopBackgroundMusic();
+          this.isBackgroundMusicPlaying = false;
+        }
+
+        setMute(muted) {
+          this.isMuted = muted;
+          this.soundManager.setMute(muted);
+          if (muted) {
+            this.stopBackgroundMusic();
+          } else {
+            this.startBackgroundMusic();
+          }
+        }
+      }
+
+      // Initialize game after page load
+      window.addEventListener("load", () => {
+        window.game = new Game();
+        // Show instructions popup when game loads
+        document.getElementById("startWithInstructions").addEventListener("click", () => {
+          document.getElementById("instructions").classList.remove("show");
+          document.getElementById("instructionsOverlay").classList.remove("show");
+          window.game.startNewGame();
+        });
+      });
+    </script>
+  </body>
+</html>

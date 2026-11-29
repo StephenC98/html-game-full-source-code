@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Crystal Keeper</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <style>
+      body {
+        background: #222;
+        color: #fff;
+        margin: 0;
+        padding: 0;
+        font-family: "Press Start 2P", Arial, monospace, sans-serif;
+      }
+      .info-bar {
+        width: 100vw;
+        background: #111;
+        color: #fff;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        font-size: 10px;
+        font-family: "Press Start 2P", Arial, monospace, sans-serif;
+        padding: 6px 0 2px 0;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 10;
+        box-shadow:
+          0 4px 16px #000a,
+          0 0 0 2px #fff,
+          inset 0 1px 8px #fff4;
+        background: linear-gradient(180deg, #222 80%, #444 100%);
+      }
+      .game-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 100vh;
+        padding-top: 60px;
+        box-sizing: border-box;
+        padding-bottom: 120px;
+        margin-bottom: 0;
+      }
+      canvas {
+        background: #333;
+        border: 2px solid #fff;
+        margin: 0 auto 16px auto;
+        display: block;
+        max-width: 98vw;
+        height: auto;
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 0;
+        margin-bottom: 32px;
+        user-select: none;
+        gap: 24px;
+      }
+      .control-row {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        margin: 24px 0;
+        gap: 24px;
+      }
+      .btn-control {
+        width: 135px;
+        height: 135px;
+        margin: 0 18px;
+        background: #444;
+        border: 2px solid #fff;
+        border-radius: 28px;
+        color: #fff;
+        font-size: 3.8em;
+        font-weight: bold;
+        outline: none;
+        transition: background 0.2s;
+        box-shadow: 0 2px 8px #0008;
+        touch-action: manipulation;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .btn-control:active {
+        background: #666;
+      }
+      .btn-control img.dir-icon {
+        width: 75px;
+        height: 75px;
+        image-rendering: pixelated;
+        pointer-events: none;
+      }
+      @media (max-width: 600px) {
+        .btn-control {
+          width: 98px;
+          height: 98px;
+          font-size: 2.8em;
+          margin: 0 10px;
+        }
+        .btn-control img.dir-icon {
+          width: 54px;
+          height: 54px;
+        }
+        .control-row {
+          gap: 14px;
+          margin: 14px 0;
+        }
+        .controls {
+          gap: 14px;
+        }
+        .info-bar {
+          font-size: 8px;
+        }
+        .game-container {
+          padding-bottom: 90px;
+        }
+        .controls {
+          margin-bottom: 18px;
+        }
+      }
+      #btnStartGame:hover {
+        background: linear-gradient(90deg, #5fffa0, #43a047);
+        filter: brightness(1.15);
+      }
+      html,
+      body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden !important;
+        margin: 0;
+        padding: 0;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      @media (min-width: 601px) {
+        .controls {
+          display: none !important;
+        }
+        .game-container {
+          min-height: 100vh;
+          height: 100vh;
+          justify-content: center;
+        }
+        canvas {
+          max-width: 100vw;
+          max-height: 100vh;
+          width: 100vw;
+          height: 100vh;
+        }
+      }
+      /* Ngăn chọn văn bản trên mobile */
+      body,
+      button,
+      .btn-control,
+      .controls,
+      .control-row,
+      * {
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        -ms-user-select: none !important;
+        -moz-user-select: none !important;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Overlay Start Screen (Modern Style) -->
+    <div
+      id="startOverlay"
+      style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: radial-gradient(ellipse at center, #4e342e 0%, #222 100%);
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      <div
+        style="
+          background: rgba(255, 255, 255, 0.07);
+          border-radius: 32px;
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+          padding: 48px 36px 36px 36px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-width: 340px;
+        "
+      >
+        <button
+          id="btnStartGame"
+          style="
+            font-family: &quot;Press Start 2P&quot;, monospace;
+            font-size: 2.2em;
+            padding: 22px 70px;
+            border-radius: 18px;
+            border: none;
+            background: linear-gradient(90deg, #43a047, #388e3c);
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+            cursor: pointer;
+            margin-bottom: 36px;
+            letter-spacing: 2px;
+            transition:
+              background 0.2s,
+              filter 0.2s;
+            outline: none;
+            text-shadow:
+              0 2px 8px #000,
+              0 0 2px #fff;
+          "
+        >
+          PLAY
+        </button>
+        <div
+          style="
+            color: #fff;
+            font-size: 0.93em;
+            max-width: 340px;
+            text-align: center;
+            line-height: 1.6;
+            margin-bottom: 0;
+          "
+        >
+          <span style="font-size: 1.3em">🕹️</span> <b>How to play</b><br />
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 12px 0 0 0">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <img
+                src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/hr-ikw4mO6dx19R61kBWT7zvi57GGjnkA.png?FcYt"
+                alt="Hero"
+                style="width: 36px; height: 36px; image-rendering: pixelated"
+              />
+              <span style="color: #fff; font-size: 1em">Move your <b>Hero</b> with <b>Arrow keys</b></span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <img
+                src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/ng-7NwpQH5rFTOgZktpRdD9J5dDy9qoTJ.png?oAxg"
+                alt="Treasure"
+                style="width: 36px; height: 36px; image-rendering: pixelated"
+              />
+              <span style="color: #fff; font-size: 1em">Collect all <b>Treasures</b></span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <img
+                src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/mt-idosDXUlIJiQqtcJ546mJV24DkJQin.png?D8qa"
+                alt="Monster"
+                style="width: 36px; height: 36px; image-rendering: pixelated"
+              />
+              <span style="color: #fff; font-size: 1em">Don't touch the <b>Monsters</b>!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- How to Play Modal -->
+    <div
+      id="howToPlayModal"
+      style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(20, 20, 20, 0.96);
+        z-index: 1100;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      <div
+        style="
+          background: #222;
+          border: 2px solid #fff;
+          border-radius: 18px;
+          padding: 32px 24px;
+          box-shadow: 0 4px 32px #000a;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-width: 320px;
+          max-width: 90vw;
+          max-height: 90vh;
+          overflow: auto;
+        "
+      >
+        <h2
+          style="font-family: &quot;Press Start 2P&quot;, monospace; font-size: 1.1em; color: #fff; margin-bottom: 18px"
+        >
+          How to Play
+        </h2>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+          <div style="display: flex; align-items: center; gap: 16px">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/hr-ikw4mO6dx19R61kBWT7zvi57GGjnkA.png?FcYt"
+              alt="Hero"
+              style="width: 48px; height: 48px; image-rendering: pixelated"
+            />
+            <span style="color: #fff; font-size: 13px; font-family: &quot;Press Start 2P&quot;, monospace"
+              >Guide your <b>Hero</b></span
+            >
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/ng-7NwpQH5rFTOgZktpRdD9J5dDy9qoTJ.png?oAxg"
+              alt="Treasure"
+              style="width: 48px; height: 48px; image-rendering: pixelated"
+            />
+            <span style="color: #fff; font-size: 13px; font-family: &quot;Press Start 2P&quot;, monospace"
+              >Collect all <b>Treasures</b></span
+            >
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/mt-idosDXUlIJiQqtcJ546mJV24DkJQin.png?D8qa"
+              alt="Monster"
+              style="width: 48px; height: 48px; image-rendering: pixelated"
+            />
+            <span style="color: #fff; font-size: 13px; font-family: &quot;Press Start 2P&quot;, monospace"
+              >Avoid <b>Shadow Hunters</b> (Monsters)</span
+            >
+          </div>
+          <div
+            style="
+              color: #fff;
+              font-size: 12px;
+              font-family: &quot;Press Start 2P&quot;, monospace;
+              margin-top: 10px;
+              text-align: center;
+              max-width: 320px;
+            "
+          >
+            Lose a life on collision. Collect all treasures before time runs out and before losing all lives to win!
+          </div>
+        </div>
+        <button
+          id="btnCloseHowToPlay"
+          style="
+            margin-top: 24px;
+            font-family: &quot;Press Start 2P&quot;, monospace;
+            font-size: 1em;
+            padding: 8px 24px;
+            background: #0ff;
+            color: #222;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #0008;
+            cursor: pointer;
+          "
+        >
+          Close
+        </button>
+      </div>
+    </div>
+    <div class="info-bar" id="infoBar">
+      <span id="scoreInfo">Score: 0</span>
+      <span id="timeInfo">Time: 20</span>
+      <span id="targetInfo">Target: 0/2</span>
+      <span id="livesInfo">Lives: 3</span>
+    </div>
+    <!-- FPS Display (fixed, bottom left OUTSIDE canvas) -->
+    <div
+      id="fpsDisplay"
+      style="
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        z-index: 200;
+        color: #fff;
+        font-family: &quot;Press Start 2P&quot;, monospace;
+        font-size: 10px;
+        text-shadow:
+          0 2px 8px #000,
+          0 0 2px #fff;
+        pointer-events: none;
+        padding: 4px 10px;
+        background: rgba(34, 34, 34, 0.85);
+        border-top-right-radius: 8px;
+      "
+    ></div>
+    <div class="game-container">
+      <canvas id="gameCanvas" width="512" height="480" style="position: relative"></canvas>
+      <div class="controls">
+        <div class="control-row">
+          <button class="btn-control" id="btnUp">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/2-yxmMe24gTKL735DquNHJDXJc4DFFlD.png?puE4"
+              alt="Up"
+              class="dir-icon"
+              style="width: 43px; height: 43px"
+            />
+          </button>
+        </div>
+        <div class="control-row">
+          <button class="btn-control" id="btnLeft">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/3-9mITHaf3qyJRDJPFEzOwoYjK4eiPho.png?lBw9"
+              alt="Left"
+              class="dir-icon"
+              style="width: 43px; height: 43px"
+            />
+          </button>
+          <button class="btn-control" id="btnDown">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/4-7X01Nn9XzJO5bu7gKVg0YS3Wwx3pxi.png?vnOS"
+              alt="Down"
+              class="dir-icon"
+              style="width: 43px; height: 43px"
+            />
+          </button>
+          <button class="btn-control" id="btnRight">
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/1-5xMxmjbIHXCrg0eOhgrClyT3R6hymf.png?8PRL"
+              alt="Right"
+              class="dir-icon"
+              style="width: 43px; height: 43px"
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const heroSprite = new Image();
+      heroSprite.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/hero-eNgpMdzCpGlg3t8YqZPM5sfeIerU8k.png?6juS";
+      const monsterSprite = new Image();
+      monsterSprite.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/monster-f1nQk2AeUF9jTFrcwGzB6JRY1CWVTk.png?J5nE";
+      // Asset cho kho báu (monster cũ)
+      const treasureSprite = new Image();
+      treasureSprite.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/aura-JhGwGsJgMGrVERkJAgbhN5eQksSJLh.png?iXnT";
+      // Stage backgrounds
+      const stageBackgrounds = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/stage%201-5LCfmqo2y47ZdVpD7gZnogdeclgixp.png?TaQ9", // Stage 1
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/2-nurWqU4pZJmZ01f2l6crMouJrHAVHp.png?EhOT", // Stage 2
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/stage%203-WAoYdCMMrLMvWS696u216VT3Wl5eb4.png?suH8", // Stage 3
+      ];
+      let currentStage = 0; // 0: stage 1, 1: stage 2, 2: stage 3
+      const backgroundImg = new Image();
+      backgroundImg.src = stageBackgrounds[currentStage];
+      // Thông tin các vòng
+      const rounds = [
+        { time: 20, target: 2, bomb: true },
+        { time: 20, target: 3, bomb: true },
+        { time: 20, target: 4, bomb: true },
+        { time: 20, target: 5, bomb: true },
+        { time: 20, target: 6, bomb: true },
+        { time: 20, target: 7, bomb: true },
+        { time: 20, target: 8, bomb: true },
+        { time: 20, target: 9, bomb: true },
+        { time: 20, target: 10, bomb: true },
+        { time: 20, target: 0, bomb: false }, // Vòng 10 không có bomb
+      ];
+      let currentRound = 0;
+      let roundTime = rounds[0].time;
+      let targetToCatch = rounds[0].target;
+      let caughtThisRound = 0;
+      let gameState = "playing"; // "playing", "gameover", "win"
+      let lives = 3;
+      let totalScore = 0;
+      // Game objects
+      const hero = {
+        x: 0,
+        y: 0,
+        size: 48,
+        speed: 256,
+        frame: 0,
+        frameCount: 7,
+        frameTimer: 0,
+        frameInterval: 0.08,
+        moving: false,
+      };
+      const treasure = {
+        x: 0,
+        y: 0,
+        size: 48,
+        frame: 0,
+        frameCount: 3,
+        frameTimer: 0,
+        frameInterval: 0.18,
+        glowTimer: 0,
+        glowAlpha: 0,
+      };
+      const monster = { x: 0, y: 0, size: 48, frame: 0, frameCount: 8, frameTimer: 0, frameInterval: 0.1 };
+      // Thêm cho stage 2, 3
+      let monsterTouchTreasureCount = 0; // Đếm số lần monster chạm báu vật (stage 2+)
+      // Stage 3: thêm báu vật thứ 2
+      const treasure2 = { x: 0, y: 0, size: 48, frame: 0, frameCount: 3, frameTimer: 0, frameInterval: 0.18 };
+      // Thêm biến cho stage 3: timer đổi chỗ treasure
+      let treasureMoveTimer = 0;
+      // Keyboard controls
+      const keysDown = {};
+      window.addEventListener("keydown", (e) => {
+        // Ngăn cuộn trang khi nhấn phím điều khiển
+        if (
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) ||
+          ["w", "a", "s", "d", "W", "A", "S", "D"].includes(e.key)
+        ) {
+          e.preventDefault();
+        }
+        keysDown[e.key] = true;
+      });
+      window.addEventListener("keyup", (e) => {
+        delete keysDown[e.key];
+      });
+      // Mobile controls
+      const keyMap = {
+        btnUp: "ArrowUp",
+        btnDown: "ArrowDown",
+        btnLeft: "ArrowLeft",
+        btnRight: "ArrowRight",
+      };
+      Object.keys(keyMap).forEach((btnId) => {
+        const btn = document.getElementById(btnId);
+        let interval = null;
+        // Xử lý giữ nút
+        btn.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          keysDown[keyMap[btnId]] = true;
+          if (!interval) {
+            interval = setInterval(() => {
+              keysDown[keyMap[btnId]] = true;
+            }, 50);
+          }
+        });
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          keysDown[keyMap[btnId]] = true;
+          if (!interval) {
+            interval = setInterval(() => {
+              keysDown[keyMap[btnId]] = true;
+            }, 50);
+          }
+        });
+        btn.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          delete keysDown[keyMap[btnId]];
+          if (interval) {
+            clearInterval(interval);
+            interval = null;
+          }
+        });
+        btn.addEventListener("mouseup", (e) => {
+          e.preventDefault();
+          delete keysDown[keyMap[btnId]];
+          if (interval) {
+            clearInterval(interval);
+            interval = null;
+          }
+        });
+        btn.addEventListener("mouseleave", (e) => {
+          delete keysDown[keyMap[btnId]];
+          if (interval) {
+            clearInterval(interval);
+            interval = null;
+          }
+        });
+      });
+      // Đảm bảo khi rời khỏi màn hình thì thả hết phím
+      window.addEventListener("blur", () => {
+        Object.keys(keysDown).forEach((k) => delete keysDown[k]);
+      });
+      // Thêm biến hiệu ứng nháy đỏ khi va chạm monster
+      let flashRed = false;
+      let flashRedTimer = 0;
+      // Hiển thị Stage khi bắt đầu
+      let showStageText = false;
+      let stageTextAlpha = 1;
+      let stageTextTimer = 0;
+      let stageTextNum = 1;
+      function showStage(stageNum) {
+        showStageText = true;
+        stageTextAlpha = 1;
+        stageTextTimer = 0;
+        stageTextNum = stageNum;
+      }
+      function resetPositions() {
+        hero.x = canvas.width / 2 - hero.size / 2;
+        hero.y = canvas.height / 2 - hero.size / 2;
+        treasure.x = 32 + Math.random() * (canvas.width - 64 - treasure.size);
+        treasure.y = 32 + Math.random() * (canvas.height - 64 - treasure.size);
+        monster.x = 32 + Math.random() * (canvas.width - 64 - monster.size);
+        monster.y = 32 + Math.random() * (canvas.height - 64 - monster.size);
+        if (currentStage === 2) {
+          treasure2.x = 32 + Math.random() * (canvas.width - 64 - treasure2.size);
+          treasure2.y = 32 + Math.random() * (canvas.height - 64 - treasure2.size);
+        }
+      }
+      // Hiệu ứng chuyển stage (fade in background)
+      let isStageTransition = false;
+      let stageTransitionAlpha = 0;
+      let stageTransitionTimer = 0;
+      let nextStageBg = null;
+      // Hiệu ứng mưa cho stage 3
+      let rainDrops = [];
+      function startStageTransition(newBgUrl) {
+        isStageTransition = true;
+        stageTransitionAlpha = 0;
+        stageTransitionTimer = 0;
+        nextStageBg = new Image();
+        nextStageBg.src = newBgUrl;
+      }
+      function setupRain() {
+        rainDrops = [];
+        for (let i = 0; i < 40; i++) {
+          rainDrops.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            len: 10 + Math.random() * 10,
+            speed: 80 + Math.random() * 80,
+            opacity: 0.15 + Math.random() * 0.15,
+          });
+        }
+      }
+      function nextRound() {
+        currentRound++;
+        if (currentRound >= rounds.length) {
+          // Chuyển stage nếu chưa phải stage cuối
+          if (currentStage < 2) {
+            // Chuyển stage với hiệu ứng fade in
+            currentStage++;
+            let newBgUrl =
+              currentStage === 1
+                ? "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/2-nurWqU4pZJmZ01f2l6crMouJrHAVHp.png?EhOT"
+                : "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/stage%203-WAoYdCMMrLMvWS696u216VT3Wl5eb4.png?suH8";
+            startStageTransition(newBgUrl);
+            currentRound = 0;
+            monsterTouchTreasureCount = 0;
+            showStage(currentStage + 1);
+            // Reset timer đổi chỗ treasure cho stage 3
+            if (currentStage === 2) {
+              treasureMoveTimer = 0;
+              setupRain();
+            }
+          } else {
+            gameState = "win";
+            return;
+          }
+        }
+        roundTime = rounds[currentRound].time;
+        targetToCatch = rounds[currentRound].target;
+        caughtThisRound = 0;
+        resetPositions();
+        if (currentStage === 2) treasureMoveTimer = 0;
+      }
+      // ==== SFX ====
+      const sfx = {
+        play: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/play-IHKNbtx18ImJuE5Ibs4pBcixM2G5TT.wav?3Yxa",
+        ),
+        gameover: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/game%20over-9gmHUQK4MyoA8rjpuRkQHMCqvaO1e8.wav?G7so",
+        ),
+        coin: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/coin-e08rr1A4j1Jnn5Y5bO0LXV79G4YMCA.wav?IPRI",
+        ),
+        hit: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/hit-2eTP6OwdO6g23wT3TlRKF7aDEN7hDs.mp3?ASYh",
+        ),
+      };
+      // ==== BGM (Background Music) ====
+      const bgm = new Audio(
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wkapfRTnQKSd/pixel-game-zHbLzU6Qb7hUiTqRqP0IK8De88BdXf.mp3?pWD1",
+      );
+      bgm.loop = true;
+      bgm.volume = 0.18; // Nhỏ hơn SFX
+      function playBgm() {
+        if (isMuted) return;
+        try {
+          bgm.currentTime = 0;
+          bgm.play();
+        } catch (e) {}
+      }
+      function stopBgm() {
+        try {
+          bgm.pause();
+          bgm.currentTime = 0;
+        } catch (e) {}
+      }
+      function playSfx(name) {
+        if (isMuted) return;
+        if (sfx[name]) {
+          // Tạo mới Audio mỗi lần phát để tránh lỗi trên iOS
+          const src = sfx[name].src;
+          const audio = new Audio(src);
+          audio.currentTime = 0;
+          audio.play();
+        }
+      }
+      // Farcade SDK integration
+      let isMuted = false;
+      function farcadeReady() {
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.singlePlayer.actions.ready();
+          window.FarcadeSDK.on("play_again", () => {
+            startGame();
+            playBgm();
+          });
+          window.FarcadeSDK.on("toggle_mute", (data) => {
+            isMuted = !!(data && data.isMuted);
+            // TODO: Tắt/mở âm thanh ở đây nếu có
+            if (isMuted) {
+              stopBgm();
+            } else {
+              playBgm();
+            }
+          });
+        }
+      }
+      function update(modifier) {
+        if (gameState !== "playing") return;
+        // Nếu đang hiệu ứng chuyển stage thì không update game logic
+        if (isStageTransition) {
+          // Cập nhật hiệu ứng fade in
+          stageTransitionTimer += modifier;
+          if (stageTransitionTimer < 1) {
+            stageTransitionAlpha = stageTransitionTimer / 1;
+          } else {
+            stageTransitionAlpha = 1;
+            isStageTransition = false;
+            if (nextStageBg && nextStageBg.src) {
+              backgroundImg.src = nextStageBg.src;
+            }
+          }
+          // Cập nhật hiệu ứng mưa cho stage 3
+          if (currentStage === 2 && rainDrops.length > 0) {
+            for (let drop of rainDrops) {
+              drop.y += drop.speed * modifier;
+              if (drop.y > canvas.height) {
+                drop.x = Math.random() * canvas.width;
+                drop.y = -drop.len;
+              }
+            }
+          }
+          return;
+        }
+        let heroMoved = { x: 0, y: 0 };
+        hero.moving = false;
+        if (keysDown["ArrowUp"] || keysDown["w"] || keysDown["W"]) {
+          hero.y -= hero.speed * modifier;
+          heroMoved.y -= hero.speed * modifier;
+          hero.moving = true;
+        }
+        if (keysDown["ArrowDown"] || keysDown["s"] || keysDown["S"]) {
+          hero.y += hero.speed * modifier;
+          heroMoved.y += hero.speed * modifier;
+          hero.moving = true;
+        }
+        if (keysDown["ArrowLeft"] || keysDown["a"] || keysDown["A"]) {
+          hero.x -= hero.speed * modifier;
+          heroMoved.x -= hero.speed * modifier;
+          hero.moving = true;
+        }
+        if (keysDown["ArrowRight"] || keysDown["d"] || keysDown["D"]) {
+          hero.x += hero.speed * modifier;
+          heroMoved.x += hero.speed * modifier;
+          hero.moving = true;
+        }
+        // Animation frame update cho hero
+        if (hero.moving) {
+          hero.frameTimer += modifier;
+          if (hero.frameTimer >= hero.frameInterval) {
+            hero.frame = (hero.frame + 1) % hero.frameCount;
+            hero.frameTimer = 0;
+          }
+        } else {
+          hero.frame = 0;
+          hero.frameTimer = 0;
+        }
+        // Animation cho kho báu (treasure)
+        treasure.frameTimer += modifier;
+        if (treasure.frameTimer >= treasure.frameInterval) {
+          treasure.frame = (treasure.frame + 1) % treasure.frameCount;
+          treasure.frameTimer = 0;
+        }
+        // Stage 3: timer đổi chỗ treasure mỗi 2s nếu chưa lấy
+        if (currentStage === 2) {
+          treasureMoveTimer += modifier;
+          if (treasureMoveTimer >= 2) {
+            treasureMoveTimer = 0;
+            // Đổi vị trí treasure nếu chưa lấy
+            treasure.x = 32 + Math.random() * (canvas.width - 64 - treasure.size);
+            treasure.y = 32 + Math.random() * (canvas.height - 64 - treasure.size);
+          }
+        }
+        if (currentStage === 2) {
+          treasure2.frameTimer += modifier;
+          if (treasure2.frameTimer >= treasure2.frameInterval) {
+            treasure2.frame = (treasure2.frame + 1) % 3;
+            treasure2.frameTimer = 0;
+          }
+        }
+        // Animation cho monster (quái vật): chỉ chạy khi hero di chuyển
+        if (rounds[currentRound].bomb && hero.moving) {
+          monster.frameTimer += modifier;
+          if (monster.frameTimer >= monster.frameInterval) {
+            monster.frame = (monster.frame + 1) % monster.frameCount;
+            monster.frameTimer = 0;
+          }
+        } else {
+          monster.frame = 0;
+          monster.frameTimer = 0;
+        }
+        // Bomb di chuyển đối xứng với hero nếu vòng này có bomb
+        if (rounds[currentRound].bomb) {
+          monster.x -= heroMoved.x;
+          monster.y -= heroMoved.y;
+        }
+        // Screen wrapping cho hero và monster
+        if (hero.x < 0) hero.x += canvas.width;
+        if (hero.x > canvas.width - hero.size) hero.x -= canvas.width;
+        if (hero.y < 0) hero.y += canvas.height;
+        if (hero.y > canvas.height - hero.size) hero.y -= canvas.height;
+        // Wrap monster kiểu Pacman, không bị mất hình
+        if (monster.x < 0) monster.x = canvas.width - monster.size;
+        if (monster.x > canvas.width - monster.size) monster.x = 0;
+        if (monster.y < 0) monster.y = canvas.height - monster.size;
+        if (monster.y > canvas.height - monster.size) monster.y = 0;
+
+        // --- HITBOX 32x32 ---
+        const getHitbox = (obj) => ({
+          x: obj.x + (obj.size - 32) / 2,
+          y: obj.y + (obj.size - 32) / 2,
+          size: 32,
+        });
+        const heroHitbox = getHitbox(hero);
+        const monsterHitbox = getHitbox(monster);
+        const treasureHitbox = getHitbox(treasure);
+        const treasure2Hitbox = getHitbox(treasure2);
+
+        // Collision với kho báu (treasure)
+        let caughtTreasure = false;
+        if (
+          heroHitbox.x < treasureHitbox.x + treasureHitbox.size &&
+          heroHitbox.x + heroHitbox.size > treasureHitbox.x &&
+          heroHitbox.y < treasureHitbox.y + treasureHitbox.size &&
+          heroHitbox.y + heroHitbox.size > treasureHitbox.y
+        ) {
+          caughtThisRound++;
+          caughtTreasure = true;
+          totalScore++;
+          playSfx("coin");
+        }
+        // Stage 3: collision với treasure2
+        let caughtTreasure2 = false;
+        if (currentStage === 2) {
+          if (
+            heroHitbox.x < treasure2Hitbox.x + treasure2Hitbox.size &&
+            heroHitbox.x + heroHitbox.size > treasure2Hitbox.x &&
+            heroHitbox.y < treasure2Hitbox.y + treasure2Hitbox.size &&
+            heroHitbox.y + heroHitbox.size > treasure2Hitbox.y
+          ) {
+            caughtThisRound++;
+            caughtTreasure2 = true;
+            totalScore++;
+          }
+        }
+        if ((caughtTreasure || caughtTreasure2) && caughtThisRound >= targetToCatch && targetToCatch > 0) {
+          nextRound();
+        } else if (caughtTreasure || caughtTreasure2) {
+          resetTreasurePositions();
+        }
+        // Collision với monster (quái vật)
+        if (
+          rounds[currentRound].bomb &&
+          heroHitbox.x < monsterHitbox.x + monsterHitbox.size &&
+          heroHitbox.x + heroHitbox.size > monsterHitbox.x &&
+          heroHitbox.y < monsterHitbox.y + monsterHitbox.size &&
+          heroHitbox.y + heroHitbox.size > monsterHitbox.y
+        ) {
+          lives--;
+          // Hiệu ứng nháy đỏ
+          flashRed = true;
+          flashRedTimer = 0.15; // 150ms
+          playSfx("hit");
+          if (lives <= 0) {
+            gameState = "gameover";
+            reportGameOver();
+          } else {
+            resetPositions();
+          }
+        }
+        // Stage 2, 3: monster chạm báu vật thì tăng target
+        if (rounds[currentRound].bomb) {
+          // Monster chạm treasure 1
+          if (
+            monsterHitbox.x < treasureHitbox.x + treasureHitbox.size &&
+            monsterHitbox.x + monsterHitbox.size > treasureHitbox.x &&
+            monsterHitbox.y < treasureHitbox.y + treasureHitbox.size &&
+            monsterHitbox.y + monsterHitbox.size > treasureHitbox.y
+          ) {
+            monsterTouchTreasureCount++;
+            if (currentStage === 1 || currentStage === 2) {
+              // Stage 2 & 3: mỗi lần monster chạm treasure thì tăng 1
+              targetToCatch += 1;
+            } else if (currentStage === 0) {
+              // Stage 1: chỉ reset vị trí kho báu, không tăng target
+              // (KHÔNG làm gì ở đây)
+            }
+            resetPositions();
+          }
+          // Monster chạm treasure 2 (stage 3)
+          if (
+            currentStage === 2 &&
+            monsterHitbox.x < treasure2Hitbox.x + treasure2Hitbox.size &&
+            monsterHitbox.x + monsterHitbox.size > treasure2Hitbox.x &&
+            monsterHitbox.y < treasure2Hitbox.y + treasure2Hitbox.size &&
+            monsterHitbox.y + monsterHitbox.size > treasure2Hitbox.y
+          ) {
+            targetToCatch += 1;
+            resetPositions();
+          }
+        }
+        // Giảm thời gian vòng
+        roundTime -= modifier;
+        if (roundTime <= 0) {
+          if (caughtThisRound < targetToCatch) {
+            gameState = "gameover";
+            reportGameOver();
+          } else {
+            nextRound();
+          }
+        }
+        // Tick hiệu ứng nháy đỏ
+        if (flashRed) {
+          flashRedTimer -= modifier;
+          if (flashRedTimer <= 0) {
+            flashRed = false;
+          }
+        }
+      }
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Vẽ background pixel art
+        if (backgroundImg.complete && backgroundImg.naturalWidth > 0) {
+          ctx.drawImage(backgroundImg, 0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.fillStyle = "#333";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        // Draw hero (sprite)
+        if (heroSprite.complete && heroSprite.naturalWidth > 0) {
+          ctx.drawImage(
+            heroSprite,
+            hero.frame * 48,
+            0,
+            48,
+            48, // source x, y, w, h
+            hero.x,
+            hero.y,
+            hero.size,
+            hero.size, // dest x, y, w, h
+          );
+        } else {
+          ctx.fillStyle = "#00f";
+          ctx.fillRect(hero.x, hero.y, hero.size, hero.size);
+        }
+        // Draw treasure (kho báu, monster cũ)
+        if (treasureSprite.complete && treasureSprite.naturalWidth > 0) {
+          ctx.drawImage(
+            treasureSprite,
+            treasure.frame * 48,
+            0,
+            48,
+            48, // frame anim
+            treasure.x,
+            treasure.y,
+            treasure.size,
+            treasure.size,
+          );
+        } else {
+          ctx.fillStyle = "#ff0";
+          ctx.fillRect(treasure.x, treasure.y, 48, 48);
+        }
+        // Stage 3: vẽ treasure2
+        if (currentStage === 2) {
+          if (treasureSprite.complete && treasureSprite.naturalWidth > 0) {
+            ctx.drawImage(
+              treasureSprite,
+              treasure2.frame * 48,
+              0,
+              48,
+              48, // frame anim
+              treasure2.x,
+              treasure2.y,
+              treasure2.size,
+              treasure2.size,
+            );
+          } else {
+            ctx.fillStyle = "#ff0";
+            ctx.fillRect(treasure2.x, treasure2.y, 48, 48);
+          }
+        }
+        // Draw monster (quái vật, bomb cũ)
+        if (rounds[currentRound].bomb) {
+          if (monsterSprite.complete && monsterSprite.naturalWidth > 0) {
+            ctx.drawImage(
+              monsterSprite,
+              monster.frame * 48,
+              0,
+              48,
+              48, // anim frame
+              monster.x,
+              monster.y,
+              48,
+              48,
+            );
+          } else {
+            ctx.fillStyle = "#f00";
+            ctx.beginPath();
+            ctx.arc(monster.x + monster.size / 2, monster.y + monster.size / 2, monster.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Thông báo trạng thái
+        ctx.textAlign = "center";
+        if (gameState === "gameover") {
+          // Đã xoá phần vẽ chữ Game Over! để chỉ dùng game over của Farcade
+        } else if (gameState === "win") {
+          ctx.font = '24px "Press Start 2P", monospace';
+          ctx.fillStyle = "#0ff";
+          ctx.fillText("You Win!", canvas.width / 2, canvas.height / 2);
+          ctx.font = '12px "Press Start 2P", monospace';
+          ctx.fillText("Nhấn F5 để chơi lại", canvas.width / 2, canvas.height / 2 + 40);
+          stopBgm();
+        }
+        // Hiển thị Stage X khi bắt đầu stage
+        if (showStageText) {
+          ctx.save();
+          ctx.globalAlpha = stageTextAlpha;
+          ctx.font = '36px "Press Start 2P", monospace';
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.fillText("Stage " + stageTextNum, canvas.width / 2, canvas.height / 2 - 40);
+          ctx.restore();
+        }
+        // Hiệu ứng nháy đỏ khi va chạm monster
+        if (flashRed) {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = "#ff2222";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+      }
+      // Cập nhật info bar
+      function updateInfoBar() {
+        document.getElementById("scoreInfo").textContent = "Score: " + totalScore;
+        const timeInfo = document.getElementById("timeInfo");
+        const targetInfo = document.getElementById("targetInfo");
+        const livesInfo = document.getElementById("livesInfo");
+        timeInfo.textContent = "Time: " + Math.ceil(roundTime);
+        targetInfo.textContent = "Target: " + caughtThisRound + "/" + targetToCatch;
+        livesInfo.textContent = "Lives: " + lives;
+      }
+      let lastTime = Date.now();
+      let fps = 0,
+        frames = 0,
+        lastFpsUpdate = Date.now();
+      // Overlay/modal logic (modern)
+      const startOverlay = document.getElementById("startOverlay");
+      const btnStartGame = document.getElementById("btnStartGame");
+      // Show overlay on load
+      startOverlay.style.display = "flex";
+      // Hide overlay and start game
+      btnStartGame.onclick = () => {
+        startOverlay.style.display = "none";
+        setTimeout(() => {
+          // Phát thử âm coin để unlock audio trên iOS
+          playSfx("coin");
+          startGame();
+          playSfx("play");
+          playBgm();
+          // Gửi sự kiện gameStart cho Farcade nếu cần
+          if (window.FarcadeSDK) {
+            window.FarcadeSDK.singlePlayer.actions.gameStart &&
+              window.FarcadeSDK.singlePlayer.actions.gameStart({
+                gameId: "collect-treasure",
+                gameName: "Collect Treasure",
+                gameVersion: "1.0.0",
+              });
+          }
+        }, 100);
+      };
+      // Khi overlay đang mở, chặn update/render game
+      function isOverlayActive() {
+        return startOverlay.style.display !== "none";
+      }
+      // Sửa main để cập nhật hiệu ứng stage text
+      function main() {
+        if (!isOverlayActive()) {
+          const now = Date.now();
+          const delta = (now - lastTime) / 1000;
+          // Stage text effect
+          if (showStageText) {
+            stageTextTimer += delta;
+            if (stageTextTimer > 1) {
+              stageTextAlpha -= delta * 2; // mờ dần trong 0.5s
+              if (stageTextAlpha <= 0) {
+                showStageText = false;
+                stageTextAlpha = 0;
+              }
+            }
+          }
+          update(delta);
+          render();
+          updateInfoBar();
+          frames++;
+          if (now - lastFpsUpdate > 1000) {
+            fps = frames;
+            frames = 0;
+            lastFpsUpdate = now;
+          }
+          // Hiển thị FPS ở góc trái dưới ngoài canvas (cố định)
+          const fpsDisplay = document.getElementById("fpsDisplay");
+          fpsDisplay.textContent = "FPS: " + fps;
+        }
+        lastTime = Date.now();
+        requestAnimationFrame(main);
+      }
+      // Bắt đầu game
+      function startGame() {
+        totalScore = 0;
+        currentStage = 0;
+        backgroundImg.src = stageBackgrounds[currentStage];
+        currentRound = 0;
+        roundTime = rounds[0].time;
+        targetToCatch = rounds[0].target;
+        caughtThisRound = 0;
+        lives = 3;
+        gameState = "playing";
+        monsterTouchTreasureCount = 0;
+        resetPositions();
+        showStage(1);
+        treasureMoveTimer = 0;
+        isStageTransition = false;
+        rainDrops = [];
+      }
+      function resetTreasurePositions() {
+        treasure.x = 32 + Math.random() * (canvas.width - 64 - treasure.size);
+        treasure.y = 32 + Math.random() * (canvas.height - 64 - treasure.size);
+        if (currentStage === 2) {
+          treasure2.x = 32 + Math.random() * (canvas.width - 64 - treasure2.size);
+          treasure2.y = 32 + Math.random() * (canvas.height - 64 - treasure2.size);
+        }
+      }
+      // Khi game kết thúc, gửi điểm cho Farcade SDK
+      function reportGameOver() {
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: totalScore });
+        }
+        playSfx("gameover");
+        stopBgm();
+      }
+      // Khởi tạo Farcade SDK khi DOM ready
+      document.addEventListener("DOMContentLoaded", farcadeReady);
+      startGame();
+      main();
+    </script>
+  </body>
+</html>

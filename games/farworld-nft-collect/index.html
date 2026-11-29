@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Farworld NFT Collect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: #1868b7;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        overflow: hidden;
+        touch-action: manipulation;
+      }
+      #game-container {
+        width: 100%;
+        max-width: 800px;
+        height: 100vh;
+        max-height: 1000px;
+        position: relative;
+        overflow: hidden;
+        background:
+          linear-gradient(rgba(24, 104, 183, 0.9), rgba(32, 129, 226, 0.95)),
+          url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2315B2E5' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        border-radius: 0;
+        box-shadow: 0 8px 32px rgba(21, 178, 229, 0.3);
+        border: 4px solid #2bcde4;
+      }
+      #menu,
+      #game {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: white;
+        overflow: hidden;
+        font-family: "Press Start 2P", Arial, sans-serif;
+      }
+      #menu {
+        justify-content: center;
+      }
+      #game-canvas {
+        position: relative;
+        width: 100%;
+        height: 85%; /* Giảm từ 97.5% xuống 85% */
+        perspective: 1000px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .tile {
+        position: absolute;
+        width: 48px;
+        height: 64px;
+        background: #e5e8eb;
+        border: 4px solid #15b2e5;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.1s;
+        transform-style: preserve-3d;
+        box-shadow:
+          0 0 0 4px #2081e2,
+          0 8px 0 0 #1868b7;
+        image-rendering: pixelated;
+        touch-action: manipulation;
+      }
+      .tile img {
+        width: 90%;
+        height: 90%;
+        object-fit: cover;
+        border-radius: 0;
+        border: 2px solid #2081e2;
+        image-rendering: pixelated;
+        pointer-events: none;
+      }
+      .tile.free:hover {
+        box-shadow:
+          0 0 0 6px #2bcde4,
+          0 12px 0 0 #1868b7;
+        transform: scale(1.05) translateY(-2px);
+        border-color: #2bcde4;
+      }
+      .tile.blocked {
+        opacity: 0.4;
+        box-shadow:
+          0 0 0 4px #1868b7,
+          0 8px 0 0 #0b0c1a;
+        border-color: #1868b7;
+      }
+      .stats {
+        padding: 10px 10px;
+        color: white;
+        width: 100%;
+        background: linear-gradient(135deg, #1868b7, #2081e2);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 4px solid #2bcde4;
+        box-shadow: 0 2px 8px rgba(21, 178, 229, 0.3);
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+      .stats .score {
+        flex: 1;
+        text-align: left;
+      }
+      .stats .level {
+        flex: 1;
+        text-align: center;
+      }
+      .stats .timer {
+        flex: 1;
+        text-align: right;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .pixel-heart {
+        font-size: 14px;
+        color: #2bcde4;
+        margin-left: 6px;
+        text-shadow:
+          0 0 2px #fff,
+          0 0 4px #2bcde4;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        vertical-align: middle;
+      }
+      #menu h1 {
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-size: 36px;
+        color: #e5e8eb;
+        text-shadow:
+          3px 3px #1868b7,
+          -2px -2px #2081e2;
+        letter-spacing: 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 40px;
+        line-height: 1.3;
+        text-align: center;
+      }
+      #start-btn {
+        padding: 24px 48px;
+        background: linear-gradient(135deg, #15b2e5, #2bcde4);
+        color: white;
+        border: 3px solid #e5e8eb;
+        border-radius: 0;
+        font-size: 20px;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transform: rotate(-2deg);
+        text-shadow: 1px 1px #1868b7;
+        box-shadow: 0 6px 16px rgba(21, 178, 229, 0.4);
+        transition: all 0.3s ease;
+        touch-action: manipulation;
+        min-height: 60px;
+        min-width: 120px;
+      }
+      #start-btn:hover {
+        background: linear-gradient(135deg, #2bcde4, #15b2e5);
+        transform: rotate(0deg) scale(1.05);
+        box-shadow: 0 8px 24px rgba(43, 205, 228, 0.6);
+      }
+
+      #start-btn:active {
+        transform: rotate(0deg) scale(0.95);
+        box-shadow: 0 4px 12px rgba(43, 205, 228, 0.4);
+      }
+      #rules {
+        width: 85%;
+        background: linear-gradient(135deg, #1868b7, #2081e2);
+        padding: 20px 20px 20px 20px;
+        border: 2px solid #2bcde4;
+        border-radius: 0;
+        box-shadow: 0 8px 24px rgba(21, 178, 229, 0.3);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 20px;
+        overflow: hidden;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        line-height: 1.5;
+      }
+      #rules h3 {
+        margin: 0 0 15px 0;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-size: 16px;
+        text-shadow: 2px 2px #1868b7;
+        color: #2bcde4;
+        letter-spacing: 2px;
+        line-height: 1.4;
+      }
+      .rules-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 15px;
+        margin-top: 10px;
+      }
+      .rule-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 6px;
+        background: rgba(43, 205, 228, 0.1);
+        border-radius: 0;
+        border: 2px solid #2bcde4;
+      }
+      .rule-icon {
+        width: 32px;
+        height: 32px;
+        background: #e5e8eb;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #15b2e5;
+        box-shadow: 0 2px 4px rgba(21, 178, 229, 0.2);
+        image-rendering: pixelated;
+      }
+      .rule-icon img {
+        width: 80%;
+        height: 80%;
+        object-fit: cover;
+        border-radius: 0;
+        image-rendering: pixelated;
+      }
+      .rule-text {
+        font-size: 10px;
+        color: #e5e8eb;
+        text-align: center;
+        font-weight: bold;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        line-height: 1.3;
+        margin-top: 2px;
+      }
+      #collected-cards {
+        width: 92%;
+        height: 100px; /* Giảm từ 135px xuống 100px */
+        background: linear-gradient(135deg, #1868b7, #2081e2);
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        padding: 12px;
+        box-sizing: border-box;
+        position: absolute;
+        bottom: 15px;
+        border: 2px solid #2bcde4;
+        border-radius: 0;
+        box-shadow: 0 6px 20px rgba(21, 178, 229, 0.3);
+        overflow: hidden;
+      }
+      .collected-tile {
+        width: 58px; /* Giảm từ 78px xuống 58px */
+        height: 76px; /* Giảm từ 102px xuống 76px */
+        background: #e5e8eb;
+        border: 4px solid #15b2e5;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        transition:
+          transform 0.5s ease-in-out,
+          left 0.5s ease-in-out;
+        box-shadow:
+          0 0 0 4px #2081e2,
+          0 8px 0 0 #1868b7;
+        image-rendering: pixelated;
+      }
+      .collected-tile img {
+        width: 90%;
+        height: 90%;
+        object-fit: cover;
+        border-radius: 0;
+        border: 2px solid #2081e2;
+        image-rendering: pixelated;
+        pointer-events: none;
+      }
+      .slot-counter {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(43, 205, 228, 0.9);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 0;
+        border: 2px solid #e5e8eb;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+        text-shadow: 1px 1px #1868b7;
+        box-shadow: 0 4px 12px rgba(21, 178, 229, 0.4);
+        z-index: 10;
+      }
+      .slot-counter .current {
+        color: #2bcde4;
+        font-size: 14px;
+      }
+      .slot-counter .max {
+        color: #e5e8eb;
+        font-size: 12px;
+      }
+      #toast {
+        position: absolute;
+        top: 25%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #15b2e5, #2bcde4);
+        color: #e5e8eb;
+        padding: 18px 30px;
+        border-radius: 0;
+        border: 2px solid #e5e8eb;
+        font-size: 14px;
+        font-family: "Press Start 2P", Arial, sans-serif;
+        font-weight: bold;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.5s;
+        box-shadow: 0 6px 20px rgba(21, 178, 229, 0.4);
+        z-index: 1000;
+        pointer-events: none;
+      }
+      @keyframes trio-match {
+        0% {
+          transform: scale(1) rotate(0deg);
+          opacity: 1;
+          box-shadow: 0 3px 6px rgba(21, 178, 229, 0.2);
+        }
+        20% {
+          transform: scale(1.6) rotate(10deg);
+          opacity: 1;
+          box-shadow: 0 8px 24px rgba(43, 205, 228, 0.8);
+        }
+        40% {
+          transform: scale(1.4) rotate(-10deg);
+          opacity: 0.9;
+          box-shadow: 0 6px 20px rgba(43, 205, 228, 0.6);
+        }
+        60% {
+          transform: scale(1.2) rotate(5deg);
+          opacity: 0.7;
+          box-shadow: 0 4px 16px rgba(43, 205, 228, 0.4);
+        }
+        100% {
+          transform: scale(0) rotate(0deg);
+          opacity: 0;
+          box-shadow: none;
+        }
+      }
+      audio {
+        display: none;
+      }
+
+      /* Mobile optimizations */
+      @media (max-width: 768px) {
+        #game-container {
+          max-width: 100%;
+          height: 100vh;
+          border-radius: 0;
+          border: none;
+        }
+
+        #menu h1 {
+          font-size: 24px;
+          margin-bottom: 30px;
+        }
+
+        #start-btn {
+          padding: 20px 40px;
+          font-size: 16px;
+          min-height: 50px;
+          min-width: 100px;
+        }
+
+        #rules {
+          padding: 15px 15px;
+          font-size: 10px;
+          margin-top: 15px;
+        }
+
+        #rules h3 {
+          font-size: 14px;
+          margin-bottom: 10px;
+        }
+
+        .rules-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .rule-text {
+          font-size: 9px;
+        }
+
+        .stats {
+          font-size: 10px;
+          padding: 8px;
+        }
+
+        .slot-counter {
+          font-size: 10px;
+          padding: 6px 10px;
+        }
+
+        .slot-counter .current {
+          font-size: 12px;
+        }
+
+        .slot-counter .max {
+          font-size: 10px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        #menu h1 {
+          font-size: 20px;
+        }
+
+        #start-btn {
+          padding: 18px 36px;
+          font-size: 14px;
+          min-height: 45px;
+          min-width: 90px;
+        }
+
+        #rules {
+          padding: 12px 10px;
+          font-size: 8px;
+        }
+
+        #rules h3 {
+          font-size: 12px;
+        }
+
+        .rule-text {
+          font-size: 7px;
+        }
+
+        .stats {
+          font-size: 8px;
+          padding: 6px;
+        }
+
+        .slot-counter {
+          font-size: 8px;
+          padding: 4px 8px;
+        }
+
+        .slot-counter .current {
+          font-size: 10px;
+        }
+
+        .slot-counter .max {
+          font-size: 8px;
+        }
+      }
+      
+      /* Intro Screen Styles */
+      .intro-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1000;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #000;
+        animation: introFadeIn 0.5s ease-in-out;
+      }
+      
+      .intro-screen.fade-out {
+        animation: introFadeOut 0.5s ease-in-out forwards;
+      }
+      
+      .intro-gif {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      
+      @keyframes introFadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      
+      @keyframes introFadeOut {
+        to {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Intro Screen -->
+    <div class="intro-screen" id="introScreen">
+      <img class="intro-gif" id="introGif" src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExY3lpZm9yMG9qY3kwOHR4aTRnZHpxaW03MmEwcG9sYnRtdGtkZzZ3OCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/arqmAWyre2drI9FNQk/giphy.gif" alt="Intro" />
+    </div>
+
+    <!-- Main Game -->
+    <div id="game-container" style="display: none;">
+      <div id="menu">
+        <h1><span>Farworld</span><span>NFT Collect</span></h1>
+        <button id="start-btn">START</button>
+        <div id="rules">
+          <h3>How to Play</h3>
+          <div class="rules-grid">
+            <div class="rule-item">
+              <div class="rule-icon">
+                <img
+                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546854_fef25c9a6e189f204005f3a77cd85a25-Nravp1bV8QIDJG0wcJ4ru41XhbwBlC.jpg?Ssn7"
+                  alt="Match 3"
+                />
+              </div>
+              <div class="rule-text">Match 3 identical blocks</div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">
+                <img
+                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546942_1703ebcf3d6fb92f10d894cbb30ad764-hPIcrhseHWZfE4nJdxyTws9U7B6bhd.jpg?xR6n"
+                  alt="Top blocks"
+                />
+              </div>
+              <div class="rule-text">Only top blocks can be selected</div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">
+                <img
+                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546943_787d1a0c2ea578e08dc5418eee916871-DgathDuOeQv7qkKBXwCcTVuJbxILW7.jpg?nzjm"
+                  alt="Time limit"
+                />
+              </div>
+              <div class="rule-text">Complete before time runs out</div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">
+                <img
+                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546944_4a164ffe4f967608313aebcfbbbd8094-SE7Gmu3sOogI4pVWQQuYVw7pDKVNpS.jpg?hp7N"
+                  alt="One life"
+                />
+              </div>
+              <div class="rule-text">You have only 1 life</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="game" style="display: none">
+        <div class="stats">
+          <div class="score">Score: <span id="score">0</span></div>
+          <div class="level">Level: <span id="level">1</span></div>
+          <div class="timer"><span id="time">40</span>s <span class="pixel-heart">♥</span></div>
+        </div>
+        <div id="game-canvas"></div>
+        <div id="collected-cards">
+          <div class="slot-counter">
+            <span class="current" id="current-slots">0</span>/<span class="max" id="max-slots">7</span>
+          </div>
+        </div>
+      </div>
+      <div id="toast"></div>
+      <audio id="background-music" loop>
+        <source
+          src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAAFbgBtbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1t//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjM1AAAAAAAAAAAAAAAAJAYAAAAAAAAABW4A"
+          type="audio/mpeg"
+        />
+      </audio>
+      <audio id="trio-sound">
+        <source
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/done-pxs33kRN2ObiUSereiWAwkXNZMmU2l.mp3?taBO"
+          type="audio/mpeg"
+        />
+      </audio>
+      <audio id="victory-sound">
+        <source
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/122255__jivatma07__level_complete-BX60JCPI2M24XbTrkcBF9yACvVtsMj.wav?TUzw"
+          type="audio/wav"
+        />
+      </audio>
+      <audio id="click-sound">
+        <source
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/541987__rob_marion__gasp_ui_clicks_5-OG2oaCd8KCQ54QurineYjBVN4h9C7w.wav?Q2yK"
+          type="audio/wav"
+        />
+      </audio>
+    </div>
+    <script>
+      const cardImages = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546854_fef25c9a6e189f204005f3a77cd85a25-Nravp1bV8QIDJG0wcJ4ru41XhbwBlC.jpg?Ssn7",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546942_1703ebcf3d6fb92f10d894cbb30ad764-hPIcrhseHWZfE4nJdxyTws9U7B6bhd.jpg?xR6n",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546943_787d1a0c2ea578e08dc5418eee916871-DgathDuOeQv7qkKBXwCcTVuJbxILW7.jpg?nzjm",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546944_4a164ffe4f967608313aebcfbbbd8094-SE7Gmu3sOogI4pVWQQuYVw7pDKVNpS.jpg?hp7N",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546945_e501ac03e819bc020974d6b9131f459c-HrPmUIOMdxs4sya5YFvU50E9VgN4ob.jpg?qwl0",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546946_d2f6d4d2194c982c0ecaa9bda402833e-IS2EUoMyPJ6C5CdtGPY7kYragrRA3d.jpg?XfMV",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546947_3be2a4c11b6322299788e7c71bda3120-XZGqLAluL0Ny57t0VLkBI847DKpME0.jpg?CAhE",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546949_4148b3e22d98b091f849302380a8d248-NkcsHDi5HITGyUhgSzfAUsQ7pDvbwk.jpg?SUzu",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546950_13a386c87fdaa085244940fed5f41135-ZNKpMB5uA3mjDbwJXgJ8RCOb0PykYA.jpg?vWmb",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/z6856575546951_fa41d2ed2101cb9f82fd23d729389586-KHqcSp2Jg5HY4SWVmvV7HcaoOVlEAp.jpg?yxbv",
+      ];
+      let tiles = [];
+      let collectedTiles = [];
+      let moves = 0;
+      let time = 40;
+      let level = 1;
+      let lives = 1;
+      let score = 0;
+      let timer;
+      let isMuted = false;
+      let introTimer = null;
+      let introShown = false;
+      let isFirstTime = true;
+      const levelConfig = [
+        { layers: 2, width: 3, height: 3, baseTiles: 9, totalTiles: 18 },
+        { layers: 2, width: 4, height: 4, baseTiles: 16, totalTiles: 30 },
+        { layers: 2, width: 4, height: 5, baseTiles: 20, totalTiles: 36 },
+        { layers: 3, width: 4, height: 5, baseTiles: 20, totalTiles: 51 },
+        { layers: 3, width: 5, height: 5, baseTiles: 25, totalTiles: 66 },
+        { layers: 4, width: 5, height: 5, baseTiles: 25, totalTiles: 87 },
+        { layers: 4, width: 6, height: 5, baseTiles: 30, totalTiles: 108 },
+        { layers: 5, width: 6, height: 6, baseTiles: 36, totalTiles: 135 },
+        { layers: 5, width: 7, height: 6, baseTiles: 42, totalTiles: 165 },
+        { layers: 6, width: 7, height: 7, baseTiles: 49, totalTiles: 198 },
+      ];
+      const backgroundMusic = document.getElementById("background-music");
+      const trioSound = document.getElementById("trio-sound");
+      const victorySound = document.getElementById("victory-sound");
+      const clickSound = document.getElementById("click-sound");
+
+      // Ngăn chặn copy/paste và context menu
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("copy", (e) => e.preventDefault());
+      document.addEventListener("cut", (e) => e.preventDefault());
+      document.addEventListener("paste", (e) => e.preventDefault());
+      document.addEventListener("selectstart", (e) => e.preventDefault());
+      document.addEventListener("dragstart", (e) => e.preventDefault());
+
+      window.FarcadeSDK.on("play_again", () => {
+        resetGame();
+      });
+      window.FarcadeSDK.on("toggle_mute", (data) => {
+        setMuted(data.isMuted);
+      });
+
+      function updateSlotCounter() {
+        document.getElementById("current-slots").textContent = collectedTiles.length;
+        document.getElementById("max-slots").textContent = "7";
+      }
+
+      function showIntro() {
+        if (introShown || !isFirstTime) return;
+        introShown = true;
+        
+        const introScreen = document.getElementById('introScreen');
+        const gameContainer = document.getElementById('game-container');
+        
+        // Ensure intro is visible and game is hidden
+        introScreen.style.display = 'flex';
+        gameContainer.style.display = 'none';
+        
+        // Handle gif loading error
+        const introGif = document.getElementById('introGif');
+        introGif.onerror = () => {
+          console.warn('Failed to load intro gif');
+          hideIntro(); // Skip to game if gif fails to load
+        };
+        
+        // Set up click/tap to skip
+        const skipIntro = () => {
+          if (introTimer) {
+            clearTimeout(introTimer);
+            introTimer = null;
+          }
+          hideIntro();
+        };
+        
+        // Add event listeners for skipping
+        introScreen.addEventListener('click', skipIntro, { once: true });
+        introScreen.addEventListener('touchstart', skipIntro, { once: true, passive: true });
+        
+        // Auto-hide after 3 seconds
+        introTimer = setTimeout(() => {
+          hideIntro();
+        }, 3000);
+      }
+      
+      function hideIntro() {
+        const introScreen = document.getElementById('introScreen');
+        const gameContainer = document.getElementById('game-container');
+        
+        // Add fade-out animation
+        introScreen.classList.add('fade-out');
+        
+        // Wait for animation to complete then hide intro and show game
+        setTimeout(() => {
+          introScreen.style.display = 'none';
+          gameContainer.style.display = 'block';
+        }, 500); // Match the CSS animation duration
+      }
+      
+      function startGame() {
+        document.getElementById("menu").style.display = "none";
+        document.getElementById("game").style.display = "flex";
+        level = 1;
+        lives = 1;
+        score = 0;
+        generateBoard(level);
+        startTimer();
+        updateSlotCounter();
+        if (!isMuted) {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      }
+      function resetGame() {
+        clearInterval(timer);
+        clearTimeout(introTimer);
+        tiles = [];
+        collectedTiles = [];
+        moves = 0;
+        time = getTimeForLevel(level);
+        level = 1;
+        lives = 1;
+        score = 0;
+        isFirstTime = false; // Mark as not first time anymore
+        
+        // Skip intro and go directly to menu on restart
+        const introScreen = document.getElementById('introScreen');
+        const gameContainer = document.getElementById('game-container');
+        introScreen.style.display = 'none';
+        gameContainer.style.display = 'block';
+        
+        document.getElementById("game").style.display = "none";
+        document.getElementById("menu").style.display = "flex";
+        if (!isMuted) {
+          backgroundMusic.currentTime = 0;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      }
+      function setMuted(muted) {
+        isMuted = muted;
+        if (isMuted) {
+          backgroundMusic.pause();
+          trioSound.volume = 0;
+          victorySound.volume = 0;
+          clickSound.volume = 0;
+        } else {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+          trioSound.volume = 0.5;
+          victorySound.volume = 0.7;
+          clickSound.volume = 0.4;
+        }
+      }
+      function generateBoard(currentLevel) {
+        const canvas = document.getElementById("game-canvas");
+        canvas.innerHTML = "";
+        tiles = [];
+        collectedTiles = [];
+        const collectedArea = document.getElementById("collected-cards");
+        collectedArea.innerHTML =
+          '<div class="slot-counter"><span class="current" id="current-slots">0</span>/<span class="max" id="max-slots">7</span></div>';
+        moves = 0;
+        time = getTimeForLevel(level);
+        document.getElementById("level").textContent = level;
+        document.getElementById("score").textContent = score;
+        document.getElementById("time").textContent = time;
+        const config = levelConfig[Math.min(currentLevel - 1, levelConfig.length - 1)];
+        const baseLayerSize = config.baseTiles;
+        const totalTiles = config.totalTiles;
+        const tileTrios = [];
+        const triosNeeded = totalTiles / 3;
+        for (let i = 0; i < triosNeeded; i++) {
+          const imageUrl = cardImages[i % cardImages.length];
+          tileTrios.push(imageUrl, imageUrl, imageUrl);
+        }
+        shuffleArray(tileTrios);
+        let tileWidth = 64; // tăng từ 48
+        let tileHeight = 80; // tăng từ 64
+        let xSpacing = 96; // tăng từ 72
+        let ySpacing = 120; // tăng từ 96
+        const canvasRect = canvas.getBoundingClientRect();
+        const canvasHeight = canvasRect.height;
+        const canvasWidth = canvasRect.width;
+        const maxYHeight = config.height * ySpacing + (config.layers - 1) * 24;
+        const maxXWidth = config.width * xSpacing;
+        if (currentLevel >= 3 && (maxYHeight > canvasHeight || maxXWidth > canvasWidth)) {
+          const scaleFactor = Math.min(canvasHeight / maxYHeight, canvasWidth / maxXWidth, 0.8);
+          tileWidth *= scaleFactor;
+          tileHeight *= scaleFactor;
+          xSpacing *= scaleFactor;
+          ySpacing *= scaleFactor;
+        }
+        const boardWidth = config.width * xSpacing - xSpacing / 4;
+        const boardHeight = config.height * ySpacing - ySpacing / 4 + (config.layers - 1) * (24 * (tileHeight / 64));
+        const offsetX = (canvasWidth - boardWidth) / 2;
+        const offsetY = (canvasHeight - boardHeight) / 2;
+        let tileId = 0;
+        for (let y = 0; y < config.height && tileId < baseLayerSize; y++) {
+          for (let x = 0; x < config.width && tileId < baseLayerSize; x++) {
+            const tile = {
+              id: tileId,
+              imageUrl: tileTrios[tileId],
+              x: x,
+              y: y,
+              z: 0,
+              element: null,
+              free: true,
+            };
+            tiles.push(tile);
+            createTileElement(tile, offsetX, offsetY, tileWidth, tileHeight, xSpacing, ySpacing);
+            tileId++;
+          }
+        }
+        const positions = [];
+        for (let y = 0; y < config.height; y++) {
+          for (let x = 0; x < config.width; x++) {
+            positions.push({ x, y });
+          }
+        }
+        shuffleArray(positions);
+        let posIndex = 0;
+        for (let z = 1; z < config.layers && tileId < totalTiles; z++) {
+          const tilesToPlace = Math.min(baseLayerSize, totalTiles - tileId);
+          for (let i = 0; i < tilesToPlace && tileId < totalTiles; i++) {
+            const pos = positions[posIndex % positions.length];
+            posIndex++;
+            const tile = {
+              id: tileId,
+              imageUrl: tileTrios[tileId],
+              x: pos.x,
+              y: pos.y,
+              z: z,
+              element: null,
+              free: true,
+            };
+            tiles.push(tile);
+            createTileElement(tile, offsetX, offsetY, tileWidth, tileHeight, xSpacing, ySpacing);
+            tileId++;
+          }
+        }
+        updateTileStatus();
+        updateSlotCounter();
+      }
+      function createTileElement(tile, offsetX, offsetY, tileWidth, tileHeight, xSpacing, ySpacing) {
+        const canvas = document.getElementById("game-canvas");
+        const element = document.createElement("div");
+        element.className = "tile";
+        element.innerHTML = `<img src="${tile.imageUrl}" alt="Block">`;
+        element.style.width = `${tileWidth}px`;
+        element.style.height = `${tileHeight}px`;
+        element.style.left = `${tile.x * xSpacing + offsetX}px`;
+        element.style.top = `${tile.y * ySpacing + offsetY + tile.z * (24 * (tileHeight / 64))}px`;
+        element.style.transform = `translateZ(${tile.z * (24 * (tileHeight / 64))}px)`;
+        element.addEventListener("click", () => selectTile(tile));
+        canvas.appendChild(element);
+        tile.element = element;
+      }
+      function updateTileStatus() {
+        tiles.forEach((tile) => {
+          tile.free = !tiles.some((t) => t !== tile && t.z > tile.z && t.x === tile.x && t.y === tile.y);
+          tile.element.className = "tile" + (tile.free ? " free" : " blocked");
+        });
+        checkGameState();
+      }
+      function selectTile(tile) {
+        if (!tile.free) return;
+        if (collectedTiles.length < 7) {
+          if (!isMuted) {
+            clickSound.currentTime = 0;
+            clickSound.play();
+          }
+          moveToCollected(tile);
+          moves++;
+          updateStats();
+          checkTrio();
+          updateSlotCounter();
+          if (collectedTiles.length === 7) {
+            checkCollectedForLoss();
+          }
+        }
+      }
+      function moveToCollected(tile) {
+        tiles = tiles.filter((t) => t !== tile);
+        tile.element.remove();
+        collectedTiles.push(tile);
+        createCollectedTileElement(tile);
+        updateTileStatus();
+      }
+      function createCollectedTileElement(tile) {
+        const collectedArea = document.getElementById("collected-cards");
+        const element = document.createElement("div");
+        element.className = "collected-tile";
+        element.innerHTML = `<img src="${tile.imageUrl}" alt="Block">`;
+        element.style.left = `${(collectedTiles.length - 1) * 44}px`; // Giảm từ 58px xuống 44px
+        collectedArea.appendChild(element);
+        tile.collectedElement = element;
+      }
+      function checkTrio() {
+        const imageCounts = {};
+        collectedTiles.forEach((tile) => {
+          imageCounts[tile.imageUrl] = (imageCounts[tile.imageUrl] || 0) + 1;
+        });
+        for (const [imageUrl, count] of Object.entries(imageCounts)) {
+          if (count >= 3) {
+            const toRemove = collectedTiles.filter((t) => t.imageUrl === imageUrl).slice(0, 3);
+            toRemove.forEach((tile) => {
+              tile.collectedElement.style.animation = "trio-match 0.8s forwards";
+              setTimeout(() => tile.collectedElement.remove(), 800);
+            });
+            collectedTiles = collectedTiles.filter((t) => !toRemove.includes(t));
+            score += 50;
+            updateStats();
+            slideCollectedTilesLeft();
+            updateSlotCounter();
+            if (!isMuted) {
+              trioSound.volume = 0.5;
+              trioSound.currentTime = 0;
+              trioSound.play();
+            }
+            window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            checkVictory();
+            break;
+          }
+        }
+      }
+      function slideCollectedTilesLeft() {
+        collectedTiles.forEach((tile, index) => {
+          tile.collectedElement.style.left = `${index * 44}px`; // Giảm từ 58px xuống 44px
+        });
+      }
+      function checkCollectedForLoss() {
+        const imageCounts = {};
+        collectedTiles.forEach((tile) => {
+          imageCounts[tile.imageUrl] = (imageCounts[tile.imageUrl] || 0) + 1;
+        });
+        const canMakeTrio = Object.values(imageCounts).some((count) => count >= 3);
+        if (collectedTiles.length === 7 && !canMakeTrio) {
+          gameOver("No more moves possible!");
+        }
+      }
+      function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+      function getTimeForLevel(level) {
+        // Level 1: 40s, Level 2: 45s, Level 3: 50s, Level 4: 55s, etc.
+        return 40 + (level - 1) * 5;
+      }
+
+      function startTimer() {
+        clearInterval(timer);
+        time = getTimeForLevel(level);
+        document.getElementById("time").textContent = time;
+        timer = setInterval(() => {
+          time--;
+          document.getElementById("time").textContent = time;
+          if (time <= 0) {
+            gameOver("Time ran out!");
+          }
+        }, 1000);
+      }
+      function updateStats() {
+        document.getElementById("score").textContent = score;
+      }
+      function checkVictory() {
+        if (tiles.length === 0 && collectedTiles.length === 0) {
+          clearInterval(timer);
+          const remainingTime = time;
+          score += 1000 + remainingTime * 50;
+          if (!isMuted) {
+            victorySound.volume = 0.7;
+            victorySound.currentTime = 0;
+            victorySound.play();
+          }
+          window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+          level++;
+          if (level > levelConfig.length) {
+            gameOver("Congratulations! You completed all levels!");
+          } else {
+            showToast(`Level ${level - 1} Complete! Starting Level ${level}...`);
+            setTimeout(() => {
+              generateBoard(level);
+              startTimer();
+            }, 2000);
+          }
+        }
+      }
+      function checkGameState() {
+        const freeTiles = tiles.filter((t) => t.free);
+        const canMakeTrio = freeTiles.some(
+          (t1) =>
+            freeTiles.some((t2) => t1 !== t2 && t1.imageUrl === t2.imageUrl) ||
+            collectedTiles.some(
+              (t) =>
+                t.imageUrl === t1.imageUrl && collectedTiles.filter((ct) => ct.imageUrl === t.imageUrl).length >= 1,
+            ),
+        );
+        if (!canMakeTrio && freeTiles.length > 0 && collectedTiles.length < 7) {
+          gameOver("No more moves possible!");
+        }
+      }
+      function gameOver(reason) {
+        clearInterval(timer);
+        if (!isMuted) {
+          backgroundMusic.pause();
+          backgroundMusic.currentTime = 0;
+        }
+        showToast(reason);
+        setTimeout(() => {
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
+        }, 1000);
+      }
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.opacity = "1";
+        setTimeout(() => {
+          toast.style.opacity = "0";
+        }, 3000);
+      }
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          e.preventDefault();
+          const touch = e.touches[0];
+          const tileElement = document.elementFromPoint(touch.clientX, touch.clientY);
+          if (tileElement && tileElement.classList.contains("tile")) {
+            const tile = tiles.find((t) => t.element === tileElement);
+            if (tile) selectTile(tile);
+          }
+        },
+        { passive: false },
+      );
+
+      // Initialize game when DOM is ready
+      document.addEventListener("DOMContentLoaded", function () {
+        // Show intro first on initial load
+        if (isFirstTime) {
+          showIntro();
+        }
+        
+        const startBtn = document.getElementById("start-btn");
+        if (startBtn) {
+          // Click event
+          startBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            startGame();
+          });
+
+          // Touch event for mobile
+          startBtn.addEventListener("touchstart", function (e) {
+            e.preventDefault();
+            startGame();
+          });
+
+          // Prevent default touch behavior
+          startBtn.addEventListener("touchend", function (e) {
+            e.preventDefault();
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

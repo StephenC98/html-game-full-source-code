@@ -1,0 +1,1365 @@
+<!doctype html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ocean Cleanup Game</title>
+    <style>
+      /* Reset CSS */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      @font-face {
+        font-family: "PressStart2P";
+        src: url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+      }
+
+      :root {
+        --color-blue-dark: #1868b7;
+        --color-blue-mid: #2081e2;
+        --color-blue-light: #15b2e5;
+        --color-cyan: #2bcde4;
+        --color-bg: #e5e8eb;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        min-height: 100vh;
+        height: 100vh;
+        width: 100vw;
+        background: linear-gradient(to bottom, #1868b7, #2081e2, #15b2e5, #2bcde4, #e5e8eb);
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+      }
+
+      #game-container {
+        width: 100vw;
+        height: 100vh;
+        min-height: 100vh;
+        min-width: 100vw;
+        max-width: 100vw;
+        max-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        background: none;
+      }
+
+      /* Xoá style cũ của #info-panel và tạo style mới */
+      #info-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 28px;
+        background: rgba(255,255,255,0.92);
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-evenly;
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 0.85em;
+        z-index: 1000;
+        padding: 0;
+        margin: 0;
+        border-radius: 0 0 8px 8px;
+        box-shadow: none;
+        gap: 0;
+      }
+      #info-panel .info-item {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+        font-weight: 500;
+        color: #1868b7;
+        padding: 0 6px;
+        white-space: nowrap;
+      }
+      #info-panel .info-label {
+        color: #2081e2;
+        font-weight: 400;
+        margin-right: 2px;
+        font-size: 0.97em;
+      }
+      #info-panel .info-value {
+        font-weight: 700;
+        color: #1868b7;
+        font-size: 1em;
+        min-width: 18px;
+        text-align: center;
+        background: none;
+        padding: 0;
+      }
+      @media (max-width: 600px) {
+        #info-panel {
+          font-size: 0.75em;
+          height: 22px;
+        }
+        #info-panel .info-item {
+          padding: 0 2px;
+        }
+      }
+
+      #info-panel::before,
+      #info-panel::after {
+        display: none;
+      }
+
+      #info-panel span {
+        display: flex;
+        align-items: center;
+        font-size: 0.95em;
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0.1px;
+        min-width: unset;
+        justify-content: flex-start;
+        gap: 2px;
+        margin: 0 2px;
+      }
+
+      #info-panel span span {
+        margin-left: 2px;
+        font-size: 1em;
+        font-weight: 700;
+        text-transform: none;
+        padding: 0 4px;
+        border-radius: 3px;
+        background-color: rgba(255, 255, 255, 0.7);
+        min-width: 20px;
+        text-align: center;
+        line-height: 1.2;
+      }
+
+      #target-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      #score-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      #lives-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+        min-width: 28px;
+        text-align: center;
+      }
+
+      #timer-display {
+        color: #333333;
+        border: 1px solid #cfc2ab;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+          border-color: #cfc2ab;
+        }
+        50% {
+          transform: scale(1.05);
+          border-color: #f44336;
+        }
+        100% {
+          transform: scale(1);
+          border-color: #cfc2ab;
+        }
+      }
+
+      .timer-warning {
+        animation: pulse 1s infinite;
+      }
+
+      #game-board-container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-grow: 1;
+        overflow: hidden;
+        padding: 0;
+        background: none;
+      }
+
+      #game-board {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        border: none;
+        border-radius: 0;
+        background: none;
+        overflow: hidden;
+      }
+
+      /* Sun */
+      .sun {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        width: 60px;
+        height: 60px;
+        background: radial-gradient(circle, #ffd700, #ffa500);
+        border-radius: 50%;
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        z-index: 5;
+        animation: sunGlow 3s ease-in-out infinite alternate;
+      }
+
+      @keyframes sunGlow {
+        0% {
+          box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+        100% {
+          box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+        }
+      }
+
+      /* Clouds */
+      .cloud {
+        position: absolute;
+        background: white;
+        border-radius: 50px;
+        opacity: 0.8;
+        z-index: 3;
+        animation: cloudFloat linear infinite;
+      }
+
+      .cloud::before,
+      .cloud::after {
+        content: "";
+        position: absolute;
+        background: white;
+        border-radius: 50%;
+      }
+
+      .cloud1 {
+        width: 80px;
+        height: 40px;
+        top: 40px;
+        left: 20px;
+        animation-duration: 20s;
+      }
+
+      .cloud1::before {
+        width: 50px;
+        height: 50px;
+        top: -25px;
+        left: 10px;
+      }
+
+      .cloud1::after {
+        width: 40px;
+        height: 40px;
+        top: -20px;
+        right: 10px;
+      }
+
+      .cloud2 {
+        width: 60px;
+        height: 30px;
+        top: 80px;
+        left: 150px;
+        animation-duration: 25s;
+      }
+
+      .cloud2::before {
+        width: 35px;
+        height: 35px;
+        top: -17px;
+        left: 8px;
+      }
+
+      .cloud2::after {
+        width: 30px;
+        height: 30px;
+        top: -15px;
+        right: 8px;
+      }
+
+      .cloud3 {
+        width: 70px;
+        height: 35px;
+        top: 120px;
+        left: 300px;
+        animation-duration: 30s;
+      }
+
+      .cloud3::before {
+        width: 45px;
+        height: 45px;
+        top: -22px;
+        left: 12px;
+      }
+
+      .cloud3::after {
+        width: 35px;
+        height: 35px;
+        top: -17px;
+        right: 10px;
+      }
+
+      @keyframes cloudFloat {
+        0% {
+          transform: translateX(-100px);
+        }
+        100% {
+          transform: translateX(calc(100vw + 100px));
+        }
+      }
+
+      /* Trash Objects */
+      .trash-object {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        cursor: none; /* Ẩn cursor mặc định */
+        transition: transform 0.1s;
+        z-index: 10;
+        animation: objectFall linear;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        /* Thêm hitbox lớn hơn cho dễ click - bằng kích thước lưới */
+        padding: 0;
+        margin: 0;
+      }
+
+      .trash-object:hover {
+        transform: scale(1.1);
+      }
+
+      .trash-object.caught {
+        animation: catchEffect 0.3s ease-out;
+      }
+
+      /* Thêm hiệu ứng glow nhẹ khi hover */
+      .trash-object:hover::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: radial-gradient(circle, rgba(76, 175, 80, 0.2), transparent);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      @keyframes catchEffect {
+        0% {
+          transform: scale(1.2);
+          filter: brightness(1.2) drop-shadow(0 0 8px rgba(76, 175, 80, 0.8));
+        }
+        50% {
+          transform: scale(0.8);
+          filter: brightness(1.5) drop-shadow(0 0 12px rgba(76, 175, 80, 1));
+        }
+        100% {
+          transform: scale(1);
+          filter: brightness(1) drop-shadow(0 0 0px rgba(76, 175, 80, 0));
+        }
+      }
+
+      @keyframes scoreFloat {
+        0% {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-50px) scale(1.2);
+          opacity: 0;
+        }
+      }
+
+      @keyframes objectFall {
+        from {
+          transform: translateY(-50px);
+        }
+        to {
+          transform: translateY(calc(100vh + 50px));
+        }
+      }
+
+      /* Trash Types with new assets */
+      .trash-asset1 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/1-JWyX71QNv7p181Pbpq5rgip2m7XSUa.png?0hZH");
+      }
+
+      .trash-asset2 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/3-UZBTLc2L9gE0ygEdXvmimSkgbta9Cd.png?dylk");
+      }
+
+      .trash-asset3 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/4-kpUwScfxHbdng43Bmc82LPeks5ESGC.png?yZOv");
+      }
+
+      .trash-asset4 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/5-RZ61d5AVOVEro1cQSMjchCf6XgPvKL.png?82B8");
+      }
+
+      .trash-asset5 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/6-npz69bzm3xkkZMfA3ZC4Ippch1aXb6.png?W9F4");
+      }
+
+      .trash-asset6 {
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/2-cMrMaLHK6EbqhY2UcU3Zj94ScP872J.png?pPZm");
+      }
+
+      /* Boat */
+      .boat {
+        position: absolute;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30vw;
+        max-width: 30vw;
+        min-width: 300px;
+        height: 132px;
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/3-XpZKb9ibx3Ap4FJiDDPpGpXCHhgW6P.png?hcOF");
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        z-index: 7;
+        animation: boatFloat 3s ease-in-out infinite;
+      }
+
+      @keyframes boatFloat {
+        0%,
+        100% {
+          transform: translateX(-50%) translateY(0px);
+        }
+        50% {
+          transform: translateX(-50%) translateY(-5px);
+        }
+      }
+
+      /* Splash effect */
+      .splash {
+        position: absolute;
+        bottom: 120px;
+        width: 60px;
+        height: 20px;
+        background: radial-gradient(ellipse, rgba(255, 255, 255, 0.8), transparent);
+        border-radius: 50%;
+        animation: splashEffect 0.5s ease-out forwards;
+        z-index: 15;
+      }
+
+      @keyframes splashEffect {
+        0% {
+          transform: scale(0);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.5);
+          opacity: 0.8;
+        }
+        100% {
+          transform: scale(2);
+          opacity: 0;
+        }
+      }
+
+      .game-over {
+        pointer-events: none;
+        opacity: 0.7;
+      }
+
+      /* Custom cursor - Lưới bắt */
+      .custom-cursor {
+        position: fixed;
+        width: 60px;
+        height: 60px;
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/luoi-eC4geub1JszEVBmr4Mm1NPBjuLX70p.png?1tsa");
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        transition: transform 0.1s ease;
+        opacity: 0;
+      }
+
+      .custom-cursor.active {
+        opacity: 1;
+      }
+
+      .custom-cursor.catching {
+        transform: translate(-50%, -50%) scale(1.2);
+        filter: brightness(1.3) drop-shadow(0 0 8px rgba(76, 175, 80, 0.8));
+      }
+
+      /* Ẩn cursor mặc định khi di chuyển trong game board */
+      #game-board {
+        cursor: none;
+      }
+
+      /* Hiển thị cursor mặc định khi không trong game */
+      body {
+        cursor: auto;
+      }
+
+      #surrender-button {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 40px;
+        height: 40px;
+        background-color: #f44336;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+        z-index: 1000;
+      }
+
+      #surrender-button:hover {
+        transform: scale(1.1);
+        background-color: #d32f2f;
+      }
+
+      #surrender-button:active {
+        transform: scale(0.95);
+      }
+
+      #surrender-button::before {
+        content: "🏳️";
+        font-size: 20px;
+      }
+
+      /* Tutorial Popup Styles */
+      .tutorial-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+      }
+
+      .tutorial-popup {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        max-width: 340px;
+        width: 90%;
+        z-index: 1001;
+      }
+
+      .tutorial-title {
+        text-align: center;
+        font-size: 22px;
+        color: #4caf50;
+        margin-bottom: 15px;
+        font-weight: 600;
+      }
+
+      .tutorial-section {
+        margin: 10px 0;
+        text-align: center;
+      }
+
+      .tutorial-section.main-rule {
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+      }
+
+      .tutorial-section p {
+        margin: 5px 0 10px 0;
+        font-size: 14px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      .tutorial-button {
+        display: block;
+        width: 80%;
+        margin: 20px auto 0;
+        padding: 12px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .tutorial-button:hover {
+        background-color: #45a049;
+        transform: scale(1.05);
+      }
+
+      .tutorial-rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 5px 0;
+        gap: 8px;
+      }
+
+      .tutorial-rule .trash-example {
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        background-color: #f5f5f5;
+        padding: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+
+      .tutorial-rule .arrow-icon {
+        font-size: 24px;
+        color: #2196f3;
+      }
+
+      @media (max-width: 600px) {
+        #info-panel {
+          gap: 4px;
+          padding: 1px 1px;
+          max-width: 100vw;
+          font-size: 0.78em;
+          height: 26px;
+        }
+        #info-panel span {
+          font-size: 0.9em;
+        }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+  </head>
+  <body>
+    <div class="tutorial-overlay" id="tutorialOverlay"></div>
+    <div class="tutorial-popup" id="tutorialPopup">
+      <h2 class="tutorial-title">Ocean Cleanup</h2>
+
+      <div class="tutorial-section main-rule">
+        <p>Click on falling trash to clean the ocean!</p>
+        <div class="tutorial-rule">
+          <div class="trash-example trash-asset1"></div>
+          <span class="tutorial-icon arrow-icon">↓</span>
+          <span style="font-size: 24px">💧</span>
+        </div>
+      </div>
+
+      <div class="tutorial-section">
+        <p>• Collect trash before it reaches the ocean</p>
+        <p>• Reach your target score within the time limit</p>
+        <p>• Each round gets more challenging</p>
+        <p>• Help save our oceans! 🌊</p>
+      </div>
+
+      <button class="tutorial-button" id="startGameButton">Start Cleaning!</button>
+    </div>
+
+    <div id="game-container">
+      <div id="info-panel">
+        <div class="info-item"><span class="info-label">Target</span><span class="info-value" id="target-display">50</span></div>
+        <div class="info-item"><span class="info-label">Score</span><span class="info-value" id="score-display">0</span></div>
+        <div class="info-item"><span class="info-label">Lives</span><span class="info-value" id="lives-display">3</span></div>
+        <div class="info-item"><span class="info-label">Time</span><span class="info-value" id="timer-display">30</span><span style="font-size:0.9em;">s</span></div>
+      </div>
+      <div id="game-board-container">
+        <div id="game-board">
+          <!-- Sun -->
+          <div class="sun"></div>
+
+          <!-- Clouds -->
+          <div class="cloud cloud1"></div>
+          <div class="cloud cloud2"></div>
+          <div class="cloud cloud3"></div>
+
+          <!-- Boat -->
+          <div class="boat"></div>
+        </div>
+      </div>
+    </div>
+    <button id="surrender-button" title="Surrender"></button>
+    
+    <!-- Custom cursor element -->
+    <div class="custom-cursor" id="customCursor"></div>
+
+    <script>
+      // Game configuration - Cân bằng độ khó hơn
+      const ROUND_CONFIG = [
+        { target: 50, time: 35, spawnRate: 2200 }, // Round 1 - Dễ hơn
+        { target: 80, time: 35, spawnRate: 2000 }, // Round 2
+        { target: 120, time: 35, spawnRate: 1800 }, // Round 3
+        { target: 160, time: 35, spawnRate: 1600 }, // Round 4
+        { target: 200, time: 35, spawnRate: 1400 }, // Round 5
+        { target: 250, time: 35, spawnRate: 1200 }, // Round 6
+        { target: 300, time: 35, spawnRate: 1000 }, // Round 7
+        { target: 350, time: 35, spawnRate: 900 }, // Round 8
+        { target: 400, time: 35, spawnRate: 800 }, // Round 9
+        { target: 500, time: 35, spawnRate: 700 }, // Round 10
+      ];
+
+      // Trash types with new assets and properties - Cân bằng tốc độ
+      const TRASH_TYPES = [
+        { class: "trash-asset1", points: 5, speedMultiplier: 0.7, name: "Asset1" },
+        { class: "trash-asset2", points: 5, speedMultiplier: 0.7, name: "Asset2" },
+        { class: "trash-asset3", points: 5, speedMultiplier: 0.7, name: "Asset3" },
+        { class: "trash-asset4", points: 5, speedMultiplier: 0.7, name: "Asset4" },
+        { class: "trash-asset5", points: 10, speedMultiplier: 1.2, name: "Asset5" },
+        { class: "trash-asset6", points: 20, speedMultiplier: 1.8, name: "Asset6" },
+      ];
+
+      // Game state variables
+      let currentRound = 1;
+      let score = 0;
+      let lives = 3;
+      let timerValue = 0;
+      let timerInterval = null;
+      let spawnInterval = null;
+      let isMuted = false;
+      let isGameActive = false;
+      let fallingObjects = [];
+
+      let currentBaseSpeed = 100;
+
+      // Sound effects
+      const sounds = {
+        start: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/start%20game-JQRyvQH25hvqlMBqsgbhUNcq4J3daH.wav?xjh8",
+        ),
+        catch: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/remove-QrV1l6YtmlCoTsLB61yi2oEo4lvuQ4.wav?3diY",
+        ),
+        splash: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/place-tlIFt3CHaJccFgIsZ25bZl4KRoD5iT.wav?WR1l",
+        ),
+        gameResult: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/gameresult-5KCj2fKvUHmRlDmLU8eIMdxVBcmu0K.wav?bBqz",
+        ),
+        click: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/click-dcKBLHPMe5P8qGam5NXbtkqT7w38N6.wav?E0y6",
+        ),
+        bonus: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/qeKDsHIqjaCV/level%20up-B3XySlPohRZHqvMnDalcKsggyG1LJf.wav?Aq1O",
+        ),
+      };
+
+      // Function to play sound
+      function playSound(soundName) {
+        if (sounds[soundName] && !isMuted) {
+          sounds[soundName].currentTime = 0;
+          sounds[soundName].play().catch((e) => console.log("Error playing sound:", e));
+        }
+      }
+
+      // Initialize Farcade SDK
+      function initializeFarcade() {
+        try {
+          // Initialize SDK
+          const sdk = window.FarcadeSDK;
+          // Ready Check
+          sdk.singlePlayer.actions.ready();
+          console.log("Farcade SDK: Game ready");
+          // Play Again handler
+          sdk.on("play_again", () => {
+            console.log("Farcade SDK: Play again requested - Resetting game state...");
+
+            // Reset game state
+            if (timerInterval) {
+              clearInterval(timerInterval);
+              timerInterval = null;
+            }
+            if (spawnInterval) {
+              clearInterval(spawnInterval);
+              spawnInterval = null;
+            }
+
+            clearAllObjects();
+            score = 0;
+            lives = 3;
+            currentRound = 1;
+            timerValue = 0;
+            isGameActive = false;
+
+            scoreDisplay.textContent = score;
+            livesDisplay.textContent = lives;
+            targetDisplay.textContent = ROUND_CONFIG[currentRound - 1].target;
+            gameBoardElement.classList.remove("game-over");
+
+            showTutorial();
+            console.log("Game reset complete for Play Again.");
+          });
+          // Mute handler
+          sdk.on("toggle_mute", (data) => {
+            if (data && typeof data.isMuted === "boolean") {
+              isMuted = data.isMuted;
+              Object.values(sounds).forEach((sound) => {
+                sound.muted = isMuted;
+              });
+            }
+          });
+          // Game Start
+          sdk.singlePlayer.actions.gameStart({
+            gameId: "ocean-cleanup-game",
+            gameName: "Ocean Cleanup Game",
+            gameVersion: "1.0.0",
+            gameDescription: "A game where players collect falling trash to clean the ocean",
+            gameInstructions: "Click on falling trash to collect it before it reaches the ocean!",
+          });
+
+          addHapticFeedback();
+        } catch (error) {
+          console.error("Error initializing Farcade SDK:", error);
+        }
+      }
+
+      // Add haptic feedback
+      function addHapticFeedback() {
+        if (!window.FarcadeSDK) return;
+        const sdk = window.FarcadeSDK;
+
+        // Override object click with haptic feedback
+        const originalHandleObjectClick = handleObjectClick;
+        handleObjectClick = function (event) {
+          originalHandleObjectClick(event);
+          try {
+            sdk.singlePlayer.actions.hapticFeedback();
+          } catch (e) {
+            console.warn("Haptic feedback failed:", e);
+          }
+        };
+      }
+
+      // DOM elements
+      const gameBoardElement = document.getElementById("game-board");
+      const targetDisplay = document.getElementById("target-display");
+      const scoreDisplay = document.getElementById("score-display");
+      const livesDisplay = document.getElementById("lives-display");
+      const timerDisplay = document.getElementById("timer-display");
+      const customCursor = document.getElementById("customCursor");
+
+      // Initialize game
+      function initGame() {
+        console.log("Initializing new game");
+        showTutorial();
+      }
+
+      // Show tutorial
+      function showTutorial() {
+        const overlay = document.getElementById("tutorialOverlay");
+        const popup = document.getElementById("tutorialPopup");
+        const startButton = document.getElementById("startGameButton");
+
+        // Remove any existing click listeners
+        const newStartButton = startButton.cloneNode(true);
+        startButton.parentNode.replaceChild(newStartButton, startButton);
+
+        overlay.style.display = "block";
+        popup.style.display = "block";
+
+        newStartButton.addEventListener("click", () => {
+          overlay.style.display = "none";
+          popup.style.display = "none";
+          startNewGame();
+        });
+      }
+
+      // Start new game
+      function startNewGame() {
+        // Reset all game state
+        clearAllObjects();
+        score = 0;
+        lives = 3;
+        currentRound = 1;
+        timerValue = 0;
+        timerInterval = null;
+        spawnInterval = null;
+        isGameActive = true;
+
+        // Reset UI elements
+        scoreDisplay.textContent = score;
+        livesDisplay.textContent = lives;
+        targetDisplay.textContent = ROUND_CONFIG[currentRound - 1].target;
+        timerDisplay.textContent = ROUND_CONFIG[currentRound - 1].time;
+        gameBoardElement.classList.remove("game-over");
+
+        // Kích hoạt custom cursor
+        if (customCursor) {
+          customCursor.classList.add("active");
+        }
+
+        // Add event listeners
+        addEventListeners();
+
+        // Start the game
+        startRound(currentRound);
+
+        // Play start sound
+        playSound("start");
+
+        // Initialize Farcade SDK
+        initializeFarcade();
+      }
+
+      // Start round
+      function startRound(roundNumber) {
+        currentRound = roundNumber;
+        const config = ROUND_CONFIG[roundNumber - 1];
+        const { target, time } = config;
+        // Update UI
+        targetDisplay.textContent = target;
+        timerDisplay.textContent = time;
+
+        // Update base speed for falling objects (increase 5% per round thay vì 10%)
+        currentBaseSpeed = 100 * Math.pow(1.05, roundNumber - 1);
+
+        // Start timer
+        if (timerInterval) {
+          clearInterval(timerInterval);
+        }
+        startTimer(time);
+
+        // Start spawning objects
+        if (spawnInterval) {
+          clearInterval(spawnInterval);
+        }
+        startSpawning();
+      }
+
+      // Start spawning objects
+      function startSpawning() {
+        const config = ROUND_CONFIG[currentRound - 1];
+        const { spawnRate } = config;
+
+        spawnInterval = setInterval(() => {
+          if (isGameActive) {
+            spawnObject();
+          }
+        }, spawnRate);
+      }
+
+      // Spawn a new falling object
+      function spawnObject() {
+        const gameBoard = document.getElementById("game-board");
+        const gameBoardRect = gameBoard.getBoundingClientRect();
+
+        const object = document.createElement("div");
+        object.className = "trash-object";
+
+        // Random position at top
+        const x = Math.random() * (gameBoardRect.width - 60);
+        object.style.left = x + "px";
+        object.style.top = "-60px";
+
+        // Random trash type
+        const trashType = TRASH_TYPES[Math.floor(Math.random() * TRASH_TYPES.length)];
+        object.classList.add(trashType.class);
+        object.dataset.type = trashType.name;
+        object.dataset.points = trashType.points;
+
+        // Speed based on trash type, baseSpeed increases each round
+        const speedMultiplier = trashType.speedMultiplier;
+        const baseSpeed = currentBaseSpeed;
+        const fallDuration = (gameBoardRect.height + 40) / (baseSpeed * speedMultiplier);
+
+        object.style.animationDuration = fallDuration + "s";
+        object.dataset.speed = speedMultiplier;
+
+        gameBoard.appendChild(object);
+
+        // Add to tracking array
+        const objectData = {
+          element: object,
+          startTime: Date.now(),
+          fallDuration: fallDuration * 1000,
+          type: trashType.name,
+          speed: speedMultiplier,
+          points: trashType.points,
+        };
+        fallingObjects.push(objectData);
+
+        // Remove object when it touches the water line (bottom of boat)
+        const waterLine = 80; // px from bottom, same as .boat bottom
+        const objectHeight = parseFloat(object.style.height) || 60;
+        const fallDistance = gameBoardRect.height - waterLine + objectHeight / 2;
+        const fallTime = (fallDistance / (baseSpeed * speedMultiplier)) * 1000;
+        setTimeout(() => {
+          if (object.parentNode) {
+            // Splash at the exact y where the object touches the water line
+            const splashY = waterLine;
+            const splashX = parseFloat(object.style.left) || 0;
+            createSplashEffect(splashX, splashY, true);
+            playSound("splash");
+            object.remove();
+            fallingObjects = fallingObjects.filter((obj) => obj.element !== object);
+            // Lose a life if object falls into water line
+            if (isGameActive) {
+              loseLife();
+            }
+          }
+        }, fallTime);
+      }
+
+      // Lose a life
+      function loseLife() {
+        lives--;
+        updateLivesDisplay();
+
+        if (lives <= 0) {
+          handleGameOver();
+        }
+      }
+
+      // Update lives display
+      function updateLivesDisplay() {
+        livesDisplay.textContent = lives;
+      }
+
+      // Create splash effect
+      function createSplashEffect(x, y, big = false) {
+        const splash = document.createElement("div");
+        splash.className = "splash";
+        splash.style.left = x + "px";
+        splash.style.bottom = y + "px";
+        if (big) {
+          splash.style.width = "80px";
+          splash.style.height = "40px";
+          splash.style.background = "radial-gradient(ellipse, rgba(255,255,255,0.95), transparent)";
+        }
+        splash.style.position = "absolute";
+        splash.style.pointerEvents = "none";
+        splash.style.zIndex = 20;
+        gameBoardElement.appendChild(splash);
+        setTimeout(() => {
+          if (splash.parentNode) {
+            splash.remove();
+          }
+        }, 700);
+      }
+
+      // Handle object click - Cải thiện detection
+      function handleObjectClick(event) {
+        const object = event.target;
+        if (!object.classList.contains("trash-object") || !isGameActive) return;
+
+        // Thêm visual feedback ngay lập tức - hiệu ứng nháy xanh lá
+        object.style.transform = "scale(1.2)";
+        object.style.filter = "brightness(1.3) drop-shadow(0 0 10px rgba(76, 175, 80, 0.9))";
+        
+        // Hiệu ứng lưới bắt thành công
+        if (customCursor) {
+          customCursor.classList.add("catching");
+          setTimeout(() => {
+            customCursor.classList.remove("catching");
+          }, 300);
+        }
+        
+        playSound("click");
+
+        // Add catch effect
+        object.classList.add("caught");
+        playSound("catch");
+
+        // Get points from the object
+        const points = parseInt(object.dataset.points) || 5;
+
+        // Thêm hiệu ứng điểm số
+        showScoreEffect(event.clientX, event.clientY, points);
+
+        // Remove object
+        setTimeout(() => {
+          if (object.parentNode) {
+            object.remove();
+            fallingObjects = fallingObjects.filter((obj) => obj.element !== object);
+          }
+        }, 300);
+
+        // Add score
+        score += points;
+        scoreDisplay.textContent = score;
+
+        // Check if target reached
+        const config = ROUND_CONFIG[currentRound - 1];
+        if (score >= config.target) {
+          if (currentRound < ROUND_CONFIG.length) {
+            // Next round
+            playSound("bonus");
+            currentRound++;
+            startRound(currentRound);
+          } else {
+            // Game completed
+            playSound("bonus");
+            handleGameWin();
+          }
+        }
+      }
+
+      // Thêm hiệu ứng hiển thị điểm số
+      function showScoreEffect(x, y, points) {
+        const scoreEffect = document.createElement("div");
+        scoreEffect.textContent = "+" + points;
+        scoreEffect.style.position = "fixed";
+        scoreEffect.style.left = x + "px";
+        scoreEffect.style.top = y + "px";
+        scoreEffect.style.color = "#4CAF50";
+        scoreEffect.style.fontSize = "24px";
+        scoreEffect.style.fontWeight = "bold";
+        scoreEffect.style.pointerEvents = "none";
+        scoreEffect.style.zIndex = "1000";
+        scoreEffect.style.animation = "scoreFloat 1s ease-out forwards";
+        document.body.appendChild(scoreEffect);
+        
+        setTimeout(() => {
+          if (scoreEffect.parentNode) {
+            scoreEffect.remove();
+          }
+        }, 1000);
+      }
+
+      // Handle game win
+      function handleGameWin() {
+        isGameActive = false;
+        if (timerInterval) clearInterval(timerInterval);
+        if (spawnInterval) clearInterval(spawnInterval);
+
+        gameBoardElement.classList.add("game-over");
+        playSound("gameResult");
+
+        try {
+          const sdk = window.FarcadeSDK;
+          sdk.singlePlayer.actions.gameOver({
+            score: score,
+            gameState: {
+              round: currentRound,
+              timeRemaining: timerValue,
+              lives: lives,
+              isCompleted: true,
+            },
+          });
+          console.log("Farcade SDK: Game won with score", score);
+        } catch (error) {
+          console.error("Error reporting game win to Farcade SDK:", error);
+        }
+      }
+
+      // Clear all objects
+      function clearAllObjects() {
+        const objects = document.querySelectorAll(".trash-object");
+        objects.forEach((obj) => obj.remove());
+        fallingObjects = [];
+      }
+
+      // Start timer
+      function startTimer(timeLimit) {
+        timerValue = timeLimit;
+        timerDisplay.textContent = timerValue;
+
+        timerInterval = setInterval(() => {
+          timerValue--;
+          timerDisplay.textContent = timerValue;
+
+          if (timerValue <= 10) {
+            timerDisplay.classList.add("timer-warning");
+          } else {
+            timerDisplay.classList.remove("timer-warning");
+          }
+
+          if (timerValue <= 0) {
+            clearInterval(timerInterval);
+            timerDisplay.textContent = 0;
+            isGameActive = false;
+            handleGameOver();
+          }
+        }, 1000);
+      }
+
+      // Add event listeners
+      function addEventListeners() {
+        gameBoardElement.addEventListener("click", handleObjectClick);
+        
+        // Custom cursor events
+        setupCustomCursor();
+        
+        window.addEventListener("resize", () => {
+          // Recalculate positions on resize
+          const gameBoardRect = gameBoardElement.getBoundingClientRect();
+          fallingObjects.forEach((obj) => {
+            if (obj.element.parentNode) {
+              const currentTop = parseFloat(obj.element.style.top);
+              const newTop = Math.min(currentTop, gameBoardRect.height - 80);
+              obj.element.style.top = newTop + "px";
+            }
+          });
+        });
+
+        document.getElementById("surrender-button").addEventListener("click", () => {
+          handleSurrender();
+          isGameActive = false;
+          if (timerInterval) {
+            clearInterval(timerInterval);
+          }
+          if (spawnInterval) {
+            clearInterval(spawnInterval);
+          }
+        });
+      }
+
+      // Setup custom cursor functionality
+      function setupCustomCursor() {
+        let isInGameArea = false;
+
+        // Mouse events for desktop
+        gameBoardElement.addEventListener("mouseenter", () => {
+          isInGameArea = true;
+          customCursor.classList.add("active");
+        });
+
+        gameBoardElement.addEventListener("mouseleave", () => {
+          isInGameArea = false;
+          customCursor.classList.remove("active");
+          customCursor.classList.remove("catching");
+        });
+
+        document.addEventListener("mousemove", (e) => {
+          if (isInGameArea && isGameActive) {
+            customCursor.style.left = e.clientX + "px";
+            customCursor.style.top = e.clientY + "px";
+          }
+        });
+
+        // Touch events for mobile
+        gameBoardElement.addEventListener("touchstart", (e) => {
+          if (isGameActive) {
+            const touch = e.touches[0];
+            customCursor.style.left = touch.clientX + "px";
+            customCursor.style.top = touch.clientY + "px";
+            customCursor.classList.add("active");
+            customCursor.classList.add("catching");
+          }
+        });
+
+        gameBoardElement.addEventListener("touchmove", (e) => {
+          if (isGameActive) {
+            const touch = e.touches[0];
+            customCursor.style.left = touch.clientX + "px";
+            customCursor.style.top = touch.clientY + "px";
+          }
+        });
+
+        gameBoardElement.addEventListener("touchend", () => {
+          customCursor.classList.remove("catching");
+        });
+
+        // Click/touch feedback
+        gameBoardElement.addEventListener("mousedown", () => {
+          if (isInGameArea && isGameActive) {
+            customCursor.classList.add("catching");
+          }
+        });
+
+        gameBoardElement.addEventListener("mouseup", () => {
+          customCursor.classList.remove("catching");
+        });
+      }
+
+      // Handle game over
+      function handleGameOver() {
+        isGameActive = false;
+        if (timerInterval) clearInterval(timerInterval);
+        if (spawnInterval) clearInterval(spawnInterval);
+
+        gameBoardElement.classList.add("game-over");
+        
+        // Ẩn custom cursor khi game over
+        if (customCursor) {
+          customCursor.classList.remove("active");
+          customCursor.classList.remove("catching");
+        }
+        
+        playSound("gameResult");
+
+        try {
+          const sdk = window.FarcadeSDK;
+          sdk.singlePlayer.actions.gameOver({
+            score: score,
+            gameState: {
+              round: currentRound,
+              timeRemaining: timerValue,
+              lives: lives,
+              isCompleted: false,
+            },
+          });
+          console.log("Farcade SDK: Game over reported with score", score);
+        } catch (error) {
+          console.error("Error reporting game over to Farcade SDK:", error);
+        }
+      }
+
+      // Handle surrender
+      function handleSurrender() {
+        isGameActive = false;
+        if (timerInterval) clearInterval(timerInterval);
+        if (spawnInterval) clearInterval(spawnInterval);
+
+        gameBoardElement.classList.add("game-over");
+        playSound("gameResult");
+
+        try {
+          const sdk = window.FarcadeSDK;
+          sdk.singlePlayer.actions.gameOver({
+            score: score,
+            gameState: {
+              round: currentRound,
+              timeRemaining: timerValue,
+              lives: lives,
+              isCompleted: false,
+              isSurrendered: true,
+            },
+          });
+          console.log("Farcade SDK: Game surrendered with score", score);
+        } catch (error) {
+          console.error("Error reporting surrender to Farcade SDK:", error);
+        }
+      }
+
+      // Initialize game and add event listeners
+      addEventListeners();
+      initGame();
+    </script>
+  </body>
+</html>

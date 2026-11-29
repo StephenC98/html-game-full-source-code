@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Think Quick</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <!-- Google Fonts: Quicksand -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      /* General Styles */
+      body {
+        font-family: "Quicksand", Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+        text-shadow: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      .container {
+        text-align: center;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 0;
+        margin-top: 40px;
+        background: none;
+        box-shadow: none;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        color: #ff6f61;
+        margin-top: 32px;
+      }
+
+      #target {
+        font-size: 2.6rem;
+        margin: 60px 0 30px 0;
+        font-weight: bold;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.5em;
+      }
+
+      #targetColor {
+        font-size: 2.6rem;
+        font-weight: bold;
+        display: inline-block;
+        margin: 0;
+        color: #fff;
+        letter-spacing: 2px;
+        font-family: "Quicksand", Arial, sans-serif;
+        text-shadow: 0 2px 8px #000a;
+      }
+
+      .hud {
+        position: fixed;
+        top: 18px;
+        right: 32px;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        background: rgba(24, 24, 24, 0.7);
+        border-radius: 10px;
+        padding: 8px 16px;
+        min-width: 90px;
+        user-select: none;
+      }
+
+      /* Game Grid */
+      #game {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+      }
+
+      .tile {
+        width: 100px;
+        height: 100px;
+        background: #444;
+        cursor: pointer;
+        border-radius: 15px;
+        transition:
+          transform 0.15s cubic-bezier(0.4, 2, 0.6, 1),
+          box-shadow 0.15s,
+          background 0.2s;
+      }
+
+      .tile:hover {
+        transform: scale(1.1);
+      }
+
+      .tile.clicked {
+        transform: scale(1.18);
+        box-shadow: 0 0 20px 5px #fff8;
+        filter: brightness(1.3);
+        z-index: 10;
+      }
+
+      .tile.flash {
+        animation: flashTile 0.25s;
+      }
+
+      @keyframes flashTile {
+        0% {
+          filter: brightness(1.5);
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
+
+      /* Power-Up Button */
+      #powerUp {
+        margin: 20px;
+        padding: 10px 20px;
+        font-size: 1rem;
+        background: #ff6f61;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+
+      #powerUp:hover {
+        background: #ff3b2f;
+      }
+
+      /* Custom Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.85);
+        justify-content: center;
+        align-items: center;
+        z-index: 3000;
+        flex-direction: column;
+      }
+
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-content {
+        background: none;
+        padding: 0;
+        border-radius: 0;
+        text-align: center;
+        box-shadow: none;
+      }
+
+      .newgame-btn {
+        font-size: 2em;
+        padding: 0.5em 2em;
+        border-radius: 1em;
+        background: #ff6f61;
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 24px #000a;
+        cursor: pointer;
+        transition: background 0.2s;
+        margin-top: 1em;
+      }
+
+      .newgame-btn:hover {
+        background: #ff3b2f;
+      }
+
+      /* Animations */
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .pulse {
+        animation: pulse 1.5s infinite;
+      }
+
+      #score-display {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        font-family: monospace;
+        font-size: 2.2em;
+        color: #fff;
+        text-shadow:
+          0 2px 8px #000,
+          0 0 2px #00f;
+        font-weight: bold;
+        pointer-events: none;
+        user-select: none;
+        letter-spacing: 1px;
+        transition: opacity 0.2s;
+      }
+
+      #gameover-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: #181818;
+        opacity: 1;
+        z-index: 9999;
+        pointer-events: all;
+      }
+
+      #gameover-overlay.show {
+        display: block;
+      }
+      h1,
+      h2,
+      p,
+      .modal-content h1,
+      .modal-content h2,
+      .modal-content p {
+        color: #fff;
+        text-shadow: 0 2px 8px #000a;
+      }
+      .hud,
+      #score,
+      #timer {
+        color: #fff;
+        text-shadow: 0 2px 8px #000a;
+      }
+      .newgame-btn {
+        color: #fff;
+        text-shadow: 0 2px 8px #000a;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="score-display" style="display: none">Score: 0</div>
+    <div id="newgame-modal" class="modal show">
+      <div class="modal-content">
+        <h1 style="font-size: 3em; color: #ff6f61; margin-bottom: 0.5em; letter-spacing: 2px">Think Quick</h1>
+        <button id="startGameBtn" class="newgame-btn">Start</button>
+      </div>
+    </div>
+    <div id="gameover-overlay" class="modal"></div>
+    <div class="container">
+      <div id="target"><span id="targetColor" class="pulse">RED</span></div>
+      <div id="game"></div>
+    </div>
+    <div class="hud">
+      <div id="score">Score: 0</div>
+      <div id="timer">Time: 30</div>
+    </div>
+    <div
+      id="score-float"
+      style="
+        position: fixed;
+        z-index: 99999;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        font-size: 2rem;
+        font-weight: bold;
+        color: #fff;
+        text-shadow:
+          0 2px 8px #000,
+          0 0 2px #00f;
+        display: none;
+        will-change: transform, opacity;
+      "
+    ></div>
+
+    <!-- Custom Modal for Freeze Time -->
+    <div id="freezeTimeModal" class="modal">
+      <div class="modal-content">
+        <h2>Freeze Time</h2>
+        <p>Freeze the tiles for 10 seconds.</p>
+        <button id="watchAdButton">Freeze Now</button>
+        <button id="cancelButton">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Sound Effects -->
+
+    <script>
+      const sdk = window.FarcadeSDK;
+      // Game Variables
+      const colors = ["red", "green", "blue", "yellow", "purple"];
+      let score = 0;
+      let time = 30;
+      let targetColor = colors[Math.floor(Math.random() * colors.length)];
+      let isNotTarget = false; // Thêm biến xác định có phải NOT hay không
+      let isFrozen = false;
+      let isMuted = false;
+      let gameStarted = false;
+      let timerInterval = null;
+      let freezeTimeout = null;
+      let isFarcadeReady = false;
+      // DOM Elements
+      const targetColorElement = document.getElementById("targetColor");
+      const scoreDisplay = document.getElementById("score-display");
+      const timerElement = document.getElementById("timer");
+      const gameElement = document.getElementById("game");
+      const powerUpButton = document.getElementById("powerUp");
+      // Modal Elements
+      const freezeTimeModal = document.getElementById("freezeTimeModal");
+      const watchAdButton = document.getElementById("watchAdButton");
+      const cancelButton = document.getElementById("cancelButton");
+      // Xoá các biến liên quan đến âm thanh
+      // Create Tiles
+      const tiles = [];
+      for (let i = 0; i < 9; i++) {
+        const tile = document.createElement("div");
+        tile.classList.add("tile");
+        tile.addEventListener("click", () => handleTileClick(tile));
+        gameElement.appendChild(tile);
+        tiles.push(tile);
+      }
+      // Overlay Newgame
+      const newgameModal = document.getElementById("newgame-modal");
+      const startGameBtn = document.getElementById("startGameBtn");
+      const gameoverOverlay = document.getElementById("gameover-overlay");
+      const scoreFloat = document.getElementById("score-float");
+      // Đảm bảo chỉ gán onclick và enable nút Start sau khi DOM đã load
+      window.addEventListener("DOMContentLoaded", function () {
+        startGameBtn.disabled = false;
+        startGameBtn.textContent = "Start";
+        startGameBtn.onclick = () => {
+          showOverlay(false);
+          startGame();
+        };
+        if (sdk && sdk.singlePlayer && sdk.singlePlayer.actions && sdk.singlePlayer.actions.ready) {
+          sdk.singlePlayer.actions.ready();
+        }
+      });
+      // Khi game over, chỉ hiện overlay gameover (đen mờ, nằm trên newgame-modal)
+      function onGameOver() {
+        showOverlay(true);
+      }
+      // Hiệu ứng cập nhật điểm
+      function updateScoreDisplay() {
+        const scoreDiv = document.getElementById("score");
+        scoreDiv.textContent = `Score: ${score}`;
+      }
+      // Set tile colors, always at least one correct color
+      function defineTileColors() {
+        const correctIndex = Math.floor(Math.random() * tiles.length);
+        for (let i = 0; i < tiles.length; i++) {
+          if (i === correctIndex) {
+            tiles[i].style.backgroundColor = targetColor;
+          } else {
+            let color;
+            do {
+              color = colors[Math.floor(Math.random() * colors.length)];
+            } while (color === targetColor && Math.random() < 0.5);
+            tiles[i].style.backgroundColor = color;
+          }
+          tiles[i].classList.remove("clicked", "flash");
+        }
+      }
+      // Handle Tile Click
+      function handleTileClick(tile) {
+        if (!gameStarted || isFrozen) return;
+        tile.classList.add("clicked");
+        setTimeout(() => tile.classList.remove("clicked"), 120);
+        let delta = 0;
+        // Sửa logic đúng/sai theo luật mới
+        let isCorrect;
+        if (isNotTarget) {
+          isCorrect = tile.style.backgroundColor.toLowerCase() !== targetColor.toLowerCase();
+        } else {
+          isCorrect = tile.style.backgroundColor.toLowerCase() === targetColor.toLowerCase();
+        }
+        if (isCorrect) {
+          score += 10;
+          delta = +10;
+          updateScoreDisplay();
+          // Xoá hiệu ứng âm thanh đúng
+          tile.classList.add("flash");
+        } else {
+          score -= 5;
+          delta = -5;
+          updateScoreDisplay();
+          // Xoá hiệu ứng âm thanh sai
+          tile.classList.add("flash");
+        }
+        setTimeout(() => tile.classList.remove("flash"), 250);
+        // Hiệu ứng điểm nhảy
+        showScoreFloat(delta, tile);
+        // Random new target color và loại target
+        targetColor = colors[Math.floor(Math.random() * colors.length)];
+        isNotTarget = Math.random() < 0.5; // 50% là NOT
+        updateTargetColorText();
+        defineTileColors();
+      }
+      // Hiện điểm nhảy tại vị trí tile (sửa lại để luôn đúng vị trí trên viewport)
+      function showScoreFloat(delta, tile) {
+        if (!tile) return;
+        const rect = tile.getBoundingClientRect();
+        const scrollX = window.scrollX || window.pageXOffset;
+        const scrollY = window.scrollY || window.pageYOffset;
+        scoreFloat.textContent = (delta > 0 ? "+" : "") + delta;
+        scoreFloat.style.left = rect.left + rect.width / 2 - 20 + scrollX + "px";
+        scoreFloat.style.top = rect.top + rect.height / 2 - 20 + scrollY + "px";
+        scoreFloat.style.opacity = 1;
+        scoreFloat.style.display = "block";
+        scoreFloat.style.color = delta > 0 ? "#00ff99" : "#ff3b2f";
+        scoreFloat.animate(
+          [
+            { transform: "translateY(0)", opacity: 1 },
+            { transform: "translateY(-40px)", opacity: 0 },
+          ],
+          { duration: 700, fill: "forwards" },
+        );
+        setTimeout(() => {
+          scoreFloat.style.display = "none";
+        }, 650);
+      }
+      // Power Up
+      if (powerUpButton) powerUpButton.addEventListener("click", () => {
+        if (!gameStarted) return;
+        freezeTimeModal.style.display = "flex";
+      });
+      watchAdButton.addEventListener("click", () => {
+        freezeTimeModal.style.display = "none";
+        isFrozen = true;
+        freezeTimeout = setTimeout(() => {
+          isFrozen = false;
+        }, 10000);
+      });
+      cancelButton.addEventListener("click", () => {
+        freezeTimeModal.style.display = "none";
+      });
+      // Timer
+      function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (isFrozen) return;
+          if (time > 0) {
+            time--;
+            timerElement.textContent = `Time: ${time}`;
+          } else {
+            clearInterval(timerInterval);
+            // Xoá hiệu ứng âm thanh game over
+            sdk.singlePlayer.actions.gameOver({ score });
+            gameStarted = false;
+            onGameOver();
+          }
+        }, 1000);
+      }
+      // Reset Game
+      function resetGame() {
+        score = 0;
+        time = 30;
+        targetColor = colors[Math.floor(Math.random() * colors.length)];
+        isNotTarget = Math.random() < 0.5; // Reset random loại target
+        isFrozen = false;
+        updateScoreDisplay();
+        timerElement.textContent = `Time: ${time}`;
+        updateTargetColorText();
+        defineTileColors();
+        if (freezeTimeout) clearTimeout(freezeTimeout);
+        startTimer();
+      }
+      // Start Game
+      function startGame() {
+        gameStarted = true;
+        resetGame();
+      }
+      sdk.on("play_again", () => {
+        showOverlay(false);
+        startGame();
+      });
+      sdk.on("toggle_mute", (data) => {
+        if (data && typeof data.isMuted === "boolean") {
+          isMuted = data.isMuted;
+        }
+      });
+      // Cố định dòng target, chỉ đổi chữ màu
+      function updateTargetColorText() {
+        // Dùng dấu X (✗) cho không trùng, V (✓) cho trùng
+        if (isNotTarget) {
+          targetColorElement.textContent = "✗ " + targetColor.toUpperCase();
+        } else {
+          targetColorElement.textContent = "✓ " + targetColor.toUpperCase();
+        }
+        // Luôn để font và màu giống nhau
+        targetColorElement.style.color = "#ff6f61";
+        targetColorElement.style.fontFamily = "'Quicksand', Arial, sans-serif";
+        targetColorElement.classList.add("pulse");
+        setTimeout(() => targetColorElement.classList.remove("pulse"), 400);
+      }
+      // Ẩn/hiện overlay newgame
+      function showOverlay(show) {
+        if (show) {
+          newgameModal.classList.add("show");
+          newgameModal.style.display = "flex";
+        } else {
+          newgameModal.classList.remove("show");
+          newgameModal.style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toss the Ball</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: #1868B7;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        overflow: hidden;
+      }
+      #game-container {
+        width: 100%;
+        max-width: 500px;
+        height: 100vh;
+        max-height: 1000px;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(rgba(24, 104, 183, 0.9), rgba(32, 129, 226, 0.95)),
+          url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2315B2E5' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        border-radius: 0;
+        box-shadow: 0 8px 32px rgba(21, 178, 229, 0.3);
+        border: 4px solid #2BCDE4;
+      }
+      #menu,
+      #game {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: white;
+        overflow: hidden;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+      }
+      #menu {
+        justify-content: center;
+      }
+      #game-canvas {
+        position: relative;
+        width: 100%;
+        height: 97.5%;
+        background: transparent;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      .tile {
+        position: absolute;
+        width: 48px;
+        height: 64px;
+        background: #E5E8EB;
+        border: 4px solid #15B2E5;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.1s;
+        transform-style: preserve-3d;
+        box-shadow: 0 0 0 4px #2081E2, 0 8px 0 0 #1868B7;
+        image-rendering: pixelated;
+      }
+      .tile img {
+        width: 90%;
+        height: 90%;
+        object-fit: cover;
+        border-radius: 0;
+        border: 2px solid #2081E2;
+        image-rendering: pixelated;
+      }
+      .tile.free:hover {
+        box-shadow: 0 0 0 6px #2BCDE4, 0 12px 0 0 #1868B7;
+        transform: scale(1.05) translateY(-2px);
+        border-color: #2BCDE4;
+      }
+      .tile.blocked {
+        opacity: 0.4;
+        box-shadow: 0 0 0 4px #1868B7, 0 8px 0 0 #0b0c1a;
+        border-color: #1868B7;
+      }
+      .stats {
+        padding: 10px 10px;
+        color: white;
+        width: 100%;
+        background: linear-gradient(135deg, #1868B7, #2081E2);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-bottom: 4px solid #2BCDE4;
+        box-shadow: 0 2px 8px rgba(21, 178, 229, 0.3);
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+      .stats .score {
+        flex: unset;
+        text-align: center;
+        font-size: 20px;
+        width: 100%;
+      }
+      .stats .level, .stats .timer {
+        display: none !important;
+      }
+      .pixel-heart {
+        font-size: 14px;
+        color: #2BCDE4;
+        margin-left: 6px;
+        text-shadow: 0 0 2px #fff, 0 0 4px #2BCDE4;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        vertical-align: middle;
+      }
+      #menu h1 {
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        font-size: 32px;
+        color: #E5E8EB;
+        text-shadow: 3px 3px #1868B7, -2px -2px #2081E2;
+        letter-spacing: 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 30px;
+      }
+      #start-btn {
+        padding: 18px 36px;
+        background: linear-gradient(135deg, #15B2E5, #2BCDE4);
+        color: white;
+        border: 2px solid #E5E8EB;
+        border-radius: 0;
+        font-size: 16px;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transform: rotate(-2deg);
+        text-shadow: 1px 1px #1868B7;
+        box-shadow: 0 4px 12px rgba(21, 178, 229, 0.4);
+        transition: all 0.3s ease;
+      }
+      #start-btn:hover {
+        background: linear-gradient(135deg, #2BCDE4, #15B2E5);
+        transform: rotate(0deg) scale(1.05);
+        box-shadow: 0 6px 20px rgba(43, 205, 228, 0.6);
+      }
+      #rules {
+        width: 90%;
+        background: linear-gradient(135deg, #1868B7, #2081E2);
+        padding: 25px;
+        border: 2px solid #2BCDE4;
+        border-radius: 0;
+        box-shadow: 0 8px 24px rgba(21, 178, 229, 0.3);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 25px;
+        overflow: hidden;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+      }
+      #rules h3 {
+        margin: 0 0 20px 0;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        font-size: 16px;
+        text-shadow: 2px 2px #1868B7;
+        color: #2BCDE4;
+        letter-spacing: 2px;
+      }
+      .rules-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+      }
+      .rule-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        background: rgba(43, 205, 228, 0.1);
+        border-radius: 0;
+        border: 2px solid #2BCDE4;
+      }
+      .rule-icon {
+        width: 40px;
+        height: 40px;
+        background: #E5E8EB;
+        border-radius: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #15B2E5;
+        box-shadow: 0 2px 4px rgba(21, 178, 229, 0.2);
+        image-rendering: pixelated;
+      }
+      .rule-icon img {
+        width: 80%;
+        height: 80%;
+        object-fit: cover;
+        border-radius: 0;
+        image-rendering: pixelated;
+      }
+      .rule-text {
+        font-size: 10px;
+        color: #E5E8EB;
+        text-align: center;
+        font-weight: bold;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+      }
+      #toast {
+        position: absolute;
+        top: 25%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #15B2E5, #2BCDE4);
+        color: #E5E8EB;
+        padding: 18px 30px;
+        border-radius: 0;
+        border: 2px solid #E5E8EB;
+        font-size: 14px;
+        font-family: 'Poppins', 'Montserrat', 'Quicksand', Arial, sans-serif;
+        font-weight: bold;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.5s;
+        box-shadow: 0 6px 20px rgba(21, 178, 229, 0.4);
+        z-index: 1000;
+      }
+      @keyframes trio-match {
+        0% {
+          transform: scale(1) rotate(0deg);
+          opacity: 1;
+          box-shadow: 0 3px 6px rgba(21, 178, 229, 0.2);
+        }
+        20% {
+          transform: scale(1.6) rotate(10deg);
+          opacity: 1;
+          box-shadow: 0 8px 24px rgba(43, 205, 228, 0.8);
+        }
+        40% {
+          transform: scale(1.4) rotate(-10deg);
+          opacity: 0.9;
+          box-shadow: 0 6px 20px rgba(43, 205, 228, 0.6);
+        }
+        60% {
+          transform: scale(1.2) rotate(5deg);
+          opacity: 0.7;
+          box-shadow: 0 4px 16px rgba(43, 205, 228, 0.4);
+        }
+        100% {
+          transform: scale(0) rotate(0deg);
+          opacity: 0;
+          box-shadow: none;
+        }
+      }
+      audio {
+        display: none;
+      }
+      .fullscreen-bg {
+        position: fixed;
+        top: 0; left: 0; width: 100vw; height: 100vh;
+        z-index: -1;
+        background: url('https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/1-nUntQLOO3RL3pJDp1kBsKErNyMt1Uc.png?E5T6') center center/cover no-repeat;
+        opacity: 0.5;
+      }
+      .background-blur {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        z-index: 0;
+        background: rgba(255,255,255,0.10);
+        backdrop-filter: blur(6px);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="fullscreen-bg"></div>
+    <div id="game-container">
+      <div class="background-blur"></div>
+      <div id="menu">
+        <h1><span>toss the ball</span></h1>
+        <button id="start-btn" onclick="startGame()">START</button>
+      </div>
+      <div id="game" style="display: none">
+        <div class="stats">
+          <div class="score">Score: <span id="score">0</span></div>
+        </div>
+        <canvas id="game-canvas" width="500" height="900" style="background: none; position: relative; z-index: 1;"></canvas>
+      </div>
+      <div id="toast"></div>
+      <audio id="background-music" loop>
+        <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAAFbgBtbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1t//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjM1AAAAAAAAAAAAAAAAJAYAAAAAAAAABW4A" type="audio/mpeg" />
+      </audio>
+      <audio id="trio-sound">
+        <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAAFbgBtbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1t//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjM1AAAAAAAAAAAAAAAAJAYAAAAAAAAABW4A" type="audio/mpeg" />
+      </audio>
+      <audio id="paddle-sound">
+        <source src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/541987__rob_marion__gasp_ui_clicks_5-OG2oaCd8KCQ54QurineYjBVN4h9C7w.wav?Q2yK" type="audio/wav" />
+      </audio>
+      <audio id="victory-sound">
+        <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAAFbgBtbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1t//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjM1AAAAAAAAAAAAAAAAJAYAAAAAAAAABW4A" type="audio/mpeg" />
+      </audio>
+    </div>
+    <script>
+      const cardImages = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/1-T7vl1w29iEZM4WaoTdWa3iuxZtq3t3.png?6bVE",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/4-wYo2KqlyKjMiEUh5jDuTLjU1n8dSDu.png?WrPM",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/10-jNxonKkQM6Va3SN9O1FxsAPTndZBtf.png?KmD9",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/6-4V0F0Hf6L1oD8HVXhzxnfqFwGsz8YU.png?2WfQ",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/9-8TyTDIEPdMSs41xyxuqaF3JOyzPiuB.png?xKwe",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/3-vyCSswtxCsp8QhGGBvoguQkBHgcvd3.png?PhlK",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/7-x2haeGE23x5qVhZAKWnbxXffup3pL2.png?STlV",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/8-DavYs0roSdDpFkwhS9mvrufAaj6GS7.png?Jbry",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/2-6p8cvs7VoGr4N2VraL3tgQFE6mv2sc.png?4bVy",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ypvZIuRrMiP1/5-Q8XkbpQlmOJx4rn8FPXS6ux7FALtMX.png?hOxK",
+      ];
+      let tiles = [];
+      let collectedTiles = [];
+      let moves = 0;
+      let time = 40;
+      let level = 1;
+      let lives = 1;
+      let score = 0;
+      let timer;
+      const levelConfig = [
+        { layers: 2, width: 3, height: 3, baseTiles: 9, totalTiles: 18 },
+        { layers: 2, width: 4, height: 4, baseTiles: 16, totalTiles: 30 },
+        { layers: 2, width: 4, height: 5, baseTiles: 20, totalTiles: 36 },
+        { layers: 3, width: 4, height: 5, baseTiles: 20, totalTiles: 51 },
+        { layers: 3, width: 5, height: 5, baseTiles: 25, totalTiles: 66 },
+        { layers: 4, width: 5, height: 5, baseTiles: 25, totalTiles: 87 },
+        { layers: 4, width: 6, height: 5, baseTiles: 30, totalTiles: 108 },
+        { layers: 5, width: 6, height: 6, baseTiles: 36, totalTiles: 135 },
+        { layers: 5, width: 7, height: 6, baseTiles: 42, totalTiles: 165 },
+        { layers: 6, width: 7, height: 7, baseTiles: 49, totalTiles: 198 },
+      ];
+      const backgroundMusic = document.getElementById("background-music");
+      const trioSound = document.getElementById("trio-sound");
+      const victorySound = document.getElementById("victory-sound");
+      const paddleSound = document.getElementById("paddle-sound");
+      window.FarcadeSDK.on("play_again", () => {
+        resetGame();
+      });
+      window.FarcadeSDK.on("toggle_mute", (data) => {
+        setMuted(data.isMuted);
+      });
+      function startGame() {
+        document.getElementById("menu").style.display = "none";
+        document.getElementById("game").style.display = "flex";
+        level = 1;
+        lives = 1;
+        score = 0;
+        generateBoard(level);
+        startTimer();
+        if (!isMuted) {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      }
+      function resetGame() {
+        clearInterval(timer);
+        tiles = [];
+        collectedTiles = [];
+        moves = 0;
+        time = 40;
+        level = 1;
+        lives = 1;
+        score = 0;
+        document.getElementById("game").style.display = "none";
+        document.getElementById("menu").style.display = "flex";
+        if (!isMuted) {
+          backgroundMusic.currentTime = 0;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      }
+      function setMuted(muted) {
+        isMuted = muted;
+        if (isMuted) {
+          backgroundMusic.pause();
+          trioSound.volume = 0;
+          victorySound.volume = 0;
+        } else {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+          trioSound.volume = 0.5;
+          victorySound.volume = 0.7;
+        }
+      }
+      function generateBoard(currentLevel) {
+        const canvas = document.getElementById("game-canvas");
+        canvas.innerHTML = "";
+        tiles = [];
+        collectedTiles = [];
+        moves = 0;
+        time = 40;
+        // document.getElementById("level").textContent = level;
+        document.getElementById("score").textContent = score;
+        // document.getElementById("time").textContent = time;
+        const config =
+          levelConfig[Math.min(currentLevel - 1, levelConfig.length - 1)];
+        const baseLayerSize = config.baseTiles;
+        const totalTiles = config.totalTiles;
+        const tileTrios = [];
+        const triosNeeded = totalTiles / 3;
+        for (let i = 0; i < triosNeeded; i++) {
+          const imageUrl = cardImages[i % cardImages.length];
+          tileTrios.push(imageUrl, imageUrl, imageUrl);
+        }
+        shuffleArray(tileTrios);
+        let tileWidth = 48;
+        let tileHeight = 64;
+        let xSpacing = 72;
+        let ySpacing = 96;
+        const canvasRect = canvas.getBoundingClientRect();
+        const canvasHeight = canvasRect.height;
+        const canvasWidth = canvasRect.width;
+        const maxYHeight = config.height * ySpacing + (config.layers - 1) * 24;
+        const maxXWidth = config.width * xSpacing;
+        if (
+          currentLevel >= 3 &&
+          (maxYHeight > canvasHeight || maxXWidth > canvasWidth)
+        ) {
+          const scaleFactor = Math.min(
+            canvasHeight / maxYHeight,
+            canvasWidth / maxXWidth,
+            0.8
+          );
+          tileWidth *= scaleFactor;
+          tileHeight *= scaleFactor;
+          xSpacing *= scaleFactor;
+          ySpacing *= scaleFactor;
+        }
+        const boardWidth = config.width * xSpacing - xSpacing / 4;
+        const boardHeight =
+          config.height * ySpacing -
+          ySpacing / 4 +
+          (config.layers - 1) * (24 * (tileHeight / 64));
+        const offsetX = (canvasWidth - boardWidth) / 2;
+        const offsetY = (canvasHeight - boardHeight) / 2;
+        let tileId = 0;
+        for (let y = 0; y < config.height && tileId < baseLayerSize; y++) {
+          for (let x = 0; x < config.width && tileId < baseLayerSize; x++) {
+            const tile = {
+              id: tileId,
+              imageUrl: tileTrios[tileId],
+              x: x,
+              y: y,
+              z: 0,
+              element: null,
+              free: true,
+            };
+            tiles.push(tile);
+            createTileElement(
+              tile,
+              offsetX,
+              offsetY,
+              tileWidth,
+              tileHeight,
+              xSpacing,
+              ySpacing
+            );
+            tileId++;
+          }
+        }
+        const positions = [];
+        for (let y = 0; y < config.height; y++) {
+          for (let x = 0; x < config.width; x++) {
+            positions.push({ x, y });
+          }
+        }
+        shuffleArray(positions);
+        let posIndex = 0;
+        for (let z = 1; z < config.layers && tileId < totalTiles; z++) {
+          const tilesToPlace = Math.min(baseLayerSize, totalTiles - tileId);
+          for (let i = 0; i < tilesToPlace && tileId < totalTiles; i++) {
+            const pos = positions[posIndex % positions.length];
+            posIndex++;
+            const tile = {
+              id: tileId,
+              imageUrl: tileTrios[tileId],
+              x: pos.x,
+              y: pos.y,
+              z: z,
+              element: null,
+              free: true,
+            };
+            tiles.push(tile);
+            createTileElement(
+              tile,
+              offsetX,
+              offsetY,
+              tileWidth,
+              tileHeight,
+              xSpacing,
+              ySpacing
+            );
+            tileId++;
+          }
+        }
+        updateTileStatus();
+      }
+      function createTileElement(
+        tile,
+        offsetX,
+        offsetY,
+        tileWidth,
+        tileHeight,
+        xSpacing,
+        ySpacing
+      ) {
+        const canvas = document.getElementById("game-canvas");
+        const element = document.createElement("div");
+        element.className = "tile";
+        element.innerHTML = `<img src="${tile.imageUrl}" alt="Block">`;
+        element.style.width = `${tileWidth}px`;
+        element.style.height = `${tileHeight}px`;
+        element.style.left = `${tile.x * xSpacing + offsetX}px`;
+        element.style.top = `${
+          tile.y * ySpacing + offsetY + tile.z * (24 * (tileHeight / 64))
+        }px`;
+        element.style.transform = `translateZ(${
+          tile.z * (24 * (tileHeight / 64))
+        }px)`;
+        element.addEventListener("click", () => selectTile(tile));
+        canvas.appendChild(element);
+        tile.element = element;
+      }
+      function updateTileStatus() {
+        tiles.forEach((tile) => {
+          tile.free = !tiles.some(
+            (t) =>
+              t !== tile && t.z > tile.z && t.x === tile.x && t.y === tile.y
+          );
+          tile.element.className = "tile" + (tile.free ? " free" : " blocked");
+        });
+        checkGameState();
+      }
+      function selectTile(tile) {
+        if (!tile.free) return;
+        if (collectedTiles.length < 7) {
+          moveToCollected(tile);
+          moves++;
+          updateStats();
+          checkTrio();
+          if (collectedTiles.length === 7) {
+            checkCollectedForLoss();
+          }
+        }
+      }
+      function moveToCollected(tile) {
+        tiles = tiles.filter((t) => t !== tile);
+        tile.element.remove();
+        collectedTiles.push(tile);
+        createCollectedTileElement(tile);
+        updateTileStatus();
+      }
+      function createCollectedTileElement(tile) {
+        const collectedArea = document.getElementById("collected-cards");
+        const element = document.createElement("div");
+        element.className = "collected-tile";
+        element.innerHTML = `<img src="${tile.imageUrl}" alt="Block">`;
+        element.style.left = `${(collectedTiles.length - 1) * 58}px`;
+        collectedArea.appendChild(element);
+        tile.collectedElement = element;
+      }
+      function checkTrio() {
+        const imageCounts = {};
+        collectedTiles.forEach((tile) => {
+          imageCounts[tile.imageUrl] = (imageCounts[tile.imageUrl] || 0) + 1;
+        });
+        for (const [imageUrl, count] of Object.entries(imageCounts)) {
+          if (count >= 3) {
+            const toRemove = collectedTiles
+              .filter((t) => t.imageUrl === imageUrl)
+              .slice(0, 3);
+            toRemove.forEach((tile) => {
+              tile.collectedElement.style.animation =
+                "trio-match 0.8s forwards";
+              setTimeout(() => tile.collectedElement.remove(), 800);
+            });
+            collectedTiles = collectedTiles.filter(
+              (t) => !toRemove.includes(t)
+            );
+            score += 50;
+            updateStats();
+            slideCollectedTilesLeft();
+            if (!isMuted) {
+              trioSound.volume = 0.5;
+              trioSound.currentTime = 0;
+              trioSound.play();
+            }
+            window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            checkVictory();
+            break;
+          }
+        }
+      }
+      function slideCollectedTilesLeft() {
+        collectedTiles.forEach((tile, index) => {
+          tile.collectedElement.style.left = `${index * 58}px`;
+        });
+      }
+      function checkCollectedForLoss() {
+        const imageCounts = {};
+        collectedTiles.forEach((tile) => {
+          imageCounts[tile.imageUrl] = (imageCounts[tile.imageUrl] || 0) + 1;
+        });
+        const canMakeTrio = Object.values(imageCounts).some(
+          (count) => count >= 3
+        );
+        if (collectedTiles.length === 7 && !canMakeTrio) {
+          gameOver("No more moves possible!");
+        }
+      }
+      function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+      function startTimer() {
+        clearInterval(timer);
+        time = 40;
+        timer = setInterval(() => {
+          time--;
+          document.getElementById("time").textContent = time;
+          if (time <= 0) {
+            gameOver("Time ran out!");
+          }
+        }, 1000);
+      }
+      function updateStats() {
+        document.getElementById("score").textContent = score;
+      }
+      function checkVictory() {
+        if (tiles.length === 0 && collectedTiles.length === 0) {
+          clearInterval(timer);
+          const remainingTime = time;
+          score += 1000 + remainingTime * 50;
+          if (!isMuted) {
+            victorySound.volume = 0.7;
+            victorySound.currentTime = 0;
+            victorySound.play();
+          }
+          window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+          level++;
+          if (level > levelConfig.length) {
+            gameOver("Congratulations! You completed all levels!");
+          } else {
+            showToast(`Level ${level-1} Complete! Starting Level ${level}...`);
+            setTimeout(() => {
+              generateBoard(level);
+              startTimer();
+            }, 2000);
+          }
+        }
+      }
+      function checkGameState() {
+        const freeTiles = tiles.filter((t) => t.free);
+        const canMakeTrio = freeTiles.some(
+          (t1) =>
+            freeTiles.some((t2) => t1 !== t2 && t1.imageUrl === t2.imageUrl) ||
+            collectedTiles.some(
+              (t) =>
+                t.imageUrl === t1.imageUrl &&
+                collectedTiles.filter((ct) => ct.imageUrl === t.imageUrl)
+                  .length >= 1
+            )
+        );
+        if (!canMakeTrio && freeTiles.length > 0 && collectedTiles.length < 7) {
+          gameOver("No more moves possible!");
+        }
+      }
+      function gameOver(reason) {
+        clearInterval(timer);
+        if (!isMuted) {
+          backgroundMusic.pause();
+          backgroundMusic.currentTime = 0;
+        }
+        showToast(reason);
+        setTimeout(() => {
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
+        }, 1000);
+      }
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.opacity = "1";
+        setTimeout(() => {
+          toast.style.opacity = "0";
+        }, 3000);
+      }
+      document.addEventListener("touchstart", (e) => {
+        const touch = e.touches[0];
+        const tileElement = document.elementFromPoint(
+          touch.clientX,
+          touch.clientY
+        );
+        if (tileElement && tileElement.classList.contains("tile")) {
+          const tile = tiles.find((t) => t.element === tileElement);
+          if (tile) selectTile(tile);
+        }
+      });
+      let isMuted = false;
+      let gameActive = false;
+      let startTime = 0;
+      let balls = [];
+      let paddles = [];
+      let leftKey = false, rightKey = false;
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+      const paddleWidth = 80, paddleHeight = 18;
+      const paddleY = canvas.height - 60;
+      const paddleGap = 220;
+      const ballRadius = 22;
+      const gravity = 0.18; // giảm gravity để bóng rơi chậm hơn
+      const bounce = 0.82;
+      const ballColors = ["#2BCDE4", "#E5E8EB", "#15B2E5"];
+      function startGame() {
+        document.getElementById("menu").style.display = "none";
+        document.getElementById("game").style.display = "flex";
+        score = 0;
+        document.getElementById("score").textContent = score;
+        // document.getElementById("level").textContent = 1;
+        // document.getElementById("time").textContent = 0;
+        balls = [
+          {x: 250, y: 300, vx: 2 * 0.7, vy: -8 * 0.7, color: ballColors[0], alive: true},
+          {x: 180, y: 400, vx: -2 * 0.7, vy: -7 * 0.7, color: ballColors[1], alive: true},
+          {x: 320, y: 500, vx: 1.5 * 0.7, vy: -6 * 0.7, color: ballColors[2], alive: true},
+        ];
+        paddles = [
+          {x: 80, y: paddleY, width: paddleWidth, height: paddleHeight},
+          {x: 500 - 80 - paddleWidth, y: paddleY, width: paddleWidth, height: paddleHeight},
+        ];
+        gameActive = true;
+        startTime = Date.now();
+        if (!isMuted) {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+        requestAnimationFrame(gameLoop);
+        if (timer) clearInterval(timer);
+        // Không tăng điểm theo thời gian nữa
+      }
+      function resetGame() {
+        clearInterval(timer);
+        gameActive = false;
+        document.getElementById("game").style.display = "none";
+        document.getElementById("menu").style.display = "flex";
+        if (!isMuted) {
+          backgroundMusic.currentTime = 0;
+          backgroundMusic.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      }
+      function setMuted(muted) {
+        isMuted = muted;
+        if (isMuted) {
+          backgroundMusic.pause();
+        } else {
+          backgroundMusic.volume = 0.3;
+          backgroundMusic.play();
+        }
+      }
+      function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Draw paddles
+        paddles.forEach((p, i) => {
+          ctx.save();
+          ctx.fillStyle = "#E5E8EB";
+          ctx.strokeStyle = "#15B2E5";
+          ctx.lineWidth = 4;
+          ctx.fillRect(p.x, p.y, p.width, p.height);
+          ctx.strokeRect(p.x, p.y, p.width, p.height);
+          ctx.restore();
+        });
+        // Draw balls
+        balls.forEach((b) => {
+          if (!b.alive) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, ballRadius, 0, 2 * Math.PI);
+          ctx.fillStyle = b.color;
+          ctx.shadowColor = "#2081E2";
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#2BCDE4";
+          ctx.stroke();
+          ctx.restore();
+        });
+        // Physics
+        const statsBar = document.querySelector('.stats');
+        const statsHeight = statsBar ? statsBar.offsetHeight : 40;
+        const minY = statsHeight; // bóng chỉ không vượt qua top bar
+        balls.forEach((b) => {
+          if (!b.alive) return;
+          b.vy += gravity;
+          b.x += b.vx;
+          b.y += b.vy;
+          // Giới hạn bóng không bay quá cao
+          if (b.y - ballRadius < minY) {
+            b.y = minY + ballRadius;
+            // Nếu bóng chạm trần, giảm vận tốc rơi xuống nhẹ nhàng
+            b.vy = Math.max(1, Math.abs(b.vy) * 0.3);
+          }
+          // Wall collision
+          if (b.x - ballRadius < 0) { b.x = ballRadius; b.vx *= -bounce; }
+          if (b.x + ballRadius > canvas.width) { b.x = canvas.width - ballRadius; b.vx *= -bounce; }
+          // Paddle collision
+          paddles.forEach((p) => {
+            if (
+              b.y + ballRadius > p.y &&
+              b.y + ballRadius < p.y + p.height + 10 &&
+              b.x > p.x && b.x < p.x + p.width &&
+              b.vy > 0
+            ) {
+              b.y = p.y - ballRadius;
+              b.vy = -Math.abs(b.vy) * bounce - (Math.random() * 2 + 7);
+              // Góc nảy phụ thuộc vị trí va chạm
+              const hitPos = (b.x - (p.x + p.width / 2)) / (p.width / 2);
+              b.vx += hitPos * 4;
+              // Tăng điểm mỗi lần bóng chạm paddle
+              score += 1;
+              document.getElementById("score").textContent = score;
+              // Tăng tốc độ bóng mỗi lần chạm paddle
+              b.vx *= 1.07;
+              b.vy *= 1.07;
+              // Phát âm thanh paddle
+              if (!isMuted && paddleSound) {
+                paddleSound.currentTime = 0;
+                paddleSound.play();
+              }
+              if (!isMuted) {
+                trioSound.volume = 0.5;
+                trioSound.currentTime = 0;
+                trioSound.play();
+              }
+            }
+          });
+          // Ground
+          if (b.y - ballRadius > canvas.height) {
+            b.alive = false;
+          }
+        });
+        // Move paddles
+        let move = 0;
+        if (leftKey) move = -8;
+        if (rightKey) move = 8;
+        paddles.forEach((p) => {
+          p.x += move;
+        });
+        // Giữ paddles trong canvas
+        if (!isPaddleInCanvas(paddles[0]) && !isPaddleInCanvas(paddles[1])) {
+          // Nếu cả 2 paddle đều ra ngoài, kéo lại paddle gần nhất vào sát mép
+          if (paddles[0].x + paddleWidth <= 0) {
+            paddles[0].x = -paddleWidth + 1;
+            paddles[1].x = paddles[0].x + paddleGap + paddleWidth;
+          } else if (paddles[1].x >= canvas.width) {
+            paddles[1].x = canvas.width - 1;
+            paddles[0].x = paddles[1].x - paddleGap - paddleWidth;
+          }
+        }
+        // Game over
+        if (balls.every((b) => !b.alive) && gameActive) {
+          gameActive = false;
+          clearInterval(timer);
+          setTimeout(() => {
+            window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
+          }, 1200);
+        } else if (gameActive) {
+          requestAnimationFrame(gameLoop);
+        }
+      }
+      // Keyboard controls
+      document.addEventListener("keydown", (e) => {
+        if (e.code === "ArrowLeft" || e.key === "a" || e.key === "A") leftKey = true;
+        if (e.code === "ArrowRight" || e.key === "d" || e.key === "D") rightKey = true;
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.code === "ArrowLeft" || e.key === "a" || e.key === "A") leftKey = false;
+        if (e.code === "ArrowRight" || e.key === "d" || e.key === "D") rightKey = false;
+      });
+      // Touch controls
+      let lastTouchX = null;
+      canvas.addEventListener("touchstart", (e) => {
+        lastTouchX = e.touches[0].clientX;
+      });
+      canvas.addEventListener("touchmove", (e) => {
+        if (lastTouchX !== null) {
+          const dx = e.touches[0].clientX - lastTouchX;
+          paddles.forEach((p) => { p.x += dx; });
+          lastTouchX = e.touches[0].clientX;
+        }
+      });
+      canvas.addEventListener("touchend", () => {
+        lastTouchX = null;
+      });
+      // SDK events
+      window.FarcadeSDK.on("play_again", () => {
+        resetGame();
+      });
+      window.FarcadeSDK.on("toggle_mute", (data) => {
+        setMuted(data.isMuted);
+      });
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.opacity = "1";
+        setTimeout(() => {
+          toast.style.opacity = "0";
+        }, 3000);
+      }
+      function isPaddleInCanvas(p) {
+        return p.x + p.width > 0 && p.x < canvas.width;
+      }
+      </script>
+  </body>
+</html>

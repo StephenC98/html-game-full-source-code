@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Shoot Birds</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        margin: auto;
+        touch-action: none;
+      }
+    </style>
+    <!-- p5.js + Farcade SDK -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/addons/p5.sound.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+  </head>
+  <body>
+    <script>
+      let cnv;
+      let score = 0,
+        lives = 3;
+      let isPlay = false;
+      let gravity = 0.15;
+      let gun;
+      let birds = [];
+      let birdsList = ["bird1", "bird2", "bird3", "special-bird"];
+      let birdsImgs = [],
+        shotBirdsImgs = [];
+      let livesImgs = [],
+        livesImgs2 = [];
+      let bg, foregroundImg, birdLogo, hhLogo, scoreImg, newGameImg, birdImg;
+      let comboMode = false;
+      let comboEndTime = 0;
+      let logoLoaded = false;
+      let logoPause = false;
+      let logoPauseEndTime = 0;
+      let birdSpeedMultiplier = 1; // Thêm biến toàn cục để tăng tốc độ chim
+
+      // Sound management
+      let birdHitSound;
+      let isMuted = false;
+
+      // MOBILE SIZE 9:16
+      let gameW, gameH;
+
+      const MAX_BIRDS_ON_SCREEN = 3; // Số lượng chim tối đa trên màn hình
+
+      let lastShotFrame = -10; // Để giữ trạng thái crosshair xanh lá
+      let shotDebounce = false; // Để debounce bắn
+
+      function preload() {
+        let cdnImg = "https://rawcdn.githack.com/anny-syx07/fruit/0abd0f9c467e1d8eb0667deb6b3a2e715f19f070/images/";
+        const version = "2";
+
+        // Load bird hit sound
+        try {
+          birdHitSound = loadSound("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/gun-fdS1PMCz5ZZD4LjYuAZTu3NPqNBm24.wav?5dWT", 
+            () => console.log("Loaded bird hit sound"),
+            () => console.error("Failed to load bird hit sound")
+          );
+        } catch (e) {
+          console.error("Error loading bird hit sound:", e);
+        }
+
+        // Shot-bird images ("birdN-shot1/2.png") no longer exist on the CDN,
+        // so they are not loaded; a shot bird simply disappears (Bird.draw handles null).
+
+        // Load bird sprite sheets (300x100 with 3 frames each)
+        try {
+          birdsImgs[0] = loadImage(
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/1-jnJRFMNr6WNxELU6NBso96XthlxB42.png?886m",
+            () => console.log(`Loaded bird1 sprite sheet (300x100)`),
+            () => console.error(`Failed to load bird1 sprite sheet`),
+          );
+          birdsImgs[1] = loadImage(
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/2-CVU3J70rTOft3AbeuWWPUCg9XT8jZB.png?kytd",
+            () => console.log(`Loaded bird2 sprite sheet (300x100)`),
+            () => console.error(`Failed to load bird2 sprite sheet`),
+          );
+          birdsImgs[2] = loadImage(
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/3-wPT73bpJhDyFbRp3xa0jZ7gsIxnzbG.png?bbjb",
+            () => console.log(`Loaded bird3 sprite sheet (300x100)`),
+            () => console.error(`Failed to load bird3 sprite sheet`),
+          );
+          birdsImgs[3] = loadImage(
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/4-f5HygIbNAbJaiwsYSA70CSgc4uPhZC.png?yjV5",
+            () => {
+              console.log(`Loaded special-bird.png`);
+              logoLoaded = true;
+            },
+            () => console.error(`Failed to load special-bird.png`),
+          );
+        } catch (e) {
+          console.error(`Error loading bird images: ${e}`);
+        }
+
+        // Load lives images
+        for (let i = 0; i < 3; i++) {
+          try {
+            livesImgs[i] = loadImage(
+              cdnImg + "x" + (i + 1) + ".png?v=" + version,
+              () => console.log(`Loaded x${i + 1}.png`),
+              () => console.error(`Failed to load x${i + 1}.png`),
+            );
+            livesImgs2[i] = loadImage(
+              cdnImg + "xx" + (i + 1) + ".png?v=" + version,
+              () => console.log(`Loaded xx${i + 1}.png`),
+              () => console.error(`Failed to load xx${i + 1}.png`),
+            );
+          } catch (e) {
+            console.error(`Error loading lives images for x${i + 1}: ${e}`);
+          }
+        }
+
+        // Load UI images
+        try {
+          bg = loadImage(
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/8692f0fc-abde-407c-8723-f5ab0dcd94ba/80-SHsoil2uCUlufPgs9neMvzxlesDsPY.jpg?Yr8f",
+            () => console.log("Loaded background.jpg"),
+            () => console.error("Failed to load background.jpg"),
+          );
+          scoreImg = loadImage(
+            cdnImg + "score.png?v=" + version,
+            () => console.log("Loaded score.png"),
+            () => console.error("Failed to load score.png"),
+          );
+          newGameImg = loadImage(
+            cdnImg + "new-game.png?v=" + version,
+            () => console.log("Loaded new-game.png"),
+            () => console.error("Failed to load new-game.png"),
+          );
+          // Removed watermelon asset
+        } catch (e) {
+          console.error(`Error loading UI images: ${e}`);
+        }
+      }
+
+      function setup() {
+        gameW = windowWidth;
+        gameH = (windowWidth * 16) / 9;
+        if (gameH > windowHeight) {
+          gameH = windowHeight;
+          gameW = (windowHeight * 9) / 16;
+        }
+        cnv = createCanvas(gameW, gameH);
+
+        gun = new Gun(color("#FFFFFF"));
+        frameRate(60);
+
+        resetGame();
+
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.singlePlayer.actions.ready();
+          console.log("✅ Farcade Ready");
+        }
+
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.on("play_again", () => {
+            console.log("Farcade yêu cầu Play Again");
+            resetGame();
+          });
+
+          window.FarcadeSDK.on("toggle_mute", (data) => {
+            console.log("Toggle mute:", data.isMuted);
+            isMuted = data.isMuted;
+            if (data.isMuted) {
+              masterVolume(0);
+            } else {
+              masterVolume(1);
+            }
+          });
+        }
+      }
+
+      // Sound management functions
+      function playBirdHitSound() {
+        if (birdHitSound && !isMuted) {
+          try {
+            birdHitSound.play();
+          } catch (e) {
+            console.error("Error playing bird hit sound:", e);
+          }
+        }
+      }
+
+      function draw() {
+        clear();
+        
+        // Only show background when playing
+        if (isPlay) {
+          background(bg || color(0));
+        } else {
+          // Clean background for pre-game screen
+          background(25, 35, 45); // Dark blue-gray background
+        }
+
+        // Ẩn con trỏ khi đang chơi, hiện lại khi chưa chơi
+        if (isPlay) {
+          cursor("none");
+        } else {
+          cursor("default");
+        }
+
+        // Tăng tốc độ chim dần theo thời gian (mỗi 5 giây tăng 0.1)
+        if (isPlay) {
+          birdSpeedMultiplier = 1 + millis() / 50000; // Sau 50s x2 tốc độ
+        } else {
+          birdSpeedMultiplier = 1;
+        }
+
+        // --- Pre-game screen with improved design ---
+        if (!isPlay) {
+          // Game title
+          textAlign(CENTER);
+          noStroke();
+          fill(255, 255, 255);
+          textSize(width * 0.08);
+          text("SHOOT BIRDS", width / 2, height * 0.15);
+          
+          // Subtitle
+          fill(200, 200, 200);
+          textSize(width * 0.035);
+          text("Aim and shoot to score points!", width / 2, height * 0.22);
+
+                     // Play button with better design
+           push();
+           translate(width / 2, height * 0.4);
+           
+           // Button background
+           noStroke();
+           fill(50, 150, 255); // Blue background
+           rect(-width * 0.15, -height * 0.05, width * 0.3, height * 0.1, 15);
+           
+           // Button hover effect
+           if (mouseX > width * 0.35 && mouseX < width * 0.65 && 
+               mouseY > height * 0.35 && mouseY < height * 0.45) {
+             fill(70, 170, 255); // Lighter blue on hover
+             rect(-width * 0.15, -height * 0.05, width * 0.3, height * 0.1, 15);
+           }
+           
+           // Play icon (centered)
+           fill(255);
+           noStroke();
+           beginShape();
+           vertex(-width * 0.03, -height * 0.025);
+           vertex(-width * 0.03, height * 0.025);
+           vertex(width * 0.05, 0);
+           endShape(CLOSE);
+           pop();
+
+          // Game instructions with better layout
+          textAlign(CENTER);
+          noStroke();
+          
+          // Instructions title
+          fill(255, 255, 255);
+          textSize(width * 0.045);
+          text("HOW TO PLAY", width / 2, height * 0.55);
+          
+                     // Bird explanations in a cleaner layout (centered)
+           let centerX = width / 2;
+           let birdY = height * 0.65;
+           let textY = height * 0.78;
+           let spacing = width * 0.2;
+           
+           // Bird1 (Normal bird) - +10 points
+           if (birdsImgs[0]) {
+             image(birdsImgs[0], centerX - spacing - width * 0.05, birdY, width * 0.1, width * 0.1, 0, 0, 100, 100);
+           }
+           fill(100, 255, 100);
+           textSize(width * 0.035);
+           text("+10 pts", centerX - spacing, textY);
+           
+           // Bird2 (Normal bird 2) - +10 points
+           if (birdsImgs[1]) {
+             image(birdsImgs[1], centerX - width * 0.05, birdY, width * 0.1, width * 0.1, 0, 0, 100, 100);
+           }
+           text("+10 pts", centerX, textY);
+           
+           // Bird3 (Fast bird) - +20 points
+           if (birdsImgs[2]) {
+             image(birdsImgs[2], centerX + spacing - width * 0.05, birdY, width * 0.1, width * 0.1, 0, 0, 100, 100);
+           }
+           fill(255, 255, 100);
+           text("+20 pts", centerX + spacing, textY);
+
+          // Special bird warning with better styling
+          if (birdsImgs[3]) {
+            image(birdsImgs[3], width * 0.35, height * 0.82, width * 0.08, width * 0.08, 0, 0, 100, 100);
+          }
+          fill(255, 100, 100);
+          textSize(width * 0.032);
+          text("DON'T SHOOT RED BIRD!", width / 2, height * 0.92);
+          
+          // Additional instructions
+          fill(200, 200, 200);
+          textSize(width * 0.025);
+          text("Click or tap to shoot • Avoid red birds • Survive as long as possible", width / 2, height * 0.97);
+          
+          return;
+        }
+
+        // Removed combo mode logic
+
+        if (logoPause && millis() > logoPauseEndTime) {
+          logoPause = false;
+          console.log("Logo pause ended");
+        }
+
+        // Debounce bắn: chỉ bắn 1 lần mỗi lần nhấn chuột/touch
+        let justShot = false;
+        if ((mouseIsPressed || touches.length > 0) && !shotDebounce) {
+          let tx = touches.length > 0 ? touches[0].x : mouseX;
+          let ty = touches.length > 0 ? touches[0].y : mouseY;
+          gun.shoot(tx, ty);
+          justShot = true;
+          shotDebounce = true;
+        }
+        if (!(mouseIsPressed || touches.length > 0)) {
+          shotDebounce = false;
+        }
+
+        // Chim spawn liên tục nhưng không vượt quá MAX_BIRDS_ON_SCREEN
+        if (!logoPause && birds.length < MAX_BIRDS_ON_SCREEN) {
+          if (frameCount % 8 === 0) {
+            let newBird = null;
+            if (logoLoaded && random() < 0.05) {
+              newBird = randomBird(true);
+            } else {
+              newBird = randomBird();
+            }
+            if (newBird) birds.push(newBird);
+          }
+        }
+
+        // Đảm bảo mỗi lần bắn chỉ biến mất 1 chim
+        let shotHit = false;
+        let hitNormalBird = false;
+        for (let i = birds.length - 1; i >= 0; i--) {
+          if (!birds[i]) {
+            birds.splice(i, 1);
+            continue;
+          }
+          birds[i].update();
+          if (!shotHit && gun.checkHit(birds[i])) {
+            shotHit = true;
+            if (birds[i].name == "special-bird" && logoLoaded && !birds[i].shot) {
+              birds[i].shot = true;
+              lives--;
+              if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            } else if ((birds[i].name == "bird1" || birds[i].name == "bird2") && !birds[i].shot) {
+              birds[i].shot = true;
+              hitNormalBird = true;
+              score += 10;
+              playBirdHitSound(); // Play sound when hitting normal birds
+              if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            } else if (birds[i].name == "bird3" && !birds[i].shot) {
+              birds[i].shot = true;
+              hitNormalBird = true;
+              score += 20;
+              playBirdHitSound(); // Play sound when hitting fast birds
+              if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            }
+            lastShotFrame = frameCount; // Đánh dấu frame vừa bắn trúng
+            break;
+          }
+          birds[i].draw();
+          if (!birds[i].visible) {
+            if (!birds[i].shot && birds[i].name != "special-bird") {
+              lives--;
+              if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            }
+            if (lives < 1) {
+              gameOver();
+            }
+            birds.splice(i, 1);
+          }
+        }
+
+        if (justShot) {
+          // Nếu vừa bắn và trúng chim thường, giữ xanh lá ít nhất 2 frame
+          if (hitNormalBird || shotHit) {
+            gun.lastShotResult = true;
+            lastShotFrame = frameCount;
+          } else {
+            gun.lastShotResult = false;
+          }
+        } else if (frameCount - lastShotFrame <= 2) {
+          // Giữ xanh lá thêm 2 frame sau khi bắn trúng
+          gun.lastShotResult = true;
+        } else {
+          gun.lastShotResult = false;
+        }
+
+        if (frameCount % 2 === 0) gun.update();
+        gun.draw();
+
+        // Vẽ crosshair custom tại vị trí chuột khi đang chơi
+        if (isPlay) {
+          push();
+          translate(mouseX, mouseY);
+          noFill();
+          strokeWeight(2);
+          if (gun.lastShotResult === true) {
+            stroke(0, 255, 0, 220); // Xanh lá khi bắn trúng
+          } else {
+            stroke(255, 255, 255, 180); // Trắng mặc định
+          }
+          ellipse(0, 0, 24, 24);
+          line(-12, 0, 12, 0);
+          line(0, -12, 0, 12);
+          pop();
+        }
+
+        drawScore();
+        drawLives();
+        // Removed combo mode display
+      }
+
+      function mousePressed() {
+        if (!isPlay) {
+          // Updated button coordinates to match new Play button
+          let bx1 = width * 0.35,
+            bx2 = width * 0.65;
+          let by1 = height * 0.35,
+            by2 = height * 0.45;
+          if (mouseX > bx1 && mouseX < bx2 && mouseY > by1 && mouseY < by2) {
+            userStartAudio();
+            isPlay = true;
+            if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+          }
+        }
+      }
+      function touchStarted() {
+        mousePressed();
+        return false;
+      }
+
+      function drawLives() {
+        let s = width * 0.08;
+        if (livesImgs[0]) image(livesImgs[0], width - s * 3.2, s * 0.2, s, s);
+        if (livesImgs[1]) image(livesImgs[1], width - s * 2.2, s * 0.2, s, s);
+        if (livesImgs[2]) image(livesImgs[2], width - s * 1.2, s * 0.2, s, s);
+        if (lives <= 2 && livesImgs2[0]) image(livesImgs2[0], width - s * 3.2, s * 0.2, s, s);
+        if (lives <= 1 && livesImgs2[1]) image(livesImgs2[1], width - s * 2.2, s * 0.2, s, s);
+        if (lives <= 0 && livesImgs2[2]) image(livesImgs2[2], width - s * 1.2, s * 0.2, s, s);
+      }
+
+      function drawScore() {
+        let s = width * 0.08;
+        textAlign(CENTER);
+        noStroke();
+        fill(255, 255, 255);
+        textSize(s * 0.9);
+        text(score, width / 2, s);
+      }
+
+      function gameOver() {
+        noLoop();
+        if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
+      }
+
+      function resetGame() {
+        score = 0;
+        lives = 3;
+        birds = [];
+        isPlay = false;
+        comboMode = false;
+        comboEndTime = 0;
+        logoPause = false;
+        logoPauseEndTime = 0;
+        // comboCount = 0;
+        // comboMultiplier = 1;
+        loop();
+        console.log("Reset Game Done");
+      }
+
+      function Bird(x, y, speed, color, size, bird, shotBird1, shotBird2, name) {
+        this.x = x;
+        this.y = y;
+        this.speed = speed;
+        this.color = color;
+        this.size = size;
+        this.xSpeed = randomBirdXSpeed(x);
+        this.ySpeed = random(-2, 2);
+        this.bird = bird;
+        this.shotBird1 = shotBird1;
+        this.shotBird2 = shotBird2;
+        this.name = name;
+        this.shot = false;
+        this.visible = true;
+        this.hitCount = 0;
+        this.firstHitTime = 0;
+        this.animationFrame = 0;
+        this.animationSpeed = 0.2;
+      }
+      Bird.prototype.draw = function () {
+        if (!this.bird || typeof this.x === "undefined" || typeof this.y === "undefined") {
+          console.warn("Skipping draw for invalid bird object:", this);
+          return;
+        }
+        if (this.shot && this.name != "special-bird") {
+          if (this.shotBird1) image(this.shotBird1, this.x - 25, this.y, this.size, this.size);
+          if (this.shotBird2) image(this.shotBird2, this.x + 25, this.y, this.size, this.size);
+        } else {
+          if (this.bird && (this.name != "special-bird" || logoLoaded)) {
+            if (this.name === "special-bird") {
+              // Special bird also uses sprite sheet (300x100 with 3 frames)
+              let frame = floor(this.animationFrame) % 3;
+              let spriteX = frame * 100; // Each frame is 100px wide
+              image(birdsImgs[3], this.x, this.y, this.size, this.size, spriteX, 0, 100, 100);
+            } else {
+              // Animate bird with sprite sheet (300x100 with 3 frames of 100x100 each)
+              let frame = floor(this.animationFrame) % 3;
+              let spriteX = frame * 100; // Each frame is 100px wide
+
+              if (this.name === "bird1") {
+                image(birdsImgs[0], this.x, this.y, this.size, this.size, spriteX, 0, 100, 100);
+              } else if (this.name === "bird2") {
+                image(birdsImgs[1], this.x, this.y, this.size, this.size, spriteX, 0, 100, 100);
+              } else if (this.name === "bird3") {
+                image(birdsImgs[2], this.x, this.y, this.size, this.size, spriteX, 0, 100, 100);
+              } else {
+                image(birdsImgs[0], this.x, this.y, this.size, this.size, spriteX, 0, 100, 100);
+              }
+            }
+          }
+        }
+      };
+      Bird.prototype.update = function () {
+        if (typeof this.x === "undefined" || typeof this.y === "undefined") {
+          console.warn("Skipping update for invalid bird object:", this);
+          this.visible = false;
+          return;
+        }
+
+        // Update animation frame
+        this.animationFrame += this.animationSpeed;
+
+        if (this.shot && this.name != "special-bird") {
+          this.x -= this.xSpeed;
+          this.y += this.ySpeed;
+          this.ySpeed += gravity * 5;
+        } else {
+          // Birds move from right to left horizontally
+          this.x -= this.xSpeed;
+          // Keep birds at same height, no vertical movement
+          this.ySpeed = 0;
+        }
+
+        // Keep birds within screen bounds
+        if (this.y > height - this.size) this.y = height - this.size;
+        if (this.y < 0) this.y = 0;
+
+        if (this.x < -this.size) this.visible = false;
+      };
+
+      function randomBird(isSpecial = false) {
+        let x = width + 100, // Start from right side
+          y = random(height * 0.2, height * 0.8);
+        let size = 100; // Fixed size as requested
+        let col = color(random(255), random(255), random(255));
+        let speed = random(2, 4) * birdSpeedMultiplier;
+
+        // Bird distribution: 30% each normal bird, 35% fast bird, 5% special bird
+        let rand = random();
+        let idx, name;
+
+        if (isSpecial && logoLoaded) {
+          idx = 3; // Special bird
+          name = "special-bird";
+        } else if (rand < 0.3) {
+          idx = 0; // Bird1 (normal bird)
+          name = "bird1";
+        } else if (rand < 0.6) {
+          idx = 1; // Bird2 (normal bird 2)
+          name = "bird2";
+        } else if (rand < 0.95) {
+          idx = 2; // Bird3 (fast bird, x2 speed, 20 points)
+          name = "bird3";
+          speed *= 2; // Double speed
+        } else {
+          idx = 3; // Special bird (5% chance)
+          name = "special-bird";
+        }
+
+        let birdImg = birdsImgs[idx];
+        if (!birdImg) {
+          console.warn(`Bird image for ${name} is undefined, skipping creation`);
+          return null;
+        }
+        let shotBird1 = idx < birdsList.length && birdsList[idx] !== "special-bird" ? shotBirdsImgs[2 * idx] : null;
+        let shotBird2 = idx < birdsList.length && birdsList[idx] !== "special-bird" ? shotBirdsImgs[2 * idx + 1] : null;
+        console.log(`Creating bird: ${name}, shotBird1: ${!!shotBird1}, shotBird2: ${!!shotBird2}`);
+        return new Bird(x, y, speed, col, size, birdImg, shotBird1, shotBird2, name);
+      }
+      function randomBirdXSpeed(x) {
+        return random(2, 5); // Birds move from right to left
+      }
+
+      function Gun(color) {
+        this.shots = [];
+        this.color = color;
+        this.lastShotResult = null; // null: chưa bắn, true: trúng, false: hụt
+      }
+      Gun.prototype.draw = function () {
+        // Draw crosshair at the latest shot position
+        if (this.shots.length > 0) {
+          let latestShot = this.shots[this.shots.length - 1];
+          if (latestShot) {
+            noStroke();
+            // Đổi màu theo trạng thái
+            if (this.lastShotResult === true) {
+              fill(0, 255, 0, 180); // Xanh lá khi trúng
+            } else if (this.lastShotResult === false) {
+              fill(255, 0, 0, 180); // Đỏ khi hụt
+            } else {
+              fill(255, 255, 255, 150); // Trắng mặc định
+            }
+            ellipse(latestShot.x, latestShot.y, 30);
+            stroke(255, 255, 255);
+            strokeWeight(2);
+            line(latestShot.x - 15, latestShot.y, latestShot.x + 15, latestShot.y);
+            line(latestShot.x, latestShot.y - 15, latestShot.x, latestShot.y + 15);
+            noStroke();
+          }
+        }
+
+        // Draw shot trail
+        for (let i = 0; i < this.shots.length; i++) {
+          if (!this.shots[i]) continue;
+          let s = map(i, 0, this.shots.length, 2, 8);
+          noStroke();
+          fill(this.color);
+          ellipse(this.shots[i].x, this.shots[i].y, s);
+        }
+      };
+      Gun.prototype.update = function () {
+        if (this.shots.length > 20) this.shots.splice(0, 2);
+        else if (this.shots.length > 0) this.shots.splice(0, 1);
+      };
+      Gun.prototype.checkHit = function (bird) {
+        if (!bird || bird.shot) return false;
+        if (this.shots.length < 1) return false;
+
+        let len = this.shots.length;
+        let s1 = this.shots[len - 1];
+        if (!s1 || typeof s1.x === "undefined") {
+          return false;
+        }
+
+        // Improved hit detection - check if shot is within bird bounds
+        let hit = dist(s1.x, s1.y, bird.x, bird.y) < bird.size * 0.8;
+        return hit;
+      };
+      Gun.prototype.shoot = function (x, y) {
+        if (typeof x !== "undefined" && typeof y !== "undefined") {
+          this.shots.push(createVector(x, y));
+        }
+      };
+    </script>
+  </body>
+</html>

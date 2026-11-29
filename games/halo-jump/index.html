@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halo Jump</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      canvas {
+        display: block;
+        outline: 4px solid #7c65c1;
+        margin: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <script>
+      let ctx, canvas;
+      function startGame() {
+        initGame();
+      }
+
+      window.onload = startGame;
+
+      function initGame() {
+        canvas = document.getElementById("game");
+        ctx = canvas.getContext("2d");
+        canvas.style.background = "radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%)";
+        const targetRatio = 9 / 16;
+        if (window.innerWidth / window.innerHeight > targetRatio) {
+          canvas.height = window.innerHeight;
+          canvas.width = canvas.height * targetRatio;
+        } else {
+          canvas.width = window.innerWidth;
+          canvas.height = canvas.width / targetRatio;
+        }
+
+        const CENTER_X = canvas.width / 2;
+        const BOTTOM_Y = canvas.height - 100;
+
+        let rings = [];
+        let gravity = canvas.height * 3;
+        let gameOver = false;
+        let score = 0;
+
+        // New: Rotation speed for the rings themselves
+        let rotationSpeed = 1; // Adjust this value for desired rotation speed
+
+        const player = {
+          x: CENTER_X, // Initial placeholder, will be updated based on first ring
+          y: BOTTOM_Y, // Initial placeholder, will be updated based on first ring
+          radius: 10,
+          color: "#7c65c1", // Player ball color, keeping it purple for contrast
+          vx: 0,
+          vy: 0,
+          isJumping: false,
+          attachedTo: null,
+          attachedAngle: 0,
+        };
+
+        // Removed flowerImg related code
+        // Removed createRing function as rings are now fixed
+        // function createRing() { ... }
+
+        // Define fixed rings (3 rows, 3 circles per row)
+        const ringRadius = 20; // Smaller radius for circles
+        const numRows = 3;
+        const numCols = 3;
+        const totalPaddingX = canvas.width / (numCols + 1);
+        const totalPaddingY = canvas.height / (numRows + 1);
+
+        // New: Track bonus awarded per row - Initialized here to ensure numRows is defined
+        let rowBonusesAwarded = Array(numRows).fill(false); // Initialize with false for each row
+
+        // Helper to create a ring with dots
+        function createFixedRing(x, y, radius, row) {
+          // Add row parameter back
+          const dotRadius = 3; // Smaller size for the red dots
+          const dotOffset = radius; // Place dots *on* the circumference
+          const dotAngles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]; // 3 dots equally spaced
+
+          const dots = dotAngles.map((angle) => ({
+            offsetAngle: angle,
+            isHit: false, // Flag to check if dot has been hit
+            radius: dotRadius,
+            offset: dotOffset,
+          }));
+
+          return {
+            x,
+            y,
+            radius,
+            color: "#FFFFFF", // Initial color is white
+            touched: false, // Indicates if the main ring has been touched by player
+            angle: 0, // Add angle for rotation
+            dots: dots, // Add dots array
+            row: row, // Store the row number
+          };
+        }
+
+        // Create 9 rings in a 3x3 grid
+        for (let row = 0; row < numRows; row++) {
+          for (let col = 0; col < numCols; col++) {
+            const xPos = totalPaddingX * (col + 1);
+            const yPos = totalPaddingY * (row + 1);
+            rings.push(createFixedRing(xPos, yPos, ringRadius, row)); // Pass the row index again
+          }
+        }
+
+        // Player starts attached to the first ring
+        player.attachedTo = rings[0];
+        player.attachedTo.color = "#00FF00"; // Immediately turn the starting ring green
+        player.attachedTo.touched = true; // Mark as touched
+        player.x =
+          player.attachedTo.x + Math.cos(player.attachedAngle + player.attachedTo.angle) * player.attachedTo.radius;
+        player.y =
+          player.attachedTo.y + Math.sin(player.attachedAngle + player.attachedTo.angle) * player.attachedTo.radius;
+
+        // Reintroduced updateRings for rotation
+        function updateRings(dt) {
+          for (let ring of rings) {
+            let currentRotationSpeed = rotationSpeed; // Base speed for row 0
+            if (ring.row === 1) {
+              currentRotationSpeed *= 1.5;
+            } else if (ring.row === 2) {
+              currentRotationSpeed *= 2;
+            }
+            ring.angle += currentRotationSpeed * dt; // Rotate each ring based on its row
+          }
+        }
+
+        function updatePlayer(dt) {
+          if (player.attachedTo) {
+            // Player is attached to a ring, update its position relative to the rotating ring
+            const r = player.attachedTo;
+            player.x = r.x + Math.cos(player.attachedAngle + r.angle) * r.radius;
+            player.y = r.y + Math.sin(player.attachedAngle + r.angle) * r.radius;
+
+            // Check for dot collisions while attached (or just landed)
+            for (let dot of r.dots) {
+              if (!dot.isHit) {
+                const dotAbsAngle = r.angle + dot.offsetAngle;
+                const dotX = r.x + Math.cos(dotAbsAngle) * dot.offset;
+                const dotY = r.y + Math.sin(dotAbsAngle) * dot.offset;
+
+                const playerDotDx = player.x - dotX;
+                const playerDotDy = player.y - dotY;
+                const playerDotDist = Math.sqrt(playerDotDx * playerDotDx + playerDotDy * playerDotDy);
+
+                if (playerDotDist < player.radius + dot.radius) {
+                  dot.isHit = true;
+                  score += 2; // Double the current score
+                }
+              }
+            }
+          } else if (player.isJumping) {
+            player.vy += gravity * dt;
+            player.x += player.vx * dt;
+            player.y += player.vy * dt;
+          } else {
+            // This 'else' block might be redundant if player is always attached or jumping
+            // player.x = CENTER_X;
+            // player.y = BOTTOM_Y;
+          }
+
+          if (player.y > canvas.height || player.y < 0 || player.x < 0 || player.x > canvas.width) {
+            window.FarcadeSDK?.singlePlayer?.actions.gameOver({ score });
+            gameOver = true;
+          }
+        }
+
+        function checkCollision() {
+          // Loop through all rings to check for new attachments
+          if (player.isJumping) {
+            // Only check for new attachments if player is jumping
+            for (let ring of rings) {
+              // Check collision only for rings not already touched if we want to ensure unique attachment for win condition
+              // OR: allow re-attaching to already touched rings, but don't change color again
+              // For "chạm hết tất cả đường tròn", player should be able to land on any, but only count for win if it's new.
+              const dx = player.x - ring.x;
+              const dy = player.y - ring.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+
+              // If collision detected with a ring and player is not already attached
+              if (Math.abs(dist - ring.radius) < 15) {
+                // Collision range
+                // Original score++ moved inside !ring.touched block
+                // score++;
+                player.vx = 0;
+                player.vy = 0;
+                player.attachedTo = ring;
+                player.attachedAngle = Math.atan2(player.y - ring.y, player.x - ring.x) - ring.angle;
+                player.x = ring.x + Math.cos(player.attachedAngle + ring.angle) * ring.radius;
+                player.y = ring.y + Math.sin(player.attachedAngle + ring.angle) * ring.radius;
+                player.isJumping = false;
+
+                // Mark the ring as touched and change its color to green if it wasn't already
+                if (!ring.touched) {
+                  ring.touched = true;
+                  ring.color = "#00FF00"; // Green
+                  score++; // Add 1 point for successfully jumping to a new ring
+                }
+
+                // Check for row completion bonus
+                if (!rowBonusesAwarded[ring.row]) {
+                  // Check if bonus for this row hasn't been awarded yet
+                  const ringsInThisRow = rings.filter((r) => r.row === ring.row);
+                  const allInRowTouched = ringsInThisRow.every((r) => r.touched);
+
+                  if (allInRowTouched) {
+                    score += 10; // Add 10 bonus points
+                    rowBonusesAwarded[ring.row] = true; // Mark bonus as awarded for this row
+                  }
+                }
+
+                // After attaching to the ring, immediately check for dot collisions on it
+                for (let dot of ring.dots) {
+                  if (!dot.isHit) {
+                    const dotAbsAngle = ring.angle + dot.offsetAngle;
+                    const dotX = ring.x + Math.cos(dotAbsAngle) * dot.offset;
+                    const dotY = ring.y + Math.sin(dotAbsAngle) * dot.offset;
+
+                    const playerDotDx = player.x - dotX;
+                    const playerDotDy = player.y - dotY;
+                    const playerDotDist = Math.sqrt(playerDotDx * playerDotDx + playerDotDy * playerDotDy);
+
+                    if (playerDotDist < player.radius + dot.radius) {
+                      dot.isHit = true;
+                      score += 2; // Add 2 points for hitting a red dot
+                    }
+                  }
+                }
+
+                // Check if all rings are touched (win condition)
+                const allRingsTouched = rings.every((r) => r.touched);
+                if (allRingsTouched) {
+                  window.FarcadeSDK?.singlePlayer?.actions.gameOver({ score, won: true });
+                  gameOver = true;
+                }
+                return; // Exit after attaching to a ring to avoid multiple attachments in one frame
+              }
+            }
+          }
+        }
+
+        canvas.addEventListener("click", () => {
+          if (gameOver) return location.reload();
+          if (!player.isJumping) {
+            const jumpPower = canvas.height * 2.5;
+            if (!player.attachedTo) {
+              // This case should ideally not happen if player always starts attached
+              player.vx = 0;
+              player.vy = -jumpPower;
+            } else {
+              const r = player.attachedTo;
+              const dx = player.x - r.x;
+              const dy = player.y - r.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              const scale = jumpPower / dist;
+              player.vx = dx * scale;
+              player.vy = dy * scale;
+            }
+            player.attachedTo = null; // Always detach when jumping
+            player.isJumping = true;
+          }
+        });
+
+        let last = performance.now();
+        function loop(now) {
+          const dt = (now - last) / 1000;
+          last = now;
+          if (gameOver) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#7c65c1"; // Score text color
+          ctx.font = "20px sans-serif";
+          ctx.fillText(`Score: ${score}`, 10, 20);
+
+          updateRings(dt); // Call updateRings to rotate them
+          updatePlayer(dt);
+          checkCollision();
+          for (let r of rings) drawRing(r);
+          drawPlayer();
+          requestAnimationFrame(loop);
+        }
+
+        function drawRing(ring) {
+          // Draw the main circle
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+          ctx.fillStyle = ring.color; // Use the ring's specific color (white or green)
+          ctx.fill();
+
+          // Draw the red dots
+          ctx.fillStyle = "#FF0000"; // Red color for dots
+          for (let dot of ring.dots) {
+            if (!dot.isHit) {
+              // Only draw if not hit
+              const dotAbsAngle = ring.angle + dot.offsetAngle;
+              const dotX = ring.x + Math.cos(dotAbsAngle) * dot.offset;
+              const dotY = ring.y + Math.sin(dotAbsAngle) * dot.offset;
+
+              ctx.beginPath();
+              ctx.arc(dotX, dotY, dot.radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        function drawPlayer() {
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+          ctx.fillStyle = player.color;
+          ctx.fill();
+        }
+
+        window.FarcadeSDK?.on("play_again", () => location.reload());
+        window.FarcadeSDK?.on("toggle_mute", (d) => console.log("Mute:", d.isMuted));
+        window.FarcadeSDK?.singlePlayer?.actions.ready();
+        requestAnimationFrame(loop);
+      }
+    </script>
+  </body>
+</html>

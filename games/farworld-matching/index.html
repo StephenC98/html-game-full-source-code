@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Farworld Matching</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      /* Hide scrollbars on all elements */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* Internet Explorer 10+ */
+      }
+
+      *::-webkit-scrollbar {
+        display: none; /* WebKit */
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        position: fixed;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        overscroll-behavior: none;
+        /* Ensure background covers full viewport on mobile */
+        background: linear-gradient(135deg, #15b2e5 0%, #0d8bc7 100%);
+        background-attachment: fixed;
+      }
+      body {
+        font-family:
+          "Poppins",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: linear-gradient(135deg, #15b2e5 0%, #0d8bc7 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: -webkit-fill-available;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        -webkit-overflow-scrolling: touch;
+        /* Hide scrollbars */
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* Internet Explorer 10+ */
+      }
+
+      body::-webkit-scrollbar {
+        display: none; /* WebKit */
+      }
+      .game-wrapper {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .game-header {
+        text-align: center;
+        margin-bottom: 20px;
+        width: 100%;
+      }
+      .game-title {
+        font-size: clamp(24px, 6vw, 32px);
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 10px;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .game-stats {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: nowrap;
+        overflow-x: hidden; /* Changed from auto to hidden */
+        margin-bottom: 20px;
+        -webkit-overflow-scrolling: touch;
+        /* Hide scrollbar */
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      .game-stats::-webkit-scrollbar {
+        display: none;
+      }
+      .stat-item {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 6px 12px;
+        border-radius: 20px;
+        color: #ffffff;
+        font-size: clamp(12px, 3vw, 14px);
+        font-weight: 600;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        -webkit-user-select: none;
+        user-select: none;
+        min-width: 0;
+        flex-shrink: 1;
+      }
+      .game-message {
+        font-size: clamp(16px, 4vw, 18px);
+        color: #ffffff;
+        text-align: center;
+        margin: 10px 0;
+        min-height: 20px;
+        font-weight: 600;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .cards-container {
+        width: 100%;
+        max-width: min(400px, 90vw);
+        aspect-ratio: 1;
+        display: grid;
+        gap: 8px;
+        margin: 0 auto;
+        padding: 10px;
+      }
+      .card {
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/card-1h4HbApLe4JODTFSRLUppmcno9MTQp.png?nPmG")
+          center/cover no-repeat;
+        transition: opacity 0.3s ease;
+      }
+      .card.flipped::before {
+        opacity: 0;
+      }
+      .card-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 12px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .card.flipped .card-image {
+        opacity: 1;
+      }
+      .card.matched {
+        background: linear-gradient(135deg, #4caf50, #45a049);
+        transform: scale(0.95);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .card.matched::before {
+        opacity: 0;
+      }
+      .card.matched .card-image {
+        opacity: 1;
+      }
+      .play-button {
+        background: linear-gradient(135deg, #ff6b6b, #ff5252);
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 25px;
+        font-size: 18px;
+        font-weight: 600;
+        font-family: "Poppins", sans-serif;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        margin-top: 20px;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        touch-action: manipulation;
+      }
+      .play-button:hover,
+      .play-button:active {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+      }
+      .cards-container.level-1,
+      .cards-container.level-2 {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+      }
+      .cards-container.level-3,
+      .cards-container.level-4 {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+      }
+      .cards-container.level-5 {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+      }
+      @media (max-width: 480px) {
+        .game-wrapper {
+          padding: 15px;
+        }
+        .cards-container {
+          gap: 6px;
+          padding: 8px;
+        }
+        .card {
+          border-radius: 8px;
+        }
+        .game-stats {
+          gap: 8px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+        }
+        .stat-item {
+          padding: 5px 10px;
+          font-size: clamp(11px, 2.8vw, 12px);
+          flex-shrink: 1;
+        }
+      }
+      @supports (-webkit-touch-callout: none) {
+        .card {
+          -webkit-transform: translateZ(0);
+          transform: translateZ(0);
+        }
+        .card.flipped {
+          -webkit-transform: translateZ(0) scale(1.02);
+          transform: translateZ(0) scale(1.02);
+        }
+      }
+      .loading {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 200px;
+        color: white;
+        font-size: 18px;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      .loading-text {
+        text-align: center;
+        font-size: 16px;
+      }
+      .error-message {
+        color: #ff6b6b;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        margin: 20px;
+      }
+      .retry-button {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-size: 14px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+      
+      /* Intro Screen Styles */
+      .intro-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1000;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #000;
+        animation: introFadeIn 0.5s ease-in-out;
+      }
+      
+      .intro-screen.fade-out {
+        animation: introFadeOut 0.5s ease-in-out forwards;
+      }
+      
+      .intro-gif {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      
+      @keyframes introFadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      
+      @keyframes introFadeOut {
+        to {
+          opacity: 0;
+        }
+      }
+      
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      
+
+    </style>
+  </head>
+  <body>
+    <!-- Intro Screen -->
+    <div class="intro-screen" id="introScreen">
+      <img class="intro-gif" id="introGif" src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExY3lpZm9yMG9qY3kwOHR4aTRnZHpxaW03MmEwcG9sYnRtdGtkZzZ3OCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/arqmAWyre2drI9FNQk/giphy.gif" alt="Intro" />
+    </div>
+
+    <!-- Main Game -->
+    <div class="game-wrapper" id="gameWrapper" style="display: none;">
+      <div class="game-header">
+        <h1 class="game-title">Farworld Matching</h1>
+        <div class="game-stats">
+          <div class="stat-item">Level: <span id="level">1</span></div>
+          <div class="stat-item">Time: <span id="time">90</span>s</div>
+          <div class="stat-item">Score: <span id="score">0</span></div>
+        </div>
+        <div class="game-message" id="message"></div>
+      </div>
+      <div class="cards-container level-1" id="cardsContainer">
+        <div class="loading">
+          <div class="spinner"></div>
+          <div class="loading-text">Loading game assets...</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      class MatchingGame {
+        constructor() {
+          this.level = 1;
+          this.score = 0;
+          this.timeRemaining = 90;
+          this.flippedCards = [];
+          this.matchedPairs = 0;
+          this.isChecking = false;
+          this.timer = null;
+          this.hasInteracted = false;
+          this.isMuted = false;
+          this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+          this.backgroundMusic = null;
+          this.correctSound = null;
+          this.loadingTimeout = null;
+          this.maxRetries = 3;
+          this.currentRetry = 0;
+          this.introTimer = null;
+          this.introShown = false;
+          this.isFirstTime = true; // Flag to track if this is the first game start
+
+          this.audioFiles = {
+            background:
+              "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/music-0VZsbPjONwkhcSKET98QazFbRZ41YI.mp3?dVEL",
+            correct:
+              "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/dbf2dd35-4db9-4fa3-8f3d-b4e86278c452/correct-eN6CHCieXF7hGhAVkPYKzcMmel2ZLt.mp3?zTEu",
+          };
+
+          this.cardImages = [
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n1-5b5j0fPHp00zCwpHNl1slr05CU8TbI.jpg?9FpB",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n2-3IORA6S7W4rBjmRINBe4mp1PJwjyuC.jpg?SBnx",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n3-a2ZzXSbmx4SKszbqRARnidK0vdlroY.jpg?Ht6F",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n4-ZsYMdh10WYzsahlJMK1HwhZldJatjI.jpg?kCyj",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n5-FxdwmzKP1If37iU8lTnyevBTZJu1zg.jpg?Tf8w",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n6-07iGptZfmOoICKY8PaXdGgkWef9on4.jpg?ZJdS",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n7-qrhIluro6sryHLT4ef1VI7PY4RsPyX.jpg?Ht6F",
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/n8-57JwowaNruELixtmgjda66yVIWqinp.jpg?eU8P",
+          ];
+
+          this.logoImage =
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/fdf77046-3043-4fae-ad34-0fc12d0f63b9/Thie%CC%82%CC%81t%20ke%CC%82%CC%81%20chu%CC%9Ba%20co%CC%81%20te%CC%82n%20%287%29-h9gLlbgtq1RDniagbyGTIS0tivGzeR.png?mLOK";
+
+          this.showIntro();
+        }
+
+        showIntro() {
+          if (this.introShown || !this.isFirstTime) return;
+          this.introShown = true;
+          
+          const introScreen = document.getElementById('introScreen');
+          const gameWrapper = document.getElementById('gameWrapper');
+          
+          // Ensure intro is visible and game is hidden
+          introScreen.style.display = 'flex';
+          gameWrapper.style.display = 'none';
+          
+          // Handle gif loading error
+          const introGif = document.getElementById('introGif');
+          introGif.onerror = () => {
+            console.warn('Failed to load intro gif');
+            this.hideIntro(); // Skip to game if gif fails to load
+          };
+          
+          // Set up click/tap to skip
+          const skipIntro = () => {
+            if (this.introTimer) {
+              clearTimeout(this.introTimer);
+              this.introTimer = null;
+            }
+            this.hideIntro();
+          };
+          
+          // Add event listeners for skipping
+          introScreen.addEventListener('click', skipIntro, { once: true });
+          introScreen.addEventListener('touchstart', skipIntro, { once: true, passive: true });
+          
+          // Auto-hide after 3 seconds
+          this.introTimer = setTimeout(() => {
+            this.hideIntro();
+          }, 3000);
+        }
+        
+        hideIntro() {
+          const introScreen = document.getElementById('introScreen');
+          const gameWrapper = document.getElementById('gameWrapper');
+          
+          // Add fade-out animation
+          introScreen.classList.add('fade-out');
+          
+          // Wait for animation to complete then hide intro and show game
+          setTimeout(() => {
+            introScreen.style.display = 'none';
+            gameWrapper.style.display = 'flex';
+            this.init(); // Start loading the game
+          }, 500); // Match the CSS animation duration
+        }
+
+        async init() {
+          try {
+            this.showLoadingMessage("Initializing game...");
+
+            // Set a timeout for loading
+            this.loadingTimeout = setTimeout(() => {
+              this.handleLoadingTimeout();
+            }, 15000); // 15 second timeout
+
+            await this.preloadAssets();
+            this.initializeAudio();
+            this.setupEventListeners();
+
+            clearTimeout(this.loadingTimeout);
+            this.startGame();
+          } catch (error) {
+            console.error("Game initialization failed:", error);
+            this.handleInitError(error);
+          }
+        }
+
+        showLoadingMessage(message) {
+          const container = document.getElementById("cardsContainer");
+          container.innerHTML = `
+            <div class="loading">
+              <div class="spinner"></div>
+              <div class="loading-text">${message}</div>
+            </div>
+          `;
+        }
+
+        handleLoadingTimeout() {
+          console.warn("Loading timeout reached");
+          if (this.currentRetry < this.maxRetries) {
+            this.currentRetry++;
+            this.showLoadingMessage(`Loading timeout. Retrying... (${this.currentRetry}/${this.maxRetries})`);
+            setTimeout(() => {
+              this.init();
+            }, 2000);
+          } else {
+            this.handleInitError(new Error("Loading timeout - assets may be unavailable"));
+          }
+        }
+
+        handleInitError(error) {
+          clearTimeout(this.loadingTimeout);
+          const container = document.getElementById("cardsContainer");
+          container.innerHTML = `
+            <div class="error-message">
+              <div>Failed to load game</div>
+              <div style="font-size: 14px; margin-top: 10px;">${error.message}</div>
+              <button class="retry-button" onclick="location.reload()">Retry</button>
+            </div>
+          `;
+        }
+
+        async preloadAssets() {
+          this.showLoadingMessage("Loading images...");
+
+          const imagesToLoad = [...this.cardImages, this.logoImage];
+          const imagePromises = imagesToLoad.map((url, index) => {
+            return new Promise((resolve, reject) => {
+              const img = new Image();
+              img.crossOrigin = "anonymous"; // Add CORS support
+
+              const timeout = setTimeout(() => {
+                reject(new Error(`Image load timeout: ${url}`));
+              }, 10000); // 10 second timeout per image
+
+              img.onload = () => {
+                clearTimeout(timeout);
+                console.log(`Loaded image ${index + 1}/${imagesToLoad.length}`);
+                resolve(url);
+              };
+
+              img.onerror = () => {
+                clearTimeout(timeout);
+                console.warn(`Failed to load image: ${url}`);
+                // Don't reject, just resolve with null to continue loading
+                resolve(null);
+              };
+
+              img.src = url;
+            });
+          });
+
+          this.showLoadingMessage("Loading audio...");
+
+          const audioPromises = Object.values(this.audioFiles).map((url) => {
+            return new Promise((resolve) => {
+              const audio = new Audio();
+              audio.crossOrigin = "anonymous";
+
+              const timeout = setTimeout(() => {
+                console.warn(`Audio load timeout: ${url}`);
+                resolve(null);
+              }, 8000); // 8 second timeout per audio
+
+              audio.oncanplaythrough = () => {
+                clearTimeout(timeout);
+                console.log(`Loaded audio: ${url}`);
+                resolve(url);
+              };
+
+              audio.onerror = () => {
+                clearTimeout(timeout);
+                console.warn(`Failed to load audio: ${url}`);
+                resolve(null);
+              };
+
+              audio.src = url;
+            });
+          });
+
+          try {
+            const [imageResults, audioResults] = await Promise.all([
+              Promise.all(imagePromises),
+              Promise.all(audioPromises),
+            ]);
+
+            const loadedImages = imageResults.filter((result) => result !== null);
+            const loadedAudio = audioResults.filter((result) => result !== null);
+
+            console.log(`Successfully loaded ${loadedImages.length}/${imagesToLoad.length} images`);
+            console.log(
+              `Successfully loaded ${loadedAudio.length}/${Object.values(this.audioFiles).length} audio files`,
+            );
+
+            // Continue even if some assets failed to load
+            if (loadedImages.length === 0) {
+              throw new Error("No images could be loaded");
+            }
+          } catch (error) {
+            console.error("Asset preloading failed:", error);
+            throw error;
+          }
+        }
+
+        initializeAudio() {
+          try {
+            this.backgroundMusic = new Audio(this.audioFiles.background);
+            this.backgroundMusic.loop = true;
+            this.backgroundMusic.muted = this.isMuted;
+            this.backgroundMusic.volume = 0.15;
+            this.backgroundMusic.crossOrigin = "anonymous";
+
+            this.correctSound = new Audio(this.audioFiles.correct);
+            this.correctSound.muted = this.isMuted;
+            this.correctSound.volume = 0.5;
+            this.correctSound.crossOrigin = "anonymous";
+          } catch (error) {
+            console.warn("Audio initialization failed:", error);
+            // Continue without audio
+          }
+        }
+
+        tryPlayBackgroundMusic() {
+          if (!this.hasInteracted && this.backgroundMusic && !this.isMuted) {
+            this.hasInteracted = true;
+            this.backgroundMusic
+              .play()
+              .then(() => console.log("Background music started"))
+              .catch((error) => console.warn("Background music play failed:", error.message));
+          }
+        }
+
+        setMuted(muted) {
+          this.isMuted = muted;
+          if (this.backgroundMusic) this.backgroundMusic.muted = muted;
+          if (this.correctSound) this.correctSound.muted = muted;
+          console.log("Mute state updated:", muted);
+        }
+
+        setupEventListeners() {
+          // Prevent double-tap zoom on mobile
+          let lastTouchEnd = 0;
+          document.addEventListener(
+            "touchend",
+            (e) => {
+              const now = Date.now();
+              if (now - lastTouchEnd < 300) {
+                e.preventDefault();
+              }
+              lastTouchEnd = now;
+            },
+            { passive: false },
+          );
+
+          // Handle page visibility changes
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+              // Pause game when tab becomes hidden
+              if (this.backgroundMusic) {
+                this.backgroundMusic.pause();
+              }
+            } else {
+              // Resume game when tab becomes visible
+              if (this.backgroundMusic && this.hasInteracted && !this.isMuted) {
+                this.backgroundMusic.play().catch(console.warn);
+              }
+            }
+          });
+
+          // FarcadeSDK event listeners
+          if (window.FarcadeSDK) {
+            window.FarcadeSDK.on("play_again", () => {
+              this.restartGame();
+            });
+            window.FarcadeSDK.on("toggle_mute", (data) => {
+              this.setMuted(data.isMuted);
+            });
+          }
+        }
+
+        startGame() {
+          this.showMessage("");
+          this.timeRemaining = 90;
+          this.updateUI();
+          this.createCards();
+          this.startTimer();
+
+          if (window.FarcadeSDK) {
+            try {
+              window.FarcadeSDK.singlePlayer.actions.ready();
+            } catch (error) {
+              console.error("FarcadeSDK ready error:", error);
+            }
+          }
+        }
+
+        createCards() {
+          const container = document.getElementById("cardsContainer");
+          container.innerHTML = "";
+
+          let gridSize, pairCount, useLogo;
+          if (this.level <= 2) {
+            gridSize = 6;
+            pairCount = 3;
+            useLogo = false;
+            container.className = "cards-container level-1";
+          } else if (this.level <= 4) {
+            gridSize = 9;
+            pairCount = 4;
+            useLogo = true;
+            container.className = "cards-container level-3";
+          } else {
+            gridSize = 16;
+            pairCount = 8;
+            useLogo = false;
+            container.className = "cards-container level-5";
+          }
+
+          const selectedImages = this.cardImages.slice(0, pairCount);
+          let cards = [...selectedImages, ...selectedImages];
+
+          if (useLogo) {
+            cards.push(this.logoImage);
+          }
+
+          cards = this.shuffleArray(cards);
+
+          if (useLogo) {
+            const centerIndex = 4;
+            const logoIndex = cards.indexOf(this.logoImage);
+            if (logoIndex !== centerIndex) {
+              [cards[centerIndex], cards[logoIndex]] = [cards[logoIndex], cards[centerIndex]];
+            }
+          }
+
+          cards.forEach((imageUrl, index) => {
+            const card = this.createCardElement(imageUrl, index, useLogo);
+            container.appendChild(card);
+          });
+        }
+
+        createCardElement(imageUrl, index, useLogo) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.dataset.image = imageUrl;
+          card.dataset.index = index;
+
+          if (useLogo && index === 4) {
+            card.dataset.logo = "true";
+          }
+
+          const img = document.createElement("img");
+          img.className = "card-image";
+          img.src = imageUrl;
+          img.alt = "Card";
+          img.loading = "eager";
+          img.crossOrigin = "anonymous";
+
+          // Add error handling for individual card images
+          img.onerror = () => {
+            console.warn(`Failed to load card image: ${imageUrl}`);
+            // Use a fallback or placeholder
+            img.style.display = "none";
+          };
+
+          card.appendChild(img);
+
+          const handleInteraction = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.flipCard(card);
+          };
+
+          card.addEventListener("click", handleInteraction);
+          card.addEventListener("touchstart", handleInteraction, { passive: false });
+
+          return card;
+        }
+
+        flipCard(card) {
+          if (card.classList.contains("flipped") || card.classList.contains("matched") || this.isChecking) {
+            return;
+          }
+
+          this.tryPlayBackgroundMusic();
+          card.classList.add("flipped");
+
+          if (!card.dataset.logo) {
+            this.flippedCards.push(card);
+          }
+
+          if (window.FarcadeSDK) {
+            try {
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            } catch (error) {
+              console.error("Haptic feedback error:", error);
+            }
+          }
+
+          if (this.flippedCards.length === 2) {
+            this.checkMatch();
+          }
+        }
+
+        checkMatch() {
+          this.isChecking = true;
+          const [card1, card2] = this.flippedCards;
+
+          if (card1.dataset.image === card2.dataset.image) {
+            setTimeout(() => {
+              card1.classList.add("matched");
+              card2.classList.add("matched");
+              this.flippedCards = [];
+              this.matchedPairs += 2;
+              this.score += 100;
+              this.timeRemaining += 2;
+              this.updateUI();
+
+              if (this.correctSound && !this.isMuted) {
+                this.correctSound.currentTime = 0;
+                this.correctSound
+                  .play()
+                  .then(() => console.log("Correct sound played"))
+                  .catch((error) => console.warn("Correct sound play failed:", error.message));
+              }
+
+              const totalPairs = this.level <= 2 ? 6 : this.level <= 4 ? 8 : 16;
+              if (this.matchedPairs >= totalPairs) {
+                this.completeLevel();
+              }
+              this.isChecking = false;
+            }, 500);
+          } else {
+            this.score = Math.max(0, this.score - 20);
+            this.updateUI();
+            setTimeout(() => {
+              card1.classList.remove("flipped");
+              card2.classList.remove("flipped");
+              this.flippedCards = [];
+              this.isChecking = false;
+            }, 1000);
+          }
+        }
+
+        completeLevel() {
+          clearInterval(this.timer);
+          this.level++;
+          this.matchedPairs = 0;
+          this.showMessage(`Level ${this.level - 1} Complete! Starting Level ${this.level}...`);
+          setTimeout(() => {
+            this.startGame();
+          }, 1500);
+        }
+
+        startTimer() {
+          this.timer = setInterval(() => {
+            this.timeRemaining--;
+            this.updateUI();
+            if (this.timeRemaining <= 0) {
+              this.gameOver();
+            }
+          }, 1000);
+        }
+
+        gameOver() {
+          clearInterval(this.timer);
+          this.isChecking = true;
+          this.showMessage("");
+
+          if (window.FarcadeSDK) {
+            try {
+              window.FarcadeSDK.singlePlayer.actions.gameOver({ score: this.score });
+            } catch (error) {
+              console.error("FarcadeSDK gameOver error:", error);
+            }
+          }
+
+          if (this.backgroundMusic) {
+            this.backgroundMusic.pause();
+            this.backgroundMusic.currentTime = 0;
+          }
+        }
+
+        restartGame() {
+          this.level = 1;
+          this.score = 0;
+          this.timeRemaining = 90;
+          this.matchedPairs = 0;
+          this.flippedCards = [];
+          this.isChecking = false;
+          this.hasInteracted = false;
+          this.currentRetry = 0;
+          this.isFirstTime = false; // Mark as not first time anymore
+
+          clearInterval(this.timer);
+          clearTimeout(this.loadingTimeout);
+          clearTimeout(this.introTimer);
+
+          if (this.backgroundMusic) {
+            this.backgroundMusic.pause();
+            this.backgroundMusic.currentTime = 0;
+          }
+
+          // Skip intro and go directly to game on restart
+          const introScreen = document.getElementById('introScreen');
+          const gameWrapper = document.getElementById('gameWrapper');
+          introScreen.style.display = 'none';
+          gameWrapper.style.display = 'flex';
+          
+          this.init(); // Start the game directly
+        }
+
+        updateUI() {
+          document.getElementById("level").textContent = this.level;
+          document.getElementById("time").textContent = this.timeRemaining;
+          document.getElementById("score").textContent = this.score;
+        }
+
+        showMessage(text) {
+          document.getElementById("message").textContent = text;
+        }
+
+        shuffleArray(array) {
+          const shuffled = [...array];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          return shuffled;
+        }
+      }
+
+      // Initialize game when DOM is ready
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          new MatchingGame();
+        });
+      } else {
+        // DOM is already ready
+        new MatchingGame();
+      }
+    </script>
+  </body>
+</html>

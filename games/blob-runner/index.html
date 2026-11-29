@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Blob Runner - Modern Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Press Start 2P", monospace;
+        background: #1a1a2e;
+        overflow: hidden;
+        touch-action: none;
+        /* Anti-copy protection for better gaming experience */
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-drag: none;
+        -khtml-user-drag: none;
+        -moz-user-drag: none;
+        -o-user-drag: none;
+        user-drag: none;
+        /* Prevent context menu */
+        -webkit-context-menu: none;
+        -moz-context-menu: none;
+        -ms-context-menu: none;
+        context-menu: none;
+      }
+
+      /* Header */
+      .game-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 50px;
+        background: #ffd700;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        border-bottom: 3px solid #000;
+        /* Prevent selection */
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+      }
+
+      .level-display {
+        position: absolute;
+        left: 10px;
+        top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: #000;
+        font-size: 10px;
+      }
+
+      /* Timer/Target HUD in header */
+      .timer-display {
+        position: absolute;
+        right: 12px;
+        top: 10px;
+        font-size: 12px;
+        color: #000;
+        font-family: inherit;
+      }
+
+      /* Game Canvas */
+      .game-container {
+        position: fixed;
+        top: 50px;
+        left: 0;
+        right: 0;
+        bottom: 150px;
+        background: #1a0033;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-left: 3px solid #000;
+        border-right: 3px solid #000;
+      }
+
+      #gameCanvas {
+        border: none;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        /* Prevent canvas selection and dragging */
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        -webkit-user-drag: none;
+        -khtml-user-drag: none;
+        -moz-user-drag: none;
+        -o-user-drag: none;
+        user-drag: none;
+      }
+
+      /* Footer Controls */
+      .game-footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 150px;
+        background: #ffd700;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 15px 20px;
+        z-index: 1000;
+        border-top: 3px solid #000;
+        /* Prevent selection */
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+      }
+
+      .game-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .score-display {
+        font-size: 18px;
+        font-weight: bold;
+        color: #000;
+        font-family: inherit;
+      }
+      /* Ammo icons */
+      .ammo-icon {
+        width: 8px;
+        height: 12px;
+        background: #ffd700;
+        border: 2px solid #000;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .ammo-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ammo-row {
+        display: flex;
+        gap: 2px;
+        align-items: center;
+      }
+      .ammo-plus {
+        margin-left: 6px;
+        font-size: 10px;
+        color: #000;
+      }
+
+      .health-display {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .heart {
+        width: 16px;
+        height: 16px;
+        background: #ff0000;
+        position: relative;
+        transform: rotate(-45deg);
+      }
+
+      .heart::before {
+        content: "";
+        position: absolute;
+        top: -8px;
+        left: 8px;
+        width: 16px;
+        height: 16px;
+        background: #ff0000;
+        border-radius: 50%;
+      }
+
+      .heart::after {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: -8px;
+        width: 16px;
+        height: 16px;
+        background: #ff0000;
+        border-radius: 50%;
+      }
+
+      .control-buttons {
+        display: flex;
+        justify-content: space-between;
+        gap: 0;
+        height: 80px;
+      }
+
+      .control-btn {
+        flex: 1;
+        height: 100%;
+        background: #ffd700;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        margin: 0 2px;
+      }
+
+      .control-btn.attack {
+        flex: 0.8;
+        background: #ff4444;
+      }
+
+      .control-btn.attack:active {
+        background: #ff6666;
+      }
+
+      .control-btn.attack .shuriken {
+        width: 0;
+        height: 0;
+        border-left: 12px solid #000;
+        border-top: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        position: relative;
+      }
+
+      .control-btn.attack .shuriken::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        left: -8px;
+        width: 4px;
+        height: 4px;
+        background: #000;
+        border-radius: 50%;
+      }
+
+      .control-btn:active {
+        background: #ffed4e;
+      }
+
+      .control-btn.left .arrow {
+        width: 0;
+        height: 0;
+        border-right: 15px solid #000;
+        border-top: 10px solid transparent;
+        border-bottom: 10px solid transparent;
+      }
+
+      .control-btn.right .arrow {
+        width: 0;
+        height: 0;
+        border-left: 15px solid #000;
+        border-top: 10px solid transparent;
+        border-bottom: 10px solid transparent;
+      }
+
+      .control-btn.jump .circle {
+        width: 20px;
+        height: 20px;
+        border: 3px solid #000;
+        border-radius: 50%;
+      }
+
+      /* Responsive Design */
+      @media (max-width: 768px) {
+        .game-header {
+          height: 40px;
+        }
+
+        .level-display {
+          font-size: 18px;
+        }
+
+        .game-container {
+          top: 40px;
+          bottom: 120px;
+        }
+
+        .game-footer {
+          height: 120px;
+          padding: 10px 15px;
+        }
+
+        .control-buttons {
+          height: 60px;
+        }
+
+        .score-display {
+          font-size: 16px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .control-buttons {
+          height: 50px;
+        }
+      }
+      /* Player health bar */
+      .health-bar {
+        width: 140px;
+        height: 14px;
+        background: #333333;
+        border: 2px solid #000000;
+        border-radius: 4px;
+        position: relative;
+        overflow: hidden;
+      }
+      .health-bar .fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #ff7777 0%, #ff0000 100%);
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="game-header">
+      <div class="level-display" id="ammoDisplay"></div>
+      <div class="timer-display" id="timerDisplay">00:30 | Target: 200</div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="game-container">
+      <canvas id="gameCanvas" width="800" height="400"></canvas>
+    </div>
+
+    <!-- Footer Controls -->
+    <div class="game-footer">
+      <div class="game-info">
+        <div class="score-display">Score: 0</div>
+        <div class="health-bar"><div class="fill" id="player-health-fill"></div></div>
+      </div>
+      <div class="control-buttons">
+        <button class="control-btn left" id="leftBtn">
+          <div class="arrow"></div>
+        </button>
+        <button class="control-btn right" id="rightBtn">
+          <div class="arrow"></div>
+        </button>
+        <button class="control-btn jump" id="jumpBtn">
+          <div class="circle"></div>
+        </button>
+        <button class="control-btn attack" id="attackBtn">
+          <div class="shuriken"></div>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // Game Variables
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Responsive canvas sizing
+      function resizeCanvas() {
+        const container = document.querySelector(".game-container");
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // Game State
+      let gameState = {
+        score: 0,
+        level: 1,
+        health: 3,
+        gameRunning: true,
+        soundEnabled: true,
+        ammo: 10,
+      };
+
+      // SFX System
+      const sfx = {
+        jump: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/jump-9DZuVR4KGHmqXmr9Dm0TSFyzerG9wX.wav?tmG7",
+        ),
+        hit: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/hit-JGEUFpDz8JPJFgVhHhcnLvxSaejuH5.wav?A4Aa",
+        ),
+        shuriken: new Audio(
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/ninja-fx7iwOj6MCCGxZnuf9zPArcyqqVJ8i.wav?79En",
+        ),
+      };
+
+      function playSfx(name) {
+        if (!gameState.soundEnabled || isMuted) return;
+        if (sfx[name]) {
+          // Create new Audio instance to avoid conflicts
+          const audio = new Audio(sfx[name].src);
+          audio.volume = 0.3;
+          audio.play().catch((e) => console.log("Audio play failed:", e));
+        }
+      }
+
+      // Farcade SDK integration
+      let isMuted = false;
+      function farcadeReady() {
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.singlePlayer.actions.ready();
+          window.FarcadeSDK.on("play_again", () => {
+            resetGame();
+            gameLoop();
+          });
+          window.FarcadeSDK.on("toggle_mute", (data) => {
+            isMuted = !!(data && data.isMuted);
+            gameState.soundEnabled = !isMuted;
+          });
+        }
+      }
+
+      // Power-up sprites
+      const powerupImages = {
+        bolt: new Image(), // rapid fire 10s
+        shield: new Image(), // invulnerable 10s
+        time: new Image(), // add 10s target
+      };
+      powerupImages.bolt.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/bottle_bolt-GrSinhDjVQ32RNvQYdc7Qj8rciWOtJ.png?ULmP";
+      powerupImages.shield.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/bottle_wind-u5ShUhvtvRYyADluCGt6jwts55Wepc.png?Fvya";
+      powerupImages.time.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/bottle_water-lzRuxCkPNOSYRdYH7NdnmF4M0fVkNQ.png?qiH6";
+
+      // Active power-up state
+      const powerups = {
+        rapidFire: 0, // ms remaining
+        shield: 0, // ms remaining
+      };
+
+      // Dropped power-up items on the ground
+      let drops = [];
+
+      // Target timer system
+      let targetWindowMs = 30000; // 30s per stage
+      let targetTimeLeftMs = 30000;
+      let targetScoreGoal = 200; // starting target score per window
+      let carryOverMs = 0; // leftover time from previous window (auto-added)
+
+      // Combo system
+      let comboCounter = 0; // 0 means no active combo, 1 for first kill
+      let comboTimerMs = 0;
+      const comboWindowMs = 2000; // time allowed between kills to keep combo
+
+      // Floating score visuals
+      let floatingScores = []; // {x,y,text,life,alpha,vy,color}
+
+      // (Removed distance target system)
+
+      // Spawn system (dynamic difficulty)
+      let spawnTimer = 0;
+      let spawnInterval = 1000; // doubled spawn rate (faster)
+      let enemyBaseSpeed = 1.0; // start very slow
+      // Difficulty ramping over time
+      let difficultyTimerMs = 0;
+      const difficultyStepMs = 5000; // every 5s ramp difficulty a bit
+
+      // Camera system for infinite world
+      const camera = {
+        x: 0,
+        y: 0,
+      };
+
+      // World boundaries
+      const worldBounds = {
+        left: -10000,
+        right: 10000,
+      };
+
+      // Define a ground level for all entities
+      const groundLevel = canvas.height * 0.8;
+
+      // Player
+      const player = {
+        x: 0,
+        y: groundLevel - 60, // Use groundLevel and subtract player height
+        width: 50,
+        height: 60,
+        speed: 8, // Tăng tốc độ di chuyển
+        jumpPower: 18, // Tăng lực nhảy
+        velocityY: 0,
+        onGround: true,
+        direction: 1, // 1 = right, -1 = left
+        canDoubleJump: true, // Enable double jump
+        jumpCount: 0,
+        invulnerable: false, // Thêm trạng thái bất tử tạm thời
+        invulnerableTimer: 0,
+        lastDirection: 1, // Hướng cuối cùng để tạo hiệu ứng quay đầu
+        turnAnimation: 0, // Animation cho việc quay đầu
+        facingDirection: 1, // Hướng nhìn hiện tại
+      };
+
+      // Game objects
+      let blobs = [];
+      let platforms = [];
+      let collectibles = [];
+      let particles = [];
+      let ninjaTrail = [];
+      let shurikens = [];
+
+      // Sprite sheet system for enemies
+      const enemySprites = {
+        low: new Image(),
+        normal: new Image(),
+        high: new Image(),
+      };
+
+      // Load enemy sprite sheets
+      enemySprites.low.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/souls-169-ERX8gx5t9rhv3bz0peLhQOonMypwJa.png?nVFi";
+      enemySprites.normal.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/souls-1099-zkHAid1oLyV3JR2whelc93GHPAQm3S.png?G1ty";
+      enemySprites.high.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/U1bz4jJxkxyj/souls-965-ZY09Y6qdyXG8BBcOmO5fxV4AQsoTXE.png?cUA1";
+
+      // Screen flash effect for damage
+      let screenFlash = {
+        active: false,
+        alpha: 0,
+        duration: 0,
+      };
+
+      // Input handling
+      let keys = {};
+      let touchControls = {
+        left: false,
+        right: false,
+        jump: false,
+      };
+
+      // Touch controls
+      document.getElementById("leftBtn").addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        touchControls.left = true;
+      });
+
+      document.getElementById("leftBtn").addEventListener("mouseup", (e) => {
+        e.preventDefault();
+        touchControls.left = false;
+      });
+
+      document.getElementById("leftBtn").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        touchControls.left = true;
+      });
+
+      document.getElementById("leftBtn").addEventListener("touchend", (e) => {
+        e.preventDefault();
+        touchControls.left = false;
+      });
+
+      document.getElementById("rightBtn").addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        touchControls.right = true;
+      });
+
+      document.getElementById("rightBtn").addEventListener("mouseup", (e) => {
+        e.preventDefault();
+        touchControls.right = false;
+      });
+
+      document.getElementById("rightBtn").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        touchControls.right = true;
+      });
+
+      document.getElementById("rightBtn").addEventListener("touchend", (e) => {
+        e.preventDefault();
+        touchControls.right = false;
+      });
+
+      document.getElementById("jumpBtn").addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        if (player.onGround) {
+          player.velocityY = -player.jumpPower;
+          player.onGround = false;
+          playSfx("jump");
+        }
+      });
+
+      document.getElementById("jumpBtn").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (player.onGround) {
+          player.velocityY = -player.jumpPower;
+          player.onGround = false;
+          playSfx("jump");
+        }
+      });
+
+      document.getElementById("attackBtn").addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        if (gameState.ammo > 0) {
+          throwShuriken(player.x, player.y + 30);
+          gameState.ammo -= 1;
+          playSfx("shuriken");
+        }
+      });
+
+      document.getElementById("attackBtn").addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (gameState.ammo > 0) {
+          throwShuriken(player.x, player.y + 30);
+          gameState.ammo -= 1;
+          playSfx("shuriken");
+        }
+      });
+
+      // Keyboard controls - Fixed version
+      function handleKeyDown(e) {
+        keys[e.code] = true;
+
+        // Prevent default behavior for game keys
+        if (
+          [
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "KeyW",
+            "KeyA",
+            "KeyS",
+            "KeyD",
+            "Space",
+            "KeyQ",
+            "KeyE",
+            "KeyZ",
+            "KeyX",
+          ].includes(e.code)
+        ) {
+          e.preventDefault();
+        }
+
+        // Attack with shuriken
+        if (e.code === "KeyX") {
+          if (gameState.ammo > 0) {
+            throwShuriken(player.x, player.y + 30);
+            gameState.ammo -= 1;
+            playSfx("shuriken");
+          }
+        }
+      }
+
+      function handleKeyUp(e) {
+        keys[e.code] = false;
+      }
+
+      // Add keyboard listeners to window and canvas
+      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keyup", handleKeyUp);
+      canvas.addEventListener("keydown", handleKeyDown);
+      canvas.addEventListener("keyup", handleKeyUp);
+
+      // Make canvas focusable for keyboard events
+      canvas.setAttribute("tabindex", "0");
+      canvas.focus();
+
+      // Keep canvas focused
+      canvas.addEventListener("click", () => {
+        canvas.focus();
+      });
+
+      // Focus canvas when page loads
+      window.addEventListener("load", () => {
+        canvas.focus();
+      });
+
+      // Focus canvas when window gains focus
+      window.addEventListener("focus", () => {
+        canvas.focus();
+      });
+
+      // Game functions
+      function updatePlayer() {
+        // Horizontal movement - Multiple key support
+        if (keys["ArrowLeft"] || keys["KeyA"] || keys["KeyQ"] || touchControls.left) {
+          player.x -= player.speed;
+          if (player.direction !== -1) {
+            player.lastDirection = player.direction;
+            player.direction = -1;
+            player.facingDirection = -1;
+            player.turnAnimation = 10; // Start turn animation
+          }
+        }
+        if (keys["ArrowRight"] || keys["KeyD"] || keys["KeyE"] || touchControls.right) {
+          player.x += player.speed;
+          if (player.direction !== 1) {
+            player.lastDirection = player.direction;
+            player.direction = 1;
+            player.facingDirection = 1;
+            player.turnAnimation = 10; // Start turn animation
+          }
+        }
+
+        // Update turn animation
+        if (player.turnAnimation > 0) {
+          player.turnAnimation--;
+        }
+
+        // Jumping - Multiple key support with double jump
+        if (
+          (keys["ArrowUp"] || keys["KeyW"] || keys["Space"] || keys["KeyZ"]) &&
+          (player.onGround || (player.canDoubleJump && player.jumpCount < 2))
+        ) {
+          if (player.onGround) {
+            player.velocityY = -player.jumpPower;
+            player.onGround = false;
+            player.jumpCount = 1;
+            playSfx("jump");
+          } else if (player.jumpCount < 2) {
+            player.velocityY = -player.jumpPower * 0.8; // Slightly weaker double jump
+            player.jumpCount = 2;
+            playSfx("jump");
+          }
+        }
+
+        // Crouch/Slide (optional)
+        if (keys["ArrowDown"] || keys["KeyS"]) {
+          // Player can crouch or slide
+          player.height = 40; // Make player shorter
+        } else {
+          player.height = 60; // Normal height
+        }
+
+        // Gravity
+        player.velocityY += 0.8;
+        player.y += player.velocityY;
+
+        // Ground collision
+        const groundY = groundLevel - player.height;
+        if (player.y > groundY) {
+          player.y = groundY;
+          player.velocityY = 0;
+          player.onGround = true;
+          player.jumpCount = 0; // Reset jump count when landing
+        }
+
+        // World boundaries
+        if (player.x < worldBounds.left) player.x = worldBounds.left;
+        if (player.x > worldBounds.right) player.x = worldBounds.right;
+
+        // Update camera to follow player
+        camera.x = player.x - canvas.width / 2;
+
+        // Tick power-ups
+        if (typeof powerups !== "undefined") {
+          if (powerups.rapidFire > 0) powerups.rapidFire = Math.max(0, powerups.rapidFire - 16);
+          if (powerups.shield > 0) {
+            powerups.shield = Math.max(0, powerups.shield - 16);
+            player.invulnerable = true;
+            player.invulnerableTimer = Math.max(player.invulnerableTimer, 50);
+          } else if (player.invulnerable && player.invulnerableTimer <= 0) {
+            player.invulnerable = false;
+          }
+        }
+      }
+
+      function updateBlobs() {
+        blobs.forEach((blob) => {
+          // Move blob horizontally - home towards player
+          const toward = player.x > blob.x ? 1 : -1;
+          // enemy speed scales slowly over time and level
+          const levelFactor = 0.2 * (gameState.level - 1);
+          blob.speed = toward * (enemyBaseSpeed + levelFactor);
+          blob.x += blob.speed;
+
+          // Update animation direction
+          if (blob.speed > 0 && blob.lastDirection !== 1) {
+            blob.lastDirection = 1;
+          } else if (blob.speed < 0 && blob.lastDirection !== -1) {
+            blob.lastDirection = -1;
+          }
+
+          // Update animation frame
+          blob.animationTimer += 16; // 60 FPS
+          if (blob.animationTimer >= 100) {
+            // Change frame every 100ms
+            blob.animationTimer = 0;
+            if (blob.lastDirection === 1) {
+              // Moving right: use row 4 (frames 12-15)
+              blob.animationFrame = 12 + ((blob.animationFrame - 12 + 1) % 4);
+            } else {
+              // Moving left: use row 2 (frames 4-7)
+              blob.animationFrame = 4 + ((blob.animationFrame - 4 + 1) % 4);
+            }
+          }
+
+          // Remove blob if it goes too far off screen
+          if (blob.x < camera.x - 200 || blob.x > camera.x + canvas.width + 200) {
+            blobs.splice(blobs.indexOf(blob), 1);
+          }
+
+          // Bounce blob off world boundaries
+          if (blob.x <= worldBounds.left + 50) {
+            blob.x = worldBounds.left + 50;
+            blob.speed = Math.abs(blob.speed);
+          }
+          if (blob.x >= worldBounds.right - 50) {
+            blob.x = worldBounds.right - 50;
+            blob.speed = -Math.abs(blob.speed);
+          }
+        });
+      }
+
+      function checkShurikenCollisions() {
+        for (let sIndex = shurikens.length - 1; sIndex >= 0; sIndex--) {
+          const shuriken = shurikens[sIndex];
+          let shurikenHit = false;
+
+          for (let bIndex = blobs.length - 1; bIndex >= 0; bIndex--) {
+            const blob = blobs[bIndex];
+
+            if (
+              shuriken.x < blob.x + blob.width &&
+              shuriken.x + 8 > blob.x &&
+              shuriken.y < blob.y + blob.height &&
+              shuriken.y + 8 > blob.y
+            ) {
+              // Va chạm đã xảy ra
+              shurikenHit = true;
+
+              // Giảm máu của blob
+              blob.health--;
+
+              // Nếu máu = 0 thì tiêu diệt
+              if (blob.health <= 0) {
+                // Chance to drop a power-up (50%)
+                if (Math.random() < 0.5) {
+                  const kinds = ["bolt", "shield", "time"];
+                  const kind = kinds[Math.floor(Math.random() * kinds.length)];
+                  drops.push({
+                    kind,
+                    x: blob.x,
+                    y: blob.y + blob.height - 20,
+                    life: 10000, // 10s before disappearing
+                  });
+                }
+                // Scoring with combo
+                const basePoints = blob.type === "high" ? 200 : blob.type === "normal" ? 150 : 100;
+                // Update combo
+                if (comboTimerMs > 0) {
+                  comboCounter += 1;
+                } else {
+                  comboCounter = 1;
+                }
+                comboTimerMs = comboWindowMs; // reset combo window
+
+                const gained = basePoints * comboCounter;
+                gameState.score += gained;
+                floatingScores.push({
+                  x: blob.x,
+                  y: blob.y,
+                  text: `+${gained} (x${comboCounter})`,
+                  life: 60,
+                  alpha: 1,
+                  vy: -0.6,
+                  color: "#ffd700",
+                });
+
+                blobs.splice(bIndex, 1);
+
+                // Show combo popup when >= 2
+                if (comboCounter >= 2) {
+                  floatingScores.push({
+                    x: blob.x,
+                    y: blob.y - 20,
+                    text: `Combo x${comboCounter}!`,
+                    life: 40,
+                    alpha: 1,
+                    vy: -0.4,
+                    color: "#00e5ff",
+                  });
+                }
+              } else {
+                // Vẫn còn máu, cho ít điểm
+                const hitPoints = 10 + comboCounter * 2;
+                gameState.score += hitPoints;
+                floatingScores.push({
+                  x: blob.x,
+                  y: blob.y,
+                  text: `+${hitPoints}`,
+                  life: 40,
+                  alpha: 1,
+                  vy: -0.4,
+                  color: "#ffffff",
+                });
+              }
+
+              break; // Thoát vòng lặp blob
+            }
+          }
+
+          // Xóa shuriken nếu đã trúng
+          if (shurikenHit) {
+            shurikens.splice(sIndex, 1);
+          }
+        }
+      }
+
+      function checkCollisions() {
+        // Update invulnerability timer
+        if (player.invulnerable) {
+          player.invulnerableTimer -= 16; // Giảm timer theo frame rate
+          if (player.invulnerableTimer <= 0) {
+            player.invulnerable = false;
+          }
+        }
+
+        blobs.forEach((blob, index) => {
+          if (
+            player.x < blob.x + blob.width &&
+            player.x + player.width > blob.x &&
+            player.y < blob.y + blob.height &&
+            player.y + player.height > blob.y
+          ) {
+            // Kiểm tra xem player có đang nhảy xuống và chạm vào đầu blob không
+            const isStomping = player.velocityY > 0 && player.y + player.height < blob.y + blob.height + 10; // Thêm tolerance
+
+            // Kiểm tra xem player có đang nhảy xuống và chạm vào đầu blob không
+            if (isStomping) {
+              // Stomping always works, regardless of shield status
+              // Tất cả quái vật đều die khi bị đạp lên đầu
+              if (blob.type === "low") {
+                // Low blob chỉ cần 1 hit
+                const basePoints = 100;
+                if (comboTimerMs > 0) comboCounter += 1;
+                else comboCounter = 1;
+                comboTimerMs = comboWindowMs;
+                const gained = basePoints * comboCounter + (player.jumpCount === 2 ? 50 : 0); // bonus nếu vừa double jump
+                gameState.score += gained;
+                floatingScores.push({
+                  x: blob.x,
+                  y: blob.y,
+                  text: `+${gained}`,
+                  life: 60,
+                  alpha: 1,
+                  vy: -0.6,
+                  color: "#ffd700",
+                });
+                if (comboCounter >= 2)
+                  floatingScores.push({
+                    x: blob.x,
+                    y: blob.y - 20,
+                    text: `Combo x${comboCounter}!`,
+                    life: 40,
+                    alpha: 1,
+                    vy: -0.4,
+                    color: "#00e5ff",
+                  });
+                blobs.splice(index, 1);
+              } else if (blob.type === "normal") {
+                // Normal blob giảm máu khi đạp
+                blob.health--;
+                if (blob.health <= 0) {
+                  const basePoints = 150;
+                  if (comboTimerMs > 0) comboCounter += 1;
+                  else comboCounter = 1;
+                  comboTimerMs = comboWindowMs;
+                  const gained = basePoints * comboCounter + (player.jumpCount === 2 ? 50 : 0);
+                  gameState.score += gained;
+                  floatingScores.push({
+                    x: blob.x,
+                    y: blob.y,
+                    text: `+${gained}`,
+                    life: 60,
+                    alpha: 1,
+                    vy: -0.6,
+                    color: "#ffd700",
+                  });
+                  if (comboCounter >= 2)
+                    floatingScores.push({
+                      x: blob.x,
+                      y: blob.y - 20,
+                      text: `Combo x${comboCounter}!`,
+                      life: 40,
+                      alpha: 1,
+                      vy: -0.4,
+                      color: "#00e5ff",
+                    });
+                  blobs.splice(index, 1);
+                } else {
+                  const hitPoints = 10 + comboCounter * 2;
+                  gameState.score += hitPoints;
+                  floatingScores.push({
+                    x: blob.x,
+                    y: blob.y,
+                    text: `+${hitPoints}`,
+                    life: 40,
+                    alpha: 1,
+                    vy: -0.4,
+                    color: "#ffffff",
+                  });
+                }
+              } else if (blob.type === "high") {
+                // High blob cũng die khi bị đạp
+                const basePoints = 200;
+                if (comboTimerMs > 0) comboCounter += 1;
+                else comboCounter = 1;
+                comboTimerMs = comboWindowMs;
+                const gained = basePoints * comboCounter + (player.jumpCount === 2 ? 50 : 0);
+                gameState.score += gained;
+                floatingScores.push({
+                  x: blob.x,
+                  y: blob.y,
+                  text: `+${gained}`,
+                  life: 60,
+                  alpha: 1,
+                  vy: -0.6,
+                  color: "#ffd700",
+                });
+                if (comboCounter >= 2)
+                  floatingScores.push({
+                    x: blob.x,
+                    y: blob.y - 20,
+                    text: `Combo x${comboCounter}!`,
+                    life: 40,
+                    alpha: 1,
+                    vy: -0.4,
+                    color: "#00e5ff",
+                  });
+                blobs.splice(index, 1);
+              }
+
+              // Player nhảy lại và ném shuriken
+              player.velocityY = -player.jumpPower;
+              player.onGround = false;
+              // Only throw shuriken if we have ammo
+              if (gameState.ammo > 0) {
+                throwShuriken(player.x, player.y + 30);
+                gameState.ammo -= 1;
+                playSfx("shuriken");
+              }
+            } else {
+              // Normal collision - only take damage if not invulnerable
+              if (!player.invulnerable) {
+                gameState.health--;
+                player.invulnerable = true;
+                player.invulnerableTimer = 1000;
+
+                // Play hit sound
+                playSfx("hit");
+
+                // Trigger screen flash effect
+                screenFlash.active = true;
+                screenFlash.alpha = 0.3;
+                screenFlash.duration = 200;
+
+                if (gameState.health <= 0) {
+                  gameOver();
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function spawnBlobs() {
+        // Chỉ spawn khi đủ thời gian và số lượng địch ít
+        if (blobs.length < gameState.level + 2 && spawnTimer >= spawnInterval) {
+          // Spawn ngẫu nhiên từ trái hoặc phải
+          const spawnDirection = Math.random() < 0.5 ? "left" : "right";
+
+          // Random loại đối thủ
+          const enemyTypes = ["normal", "low", "high"];
+          const enemyType = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+
+          let blobConfig = {
+            normal: { width: 50, height: 60, y: groundLevel - 60, type: "normal", maxHealth: 2 },
+            low: { width: 40, height: 60, y: groundLevel - 60, type: "low", maxHealth: 1 },
+            high: { width: 60, height: 60, y: groundLevel - 60, type: "high", maxHealth: 3 },
+          };
+
+          const config = blobConfig[enemyType];
+
+          // Spawn
+
+          if (spawnDirection === "left") {
+            const newBlob = {
+              x: camera.x - 100,
+              y: config.y,
+              width: config.width,
+              height: config.height,
+              speed: 0,
+              type: config.type,
+              health: config.maxHealth,
+              maxHealth: config.maxHealth,
+              animationFrame: 0,
+              animationTimer: 0,
+              lastDirection: 1,
+            };
+            blobs.push(newBlob);
+          } else {
+            const newBlob = {
+              x: camera.x + canvas.width + 100,
+              y: config.y,
+              width: config.width,
+              height: config.height,
+              speed: 0,
+              type: config.type,
+              health: config.maxHealth,
+              maxHealth: config.maxHealth,
+              animationFrame: 0,
+              animationTimer: 0,
+              lastDirection: -1,
+            };
+            blobs.push(newBlob);
+          }
+
+          // Reset timer sau khi spawn
+          spawnTimer = 0;
+        }
+      }
+
+      function drawBackground() {
+        // Background layers for parallax effect
+        const time = Date.now() * 0.001;
+
+        // Sky gradient (furthest back)
+        const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.6);
+        skyGradient.addColorStop(0, "#1a0033");
+        skyGradient.addColorStop(1, "#4a148c");
+        ctx.fillStyle = skyGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height * 0.6);
+
+        // Laser light show (background layer)
+        ctx.save();
+        ctx.globalAlpha = 0.3;
+        for (let i = 0; i < 5; i++) {
+          const x = ((canvas.width * 0.2 * i + time * 50) % (canvas.width + 100)) - 50;
+          const gradient = ctx.createLinearGradient(x, 0, x + 100, 0);
+          gradient.addColorStop(0, "transparent");
+          gradient.addColorStop(0.5, `hsl(${280 + i * 30}, 80%, 60%)`);
+          gradient.addColorStop(1, "transparent");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, canvas.width, canvas.height * 0.6);
+        }
+        ctx.restore();
+
+        // Huge speakers (mid-background)
+        ctx.fillStyle = "#2d1b3d";
+        // Left speaker
+        ctx.fillRect(canvas.width * 0.1 - camera.x * 0.3, canvas.height * 0.3, 80, 200);
+        ctx.fillRect(canvas.width * 0.15 - camera.x * 0.3, canvas.height * 0.2, 60, 220);
+        // Right speaker
+        ctx.fillRect(canvas.width * 0.8 - camera.x * 0.3, canvas.height * 0.3, 80, 200);
+        ctx.fillRect(canvas.width * 0.75 - camera.x * 0.3, canvas.height * 0.2, 60, 220);
+
+        // Speaker details
+        ctx.fillStyle = "#1a1a2e";
+        ctx.fillRect(canvas.width * 0.12 - camera.x * 0.3, canvas.height * 0.35, 56, 160);
+        ctx.fillRect(canvas.width * 0.82 - camera.x * 0.3, canvas.height * 0.35, 56, 160);
+
+        // Crowd silhouettes (mid-ground)
+        ctx.fillStyle = "#3e1f5f";
+        for (let i = 0; i < 20; i++) {
+          const x = ((i * 40 - camera.x * 0.5) % (canvas.width + 200)) - 100;
+          const y = canvas.height * 0.6 + Math.sin(i * 0.5 + time) * 5;
+          // Head
+          ctx.fillRect(x + 15, y, 10, 10);
+          // Body
+          ctx.fillRect(x + 10, y + 10, 20, 25);
+          // Arms (hands in air)
+          ctx.fillRect(x + 5, y + 5, 5, 15);
+          ctx.fillRect(x + 30, y + 5, 5, 15);
+        }
+
+        // Stage/platform
+        ctx.fillStyle = "#2d1b3d";
+        ctx.fillRect(0, canvas.height * 0.75, canvas.width, canvas.height * 0.25);
+
+        // Stage lights
+        ctx.save();
+        ctx.globalAlpha = 0.4;
+        for (let i = 0; i < 3; i++) {
+          const x = canvas.width * 0.2 + i * canvas.width * 0.3;
+          const gradient = ctx.createRadialGradient(x, canvas.height * 0.3, 0, x, canvas.height * 0.3, 100);
+          gradient.addColorStop(0, `hsl(${300 + i * 60}, 80%, 70%)`);
+          gradient.addColorStop(1, "transparent");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x - 100, 0, 200, canvas.height * 0.75);
+        }
+        ctx.restore();
+
+        // Ground/floor
+        ctx.fillStyle = "#1a1a2e";
+        ctx.fillRect(0, canvas.height * 0.8, canvas.width, canvas.height * 0.2);
+
+        // Floor pattern
+        ctx.fillStyle = "#3e1f5f";
+        for (let i = 0; i < canvas.width; i += 40) {
+          ctx.fillRect(i - camera.x * 0.8, canvas.height * 0.85, 20, 2);
+        }
+      }
+
+      function drawPlayer() {
+        // Hiệu ứng nhấp nháy khi bất tử
+        if (player.invulnerable && Math.floor(player.invulnerableTimer / 100) % 2 === 0) {
+          ctx.globalAlpha = 0.5;
+        }
+
+        // Add glow effect
+        ctx.save();
+        ctx.shadowColor = "#ffffff";
+        ctx.shadowBlur = 8;
+
+        // Draw ninja character
+        drawNinja(player.x - camera.x, player.y);
+
+        ctx.restore();
+
+        // Reset alpha
+        ctx.globalAlpha = 1;
+
+        // Rapid fire aura when active (visual feedback)
+        if (powerups.rapidFire > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.25 + 0.15 * Math.sin(Date.now() * 0.02);
+          ctx.strokeStyle = "#ffd700";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(player.x - camera.x + player.width / 2, player.y + player.height / 2, 28, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw shield aura when active
+        if (powerups.shield > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.2 + 0.1 * Math.sin(Date.now() * 0.01);
+          ctx.strokeStyle = "#00e5ff";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(player.x - camera.x + player.width / 2, player.y + player.height / 2, 36, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawNinja(x, y) {
+        const time = Date.now() * 0.01;
+        const isMoving =
+          keys["ArrowLeft"] ||
+          keys["ArrowRight"] ||
+          keys["KeyA"] ||
+          keys["KeyD"] ||
+          keys["KeyQ"] ||
+          keys["KeyE"] ||
+          touchControls.left ||
+          touchControls.right;
+        const isJumping = !player.onGround;
+
+        // Add trail effect when moving
+        if (isMoving) {
+          ninjaTrail.push({
+            x: x + 25,
+            y: y + 35,
+            life: 20,
+            alpha: 0.7,
+          });
+        }
+
+        // Animation frame calculation
+        let frame = 0;
+        if (isMoving && player.onGround) {
+          frame = Math.floor(time * 8) % 4; // Running animation
+        } else if (isJumping) {
+          frame = 4; // Jump frame
+        }
+
+        // Draw ninja trail
+        drawNinjaTrail();
+
+        // Draw ninja based on direction and animation
+        if (player.direction === 1) {
+          drawNinjaRight(x, y, frame);
+        } else {
+          drawNinjaLeft(x, y, frame);
+        }
+
+        // Draw turn animation if active
+        if (player.turnAnimation > 0) {
+          drawTurnAnimation(x, y);
+        }
+      }
+
+      function drawNinjaTrail() {
+        ninjaTrail.forEach((trail, index) => {
+          trail.life--;
+          trail.alpha = trail.life / 20;
+
+          if (trail.life > 0) {
+            ctx.save();
+            ctx.globalAlpha = trail.alpha;
+            ctx.fillStyle = powerups.rapidFire > 0 ? "#ffd700" : "#ffffff";
+            ctx.fillRect(trail.x, trail.y, 2, 2);
+            ctx.restore();
+          } else {
+            ninjaTrail.splice(index, 1);
+          }
+        });
+      }
+
+      function throwShuriken(x, y) {
+        // Bắn shuriken theo hướng của ninja
+        const speed = 12;
+        const spread = 0.1; // Góc spread nhỏ hơn
+
+        const count = powerups.rapidFire > 0 ? 5 : 3;
+        for (let i = 0; i < count; i++) {
+          const angle = (i - 1) * spread; // Spread angle nhỏ
+          shurikens.push({
+            x: x + player.facingDirection * 25, // Điều chỉnh vị trí bắn theo hướng
+            y: y,
+            vx: player.facingDirection * speed * Math.cos(angle), // Bắn theo hướng ninja
+            vy: -speed * Math.sin(angle), // Bắn thẳng, không có gravity ban đầu
+            rotation: 0,
+            life: 60,
+          });
+        }
+      }
+
+      function updateShurikens() {
+        shurikens.forEach((shuriken, index) => {
+          shuriken.x += shuriken.vx;
+          shuriken.y += shuriken.vy;
+          shuriken.vy += 0.1; // Giảm gravity để shuriken bay thẳng hơn
+          shuriken.rotation += 0.5;
+          shuriken.life--;
+
+          if (shuriken.life <= 0) {
+            shurikens.splice(index, 1);
+          }
+        });
+      }
+
+      function drawShurikens() {
+        shurikens.forEach((shuriken) => {
+          ctx.save();
+          ctx.translate(shuriken.x - camera.x, shuriken.y);
+          ctx.rotate(shuriken.rotation);
+
+          // Draw shuriken
+          if (powerups.rapidFire > 0) {
+            ctx.fillStyle = "#ffdf00";
+            ctx.shadowColor = "#ffd700";
+            ctx.shadowBlur = 8;
+            ctx.fillRect(-5, -1.5, 10, 3);
+            ctx.fillRect(-1.5, -5, 3, 10);
+          } else {
+            ctx.fillStyle = "#ffd700";
+            ctx.fillRect(-4, -1, 8, 2);
+            ctx.fillRect(-1, -4, 2, 8);
+          }
+
+          ctx.restore();
+        });
+
+        // Floating scores
+        floatingScores.forEach((fs, idx) => {
+          fs.y += fs.vy;
+          fs.alpha -= 0.02;
+          fs.life--;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, fs.alpha);
+          ctx.fillStyle = fs.color || "#ffd700";
+          ctx.font = "bold 14px Arial";
+          ctx.fillText(fs.text, fs.x - camera.x, fs.y);
+          ctx.restore();
+          if (fs.life <= 0 || fs.alpha <= 0) floatingScores.splice(idx, 1);
+        });
+      }
+
+      function updateDrops() {
+        drops.forEach((d, i) => {
+          d.life -= 16;
+          if (d.life <= 0) {
+            drops.splice(i, 1);
+          }
+          // Pickup check
+          const pick =
+            player.x < d.x + 32 &&
+            player.x + player.width > d.x &&
+            player.y < d.y + 32 &&
+            player.y + player.height > d.y;
+          if (pick) {
+            if (d.kind === "bolt") {
+              // Change: bolt now adds ammo instead of rapid fire
+              gameState.ammo += 2;
+              floatingScores.push({
+                x: player.x,
+                y: player.y,
+                text: "+2 Ammo",
+                life: 60,
+                alpha: 1,
+                vy: -0.6,
+                color: "#ffd700",
+              });
+            } else if (d.kind === "shield") {
+              powerups.shield = 10000; // 10s
+              // immediate invulnerability feel
+              player.invulnerable = true;
+              player.invulnerableTimer = Math.max(player.invulnerableTimer, 10000);
+            } else if (d.kind === "time") {
+              targetTimeLeftMs += 10000;
+              // Feedback +10s popup
+              floatingScores.push({
+                x: player.x,
+                y: player.y,
+                text: "+10s",
+                life: 60,
+                alpha: 1,
+                vy: -0.6,
+                color: "#00e5ff",
+              });
+            }
+            drops.splice(i, 1);
+          }
+        });
+      }
+
+      function drawDrops() {
+        drops.forEach((d) => {
+          const img =
+            d.kind === "bolt" ? powerupImages.bolt : d.kind === "shield" ? powerupImages.shield : powerupImages.time;
+          if (img.complete) {
+            ctx.drawImage(img, 0, 0, img.width, img.height, d.x - camera.x, d.y, 32, 32);
+          }
+        });
+      }
+
+      function drawNinjaRight(x, y, frame) {
+        // Head (mask) - facing right
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x + 15, y + 5, 20, 20);
+
+        // Eyes - looking right
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 20, y + 10, 4, 4); // Right eye
+        ctx.fillRect(x + 30, y + 10, 4, 4); // Right eye
+
+        // Eye pupils - looking right with slight animation
+        ctx.fillStyle = "#000000";
+        const time = Date.now() * 0.005;
+        const blink = Math.sin(time) > 0.8 ? 0 : 1; // Blinking effect
+
+        if (blink) {
+          ctx.fillRect(x + 22, y + 11, 2, 2);
+          ctx.fillRect(x + 32, y + 11, 2, 2);
+        }
+
+        // Torso (ninja suit)
+        ctx.fillStyle = "#333333";
+        ctx.fillRect(x + 10, y + 25, 30, 25);
+
+        // Belt
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(x + 12, y + 45, 26, 3);
+
+        // Arms with animation
+        ctx.fillStyle = "#333333";
+        if (frame === 0) {
+          // Standing
+          ctx.fillRect(x + 5, y + 30, 8, 20);
+          ctx.fillRect(x + 37, y + 30, 8, 20);
+        } else if (frame === 1) {
+          // Running frame 1
+          ctx.fillRect(x + 3, y + 28, 8, 18);
+          ctx.fillRect(x + 39, y + 32, 8, 22);
+        } else if (frame === 2) {
+          // Running frame 2
+          ctx.fillRect(x + 1, y + 30, 8, 20);
+          ctx.fillRect(x + 41, y + 30, 8, 20);
+        } else if (frame === 3) {
+          // Running frame 3
+          ctx.fillRect(x + 3, y + 32, 8, 22);
+          ctx.fillRect(x + 39, y + 28, 8, 18);
+        } else if (frame === 4) {
+          // Jumping
+          ctx.fillRect(x + 5, y + 25, 8, 15);
+          ctx.fillRect(x + 37, y + 25, 8, 15);
+        }
+
+        // Legs with animation
+        ctx.fillStyle = "#222222";
+        if (frame === 0) {
+          // Standing
+          ctx.fillRect(x + 15, y + 50, 6, 15);
+          ctx.fillRect(x + 29, y + 50, 6, 15);
+        } else if (frame === 1) {
+          // Running frame 1
+          ctx.fillRect(x + 12, y + 48, 6, 17);
+          ctx.fillRect(x + 32, y + 52, 6, 13);
+        } else if (frame === 2) {
+          // Running frame 2
+          ctx.fillRect(x + 10, y + 50, 6, 15);
+          ctx.fillRect(x + 34, y + 50, 6, 15);
+        } else if (frame === 3) {
+          // Running frame 3
+          ctx.fillRect(x + 12, y + 52, 6, 13);
+          ctx.fillRect(x + 32, y + 48, 6, 17);
+        } else if (frame === 4) {
+          // Jumping
+          ctx.fillRect(x + 15, y + 45, 6, 10);
+          ctx.fillRect(x + 29, y + 45, 6, 10);
+        }
+
+        // Feet
+        ctx.fillStyle = "#111111";
+        if (frame === 0) {
+          ctx.fillRect(x + 14, y + 65, 8, 3);
+          ctx.fillRect(x + 28, y + 65, 8, 3);
+        } else if (frame === 1) {
+          ctx.fillRect(x + 11, y + 65, 8, 3);
+          ctx.fillRect(x + 31, y + 65, 8, 3);
+        } else if (frame === 2) {
+          ctx.fillRect(x + 9, y + 65, 8, 3);
+          ctx.fillRect(x + 33, y + 65, 8, 3);
+        } else if (frame === 3) {
+          ctx.fillRect(x + 11, y + 65, 8, 3);
+          ctx.fillRect(x + 31, y + 65, 8, 3);
+        } else if (frame === 4) {
+          ctx.fillRect(x + 14, y + 55, 8, 3);
+          ctx.fillRect(x + 28, y + 55, 8, 3);
+        }
+
+        // Ninja weapons (shuriken on belt)
+        ctx.fillStyle = "#ffd700";
+        ctx.fillRect(x + 20, y + 47, 4, 4);
+        ctx.fillRect(x + 26, y + 47, 4, 4);
+      }
+
+      function drawTurnAnimation(x, y) {
+        // Create a smooth transition effect when turning
+        const progress = (10 - player.turnAnimation) / 10;
+        const alpha = Math.sin(progress * Math.PI) * 0.3;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Draw a quick flash effect during turn
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 10, y, 40, 30);
+
+        ctx.restore();
+      }
+
+      function drawNinjaLeft(x, y, frame) {
+        // Head (mask) - facing left
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x + 15, y + 5, 20, 20);
+
+        // Eyes - looking left
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 16, y + 10, 4, 4); // Left eye
+        ctx.fillRect(x + 26, y + 10, 4, 4); // Left eye
+
+        // Eye pupils - looking left with slight animation
+        ctx.fillStyle = "#000000";
+        const time = Date.now() * 0.005;
+        const blink = Math.sin(time) > 0.8 ? 0 : 1; // Blinking effect
+
+        if (blink) {
+          ctx.fillRect(x + 16, y + 11, 2, 2);
+          ctx.fillRect(x + 26, y + 11, 2, 2);
+        }
+
+        // Torso (ninja suit)
+        ctx.fillStyle = "#333333";
+        ctx.fillRect(x + 10, y + 25, 30, 25);
+
+        // Belt
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(x + 12, y + 45, 26, 3);
+
+        // Arms with animation (mirrored)
+        ctx.fillStyle = "#333333";
+        if (frame === 0) {
+          // Standing
+          ctx.fillRect(x + 5, y + 30, 8, 20);
+          ctx.fillRect(x + 37, y + 30, 8, 20);
+        } else if (frame === 1) {
+          // Running frame 1 (mirrored)
+          ctx.fillRect(x + 39, y + 28, 8, 18);
+          ctx.fillRect(x + 3, y + 32, 8, 22);
+        } else if (frame === 2) {
+          // Running frame 2 (mirrored)
+          ctx.fillRect(x + 1, y + 30, 8, 20);
+          ctx.fillRect(x + 41, y + 30, 8, 20);
+        } else if (frame === 3) {
+          // Running frame 3 (mirrored)
+          ctx.fillRect(x + 39, y + 32, 8, 22);
+          ctx.fillRect(x + 3, y + 28, 8, 18);
+        } else if (frame === 4) {
+          // Jumping
+          ctx.fillRect(x + 5, y + 25, 8, 15);
+          ctx.fillRect(x + 37, y + 25, 8, 15);
+        }
+
+        // Legs with animation (mirrored)
+        ctx.fillStyle = "#222222";
+        if (frame === 0) {
+          // Standing
+          ctx.fillRect(x + 15, y + 50, 6, 15);
+          ctx.fillRect(x + 29, y + 50, 6, 15);
+        } else if (frame === 1) {
+          // Running frame 1 (mirrored)
+          ctx.fillRect(x + 32, y + 48, 6, 17);
+          ctx.fillRect(x + 12, y + 52, 6, 13);
+        } else if (frame === 2) {
+          // Running frame 2 (mirrored)
+          ctx.fillRect(x + 10, y + 50, 6, 15);
+          ctx.fillRect(x + 34, y + 50, 6, 15);
+        } else if (frame === 3) {
+          // Running frame 3 (mirrored)
+          ctx.fillRect(x + 32, y + 52, 6, 13);
+          ctx.fillRect(x + 12, y + 48, 6, 17);
+        } else if (frame === 4) {
+          // Jumping
+          ctx.fillRect(x + 15, y + 45, 6, 10);
+          ctx.fillRect(x + 29, y + 45, 6, 10);
+        }
+
+        // Feet (mirrored)
+        ctx.fillStyle = "#111111";
+        if (frame === 0) {
+          ctx.fillRect(x + 14, y + 65, 8, 3);
+          ctx.fillRect(x + 28, y + 65, 8, 3);
+        } else if (frame === 1) {
+          ctx.fillRect(x + 31, y + 65, 8, 3);
+          ctx.fillRect(x + 11, y + 65, 8, 3);
+        } else if (frame === 2) {
+          ctx.fillRect(x + 9, y + 65, 8, 3);
+          ctx.fillRect(x + 33, y + 65, 8, 3);
+        } else if (frame === 3) {
+          ctx.fillRect(x + 31, y + 65, 8, 3);
+          ctx.fillRect(x + 11, y + 65, 8, 3);
+        } else if (frame === 4) {
+          ctx.fillRect(x + 14, y + 55, 8, 3);
+          ctx.fillRect(x + 28, y + 55, 8, 3);
+        }
+
+        // Ninja weapons (shuriken on belt)
+        ctx.fillStyle = "#ffd700";
+        ctx.fillRect(x + 20, y + 47, 4, 4);
+        ctx.fillRect(x + 26, y + 47, 4, 4);
+      }
+
+      function drawBlobs() {
+        blobs.forEach((blob) => {
+          // Draw enemy sprite from sprite sheet
+          const sprite = enemySprites[blob.type];
+          if (sprite.complete) {
+            // Calculate frame position in sprite sheet
+            const frameX = (blob.animationFrame % 4) * 50; // 4 columns, 50px each
+            const frameY = Math.floor(blob.animationFrame / 4) * 50; // 4 rows, 50px each
+
+            // Draw the sprite frame
+            ctx.drawImage(
+              sprite,
+              frameX,
+              frameY,
+              50,
+              50, // Source: frame from sprite sheet
+              blob.x - camera.x,
+              blob.y,
+              blob.width,
+              blob.height, // Destination: on canvas
+            );
+          } else {
+            // Fallback: draw colored circle while sprite is loading
+            let color, glowColor;
+            switch (blob.type) {
+              case "low":
+                color = "#ff69b4";
+                glowColor = "#ff69b4";
+                break;
+              case "normal":
+                color = "#ff4444";
+                glowColor = "#ff4444";
+                break;
+              case "high":
+                color = "#8b0000";
+                glowColor = "#ff0000";
+                break;
+              default:
+                color = "#ff69b4";
+                glowColor = "#ff69b4";
+            }
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(blob.x - camera.x + blob.width / 2, blob.y + blob.height / 2, blob.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Add glow effect
+            ctx.save();
+            ctx.globalAlpha = 0.3;
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(blob.x - camera.x + blob.width / 2, blob.y + blob.height / 2, blob.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Vẽ thanh máu
+          const barWidth = blob.width;
+          const barHeight = 4;
+          const barX = blob.x - camera.x;
+          const barY = blob.y - 10;
+
+          // Background của thanh máu
+          ctx.fillStyle = "#333333";
+          ctx.fillRect(barX, barY, barWidth, barHeight);
+
+          // Máu hiện tại
+          const healthPercent = blob.health / blob.maxHealth;
+          ctx.fillStyle = healthPercent > 0.5 ? "#00ff00" : healthPercent > 0.25 ? "#ffff00" : "#ff0000";
+          ctx.fillRect(barX, barY, barWidth * healthPercent, barHeight);
+
+          // Viền thanh máu
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(barX, barY, barWidth, barHeight);
+        });
+      }
+
+      function drawUI() {
+        // Update score display
+        document.querySelector(".score-display").textContent = `Score: ${gameState.score}`;
+
+        // Update ammo + timer (render as icons)
+        const ammoEl = document.getElementById("ammoDisplay");
+        if (ammoEl) {
+          const perRow = 10; // two rows layout
+          const total = gameState.ammo;
+          const row1Count = Math.min(perRow, total);
+          const row2Count = Math.max(0, Math.min(perRow, total - perRow));
+          let row1 = "";
+          for (let i = 0; i < row1Count; i++) row1 += '<span class="ammo-icon"></span>';
+          let row2 = "";
+          for (let i = 0; i < row2Count; i++) row2 += '<span class="ammo-icon"></span>';
+          let extra = total - perRow * 2;
+          const plus = extra > 0 ? `<span class="ammo-plus">+${extra}</span>` : "";
+          ammoEl.innerHTML = `<div class="ammo-wrapper"><div class="ammo-row">${row1}</div><div class="ammo-row">${row2}${plus}</div></div>`;
+        }
+        const t = Math.max(0, Math.ceil(targetTimeLeftMs / 1000));
+        const mm = String(Math.floor(t / 60)).padStart(2, "0");
+        const ss = String(t % 60).padStart(2, "0");
+        const timerEl = document.getElementById("timerDisplay");
+        if (timerEl) timerEl.textContent = `${mm}:${ss} | Target: ${targetScoreGoal}`;
+
+        // Update player health bar (assume max 3 hearts => 100%)
+        const maxHealth = 3;
+        const percent = Math.max(0, Math.min(1, gameState.health / maxHealth));
+        const bar = document.getElementById("player-health-fill");
+        if (bar) {
+          bar.style.width = `${percent * 100}%`;
+          bar.style.background =
+            percent > 0.5
+              ? "linear-gradient(90deg,#7CFC00,#00b300)"
+              : percent > 0.25
+                ? "linear-gradient(90deg,#FFD700,#FFA500)"
+                : "linear-gradient(90deg,#ff7777,#ff0000)";
+        }
+      }
+
+      // (distance UI removed)
+
+      function drawScreenFlash() {
+        if (screenFlash.active) {
+          // Draw red flash overlay
+          ctx.save();
+          ctx.globalAlpha = screenFlash.alpha;
+          ctx.fillStyle = "#ff0000";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+
+          // Update flash effect
+          screenFlash.duration -= 16;
+          if (screenFlash.duration <= 0) {
+            screenFlash.active = false;
+            screenFlash.alpha = 0;
+          } else {
+            // Fade out effect
+            screenFlash.alpha = Math.max(0, screenFlash.alpha - 0.02);
+          }
+        }
+      }
+
+      function gameOver() {
+        gameState.gameRunning = false;
+
+        // Report score to Farcade SDK
+        if (window.FarcadeSDK) {
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+        }
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `${canvas.width * 0.06}px Arial`;
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+
+        ctx.font = `${canvas.width * 0.03}px Arial`;
+        ctx.fillText(`Final Score: ${gameState.score}`, canvas.width / 2, canvas.height / 2 + canvas.height * 0.1);
+
+        ctx.fillText("Tap to restart", canvas.width / 2, canvas.height / 2 + canvas.height * 0.2);
+      }
+
+      function resetGame() {
+        gameState.score = 0;
+        gameState.level = 1;
+        gameState.health = 3;
+        gameState.gameRunning = true;
+
+        player.x = 0;
+        player.y = groundLevel - 60; // Use groundLevel and subtract player height
+        player.velocityY = 0;
+        player.onGround = true;
+        player.jumpCount = 0; // Reset jump count
+        player.invulnerable = false;
+        player.invulnerableTimer = 0;
+        player.lastDirection = 1;
+        player.turnAnimation = 0;
+        player.facingDirection = 1;
+
+        camera.x = 0;
+        blobs = [];
+        particles = [];
+        ninjaTrail = [];
+        shurikens = [];
+        spawnTimer = 0; // Reset spawn timer
+
+        // Reset screen flash
+        screenFlash.active = false;
+        screenFlash.alpha = 0;
+        screenFlash.duration = 0;
+
+        // Reset target timer system
+        targetWindowMs = 30000;
+        targetTimeLeftMs = targetWindowMs + carryOverMs;
+        targetScoreGoal = 200;
+        carryOverMs = 0;
+
+        // Clear drops and powerups
+        drops = [];
+        powerups.rapidFire = 0;
+        powerups.shield = 0;
+      }
+
+      // Game loop
+      function gameLoop() {
+        if (!gameState.gameRunning) return;
+
+        // Update spawn timer and progressively increase difficulty
+        spawnTimer += 16; // 60 FPS step
+        difficultyTimerMs += 16;
+        // Every few seconds, slightly speed up enemies and shorten spawn interval (to a floor)
+        if (difficultyTimerMs >= difficultyStepMs) {
+          difficultyTimerMs = 0;
+          enemyBaseSpeed = Math.min(6, enemyBaseSpeed + 0.05);
+          spawnInterval = Math.max(700, spawnInterval - 50);
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        drawBackground();
+        updatePlayer();
+        updateBlobs();
+        updateShurikens();
+        spawnBlobs();
+        checkCollisions();
+        checkShurikenCollisions();
+        drawPlayer();
+        drawBlobs();
+        drawShurikens();
+        updateDrops();
+        drawDrops();
+        drawUI();
+        drawScreenFlash();
+
+        // Add random particles for concert atmosphere
+        if (Math.random() < 0.1) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: canvas.height * 0.3,
+            vx: (Math.random() - 0.5) * 2,
+            vy: -Math.random() * 2 - 1,
+            life: 60,
+            color: `hsl(${280 + Math.random() * 60}, 80%, 60%)`,
+          });
+        }
+
+        // Update and draw particles
+        particles.forEach((particle, index) => {
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.life--;
+
+          if (particle.life > 0) {
+            ctx.save();
+            ctx.globalAlpha = particle.life / 60;
+            ctx.fillStyle = particle.color;
+            ctx.fillRect(particle.x, particle.y, 2, 2);
+            ctx.restore();
+          } else {
+            particles.splice(index, 1);
+          }
+        });
+
+        // Target timer/goal
+        // If reached target early, immediately roll to next window and carry remaining time
+        if (gameState.score >= targetScoreGoal) {
+          const carry = Math.min(10000, Math.max(0, targetTimeLeftMs));
+          targetTimeLeftMs = 30000 + carry;
+          // Increase goal non-linearly for depth
+          targetScoreGoal = Math.floor(targetScoreGoal * 1.5 + gameState.level * 10);
+        } else {
+          targetTimeLeftMs -= 16;
+          if (targetTimeLeftMs <= 0) {
+            // Time up and not enough score
+            gameOver();
+            return;
+          }
+        }
+
+        // Decay combo timer
+        if (comboTimerMs > 0) {
+          comboTimerMs -= 16;
+          if (comboTimerMs <= 0) comboCounter = 0;
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Touch to restart
+      canvas.addEventListener("click", () => {
+        if (!gameState.gameRunning) {
+          resetGame();
+          gameLoop();
+        }
+      });
+
+      // Initialize Farcade SDK when DOM is ready
+      document.addEventListener("DOMContentLoaded", farcadeReady);
+
+      // Prevent context menu on right click
+      document.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        return false;
+      });
+
+      // Prevent text selection
+      document.addEventListener("selectstart", function (e) {
+        e.preventDefault();
+        return false;
+      });
+
+      // Prevent drag and drop
+      document.addEventListener("dragstart", function (e) {
+        e.preventDefault();
+        return false;
+      });
+
+      // Start the game
+      gameLoop();
+    </script>
+  </body>
+</html>

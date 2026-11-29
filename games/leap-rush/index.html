@@ -1,0 +1,852 @@
+<!doctype html>
+<!--
+  ============================================================
+   Want to buy this game or get in touch?
+   Contact: nguyenhoangchuong236@gmail.com
+  ============================================================
+-->
+<html>
+  <head>
+    <title>Leap Rush</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      body {
+        background: #e3e3e3;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body,
+      #start-screen,
+      .start-content {
+        font-family: "Press Start 2P", "Consolas", monospace !important;
+      }
+      #container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+      canvas {
+        background: #cecece;
+        touch-action: none;
+        width: 100%;
+        height: 100%;
+        display: block;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #start-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        z-index: 1000;
+        touch-action: none;
+      }
+      #start-screen img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: -1;
+      }
+             .start-content {
+         position: relative;
+         z-index: 1;
+         text-align: center;
+         background: rgba(0, 0, 0, 0.5);
+         padding: 32px 20px 20px 20px;
+         border-radius: 18px;
+         width: 320px;
+         margin: 0 auto;
+         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+       }
+       
+
+      #start-button {
+        padding: 15px 30px;
+        font-size: 20px;
+        background: #2ca8c2;
+        border: none;
+        border-radius: 5px;
+        color: white;
+        cursor: pointer;
+        margin-top: 10px;
+        margin-bottom: 0;
+        touch-action: manipulation;
+      }
+      #start-button:hover {
+        background: #98cb4a;
+      }
+      @media (max-width: 768px) {
+        .start-content {
+          width: 88vw;
+          padding: 24px 4vw 18px 4vw;
+        }
+        #start-button {
+          padding: 12px 24px;
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+         <div id="start-screen">
+       <div class="start-content">
+         <button id="start-button">Play Now</button>
+       </div>
+     </div>
+    <div id="container"></div>
+    <audio id="background-music" loop>
+      <source
+        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/F6IxkjQEmuXO/gamemusic-WdKjQEmuXO.mp3?Heem"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sketch.js/1.1/sketch.min.js"></script>
+    <script>
+      var i = 0;
+
+      function random(min, max) {
+        return Math.round(min + Math.random() * (max - min));
+      }
+
+      function randomChoice(array) {
+        return array[Math.round(random(0, array.length - 1))];
+      }
+
+      var LeapRush = Sketch.create({
+        fullscreen: true,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        container: document.getElementById("container"),
+        autopause: false,
+      });
+
+      // Enhanced touch control variables
+      let touchStartTime = 0;
+      let isTouching = false;
+      let touchStartY = 0;
+      let maxJumpHoldTime = 500;
+
+      // Detect device type for controls
+      function isMobile() {
+        return /Android|iPhone|iPad|iPod|Windows Phone|webOS|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent);
+      }
+
+      function Vector2(x, y, width, height) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.previousX = 0;
+        this.previousY = 0;
+      }
+
+      Vector2.prototype.setPosition = function (x, y) {
+        this.previousX = this.x;
+        this.previousY = this.y;
+        this.x = x;
+        this.y = y;
+      };
+
+      Vector2.prototype.setX = function (x) {
+        this.previousX = this.x;
+        this.x = x;
+      };
+
+      Vector2.prototype.setY = function (y) {
+        this.previousY = this.y;
+        this.y = y;
+      };
+
+      Vector2.prototype.insercects = function (obj) {
+        if (
+          obj.x < this.x + this.width &&
+          obj.y < this.y + this.height &&
+          obj.x + obj.width > this.x &&
+          obj.y + obj.height > this.y
+        ) {
+          return true;
+        }
+        return false;
+      };
+
+      Vector2.prototype.insercectsLeft = function (obj) {
+        if (obj.x < this.x + this.width && obj.y < this.y + this.height) {
+          return true;
+        }
+        return false;
+      };
+
+      function Player(options) {
+        this.setPosition(options.x, options.y);
+        this.width = options.width;
+        this.height = options.height;
+        this.velocityX = 0;
+        this.velocityY = 0;
+        this.jumpSize = -13;
+        this.color = "#181818";
+        this.isJumping = false;
+        this.rotation = 0;
+        this.rollSpeed = 0;
+        this.isOnGround = false;
+        this.image = new Image();
+        this.image.src = "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/0e5dea88-62fe-4a7d-a5f4-0e4d907ea83e/26-jmM5weVFfCmfLS89dmyivQ36kDh2j7.png?G9Ub";
+      }
+
+      Player.prototype = new Vector2();
+
+      Player.prototype.update = function () {
+        this.velocityY += 1;
+        this.setPosition(this.x + this.velocityX, this.y + this.velocityY);
+
+        // Enhanced rolling effect based on movement
+        if (this.isOnGround) {
+          // Calculate roll speed based on horizontal movement
+          const moveSpeed = Math.abs(this.velocityX) + Math.abs(LeapRush.aceleration);
+          this.rollSpeed = moveSpeed * 2; // Increased roll speed for more visible effect
+          this.rotation += this.rollSpeed;
+        } else if (this.isJumping) {
+          // Continue rolling in air but slower
+          this.rotation += 6;
+        } else {
+          // Slow down rotation when not moving
+          this.rollSpeed *= 0.95;
+          this.rotation += this.rollSpeed;
+        }
+
+        if (this.rotation >= 360) {
+          this.rotation = 0;
+        }
+
+        if (this.y > LeapRush.height || this.x + this.width < 0) {
+          LeapRush.gameOver = true;
+        }
+
+        if (this.isJumping && this.velocityY < -8) {
+          this.velocityY += -0.75;
+        }
+      };
+
+      Player.prototype.draw = function () {
+        LeapRush.save();
+        LeapRush.translate(this.x + this.width / 2, this.y + this.height / 2);
+        LeapRush.rotate((this.rotation * Math.PI) / 180);
+
+        // Draw ball using the new asset
+        if (this.image && this.image.complete) {
+          LeapRush.drawImage(this.image, -this.width / 2, -this.height / 2, this.width, this.height);
+        } else {
+          // Fallback drawing if image not loaded
+          LeapRush.beginPath();
+          LeapRush.arc(0, 0, this.width / 2, 0, 2 * Math.PI);
+          LeapRush.fillStyle = "#2ca8c2";
+          LeapRush.shadowColor = "#181818";
+          LeapRush.shadowBlur = 8;
+          LeapRush.fill();
+          LeapRush.shadowBlur = 0;
+          LeapRush.closePath();
+        }
+
+        LeapRush.restore();
+      };
+
+      
+
+             function Platform(options) {
+         this.x = options.x;
+         this.y = options.y;
+         this.width = options.width;
+         this.height = 24;
+         this.previousX = 0;
+         this.previousY = 0;
+         this.color = options.color;
+       }
+
+      Platform.prototype = new Vector2();
+
+      Platform.prototype.draw = function () {
+        LeapRush.fillStyle = this.color;
+        LeapRush.fillRect(this.x, this.y, this.width, this.height);
+      };
+
+      function PlatformManager() {
+        this.maxDistanceBetween = 300;
+        this.colors = ["#7c4a02", "#a86b32", "#5a3a1b", "#8b5c2a", "#b97a56"];
+
+        this.first = new Platform({
+          x: 100,
+          y: LeapRush.height - 100,
+          width: 400,
+        });
+        this.second = new Platform({
+          x: this.first.x + this.first.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween),
+          y: random(this.first.y - 128, LeapRush.height - 80),
+          width: 400,
+        });
+        this.third = new Platform({
+          x: this.second.x + this.second.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween),
+          y: random(this.second.y - 128, LeapRush.height - 80),
+          width: 400,
+        });
+
+        this.first.height = this.first.y + LeapRush.height;
+        this.second.height = this.second.y + LeapRush.height;
+        this.third.height = this.third.y + LeapRush.height;
+        this.first.color = randomChoice(this.colors);
+        this.second.color = randomChoice(this.colors);
+        this.third.color = randomChoice(this.colors);
+
+        this.colliding = false;
+        this.platforms = [this.first, this.second, this.third];
+      }
+
+             PlatformManager.prototype.addObstacles = function(platform) {
+         // No obstacles - game is easier now
+         platform.obstacles = [];
+         platform.snails = [];
+       };
+
+      PlatformManager.prototype.update = function () {
+        this.first.x -= 3 + LeapRush.aceleration;
+        if (this.first.x + this.first.width < 0) {
+          this.first.width = random(450, LeapRush.width + 200);
+          this.first.x =
+            this.third.x + this.third.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+          this.first.y = random(this.third.y - 32, LeapRush.height - 80);
+          this.first.height = this.first.y + LeapRush.height + 10;
+          this.first.color = randomChoice(this.colors);
+          this.addObstacles(this.first);
+        }
+
+        this.second.x -= 3 + LeapRush.aceleration;
+        if (this.second.x + this.second.width < 0) {
+          this.second.width = random(450, LeapRush.width + 200);
+          this.second.x =
+            this.first.x + this.first.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+          this.second.y = random(this.first.y - 32, LeapRush.height - 80);
+          this.second.height = this.second.y + LeapRush.height + 10;
+          this.second.color = randomChoice(this.colors);
+          this.addObstacles(this.second);
+        }
+
+        this.third.x -= 3 + LeapRush.aceleration;
+        if (this.third.x + this.third.width < 0) {
+          this.third.width = random(450, LeapRush.width + 200);
+          this.third.x =
+            this.second.x + this.second.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+          this.third.y = random(this.second.y - 32, LeapRush.height - 80);
+          this.third.height = this.third.y + LeapRush.height + 10;
+          this.third.color = randomChoice(this.colors);
+          this.addObstacles(this.third);
+        }
+
+        
+      };
+
+             PlatformManager.prototype.updateWhenLose = function () {
+         // Reset first platform to starting position
+         this.first.x = 100;
+         this.first.y = LeapRush.height - 100;
+         this.first.width = 400;
+         this.first.height = this.first.y + LeapRush.height;
+         this.first.color = randomChoice(this.colors);
+         this.first.obstacles = []; // Clear obstacles
+         this.first.snails = []; // Clear snails
+
+         // Reset second platform
+         this.second.x = this.first.x + this.first.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+         this.second.y = random(this.first.y - 128, LeapRush.height - 80);
+         this.second.width = 400;
+         this.second.height = this.second.y + LeapRush.height;
+         this.second.color = randomChoice(this.colors);
+         this.second.obstacles = []; // Clear obstacles
+         this.second.snails = []; // Clear snails
+
+         // Reset third platform
+         this.third.x = this.second.x + this.second.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+         this.third.y = random(this.second.y - 128, LeapRush.height - 80);
+         this.third.width = 400;
+         this.third.height = this.third.y + LeapRush.height;
+         this.third.color = randomChoice(this.colors);
+         this.third.obstacles = []; // Clear obstacles
+         this.third.snails = []; // Clear snails
+       };
+
+       PlatformManager.prototype.resetCompletely = function () {
+         // Reset maxDistanceBetween to initial value
+         this.maxDistanceBetween = 300;
+         
+         // Reset first platform to starting position
+         this.first.x = 100;
+         this.first.y = LeapRush.height - 100;
+         this.first.width = 400;
+         this.first.height = this.first.y + LeapRush.height;
+         this.first.color = randomChoice(this.colors);
+         this.first.obstacles = []; // Clear obstacles
+         this.first.snails = []; // Clear snails
+
+         // Reset second platform
+         this.second.x = this.first.x + this.first.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+         this.second.y = random(this.first.y - 128, LeapRush.height - 80);
+         this.second.width = 400;
+         this.second.height = this.second.y + LeapRush.height;
+         this.second.color = randomChoice(this.colors);
+         this.second.obstacles = []; // Clear obstacles
+         this.second.snails = []; // Clear snails
+
+         // Reset third platform
+         this.third.x = this.second.x + this.second.width + random(this.maxDistanceBetween - 150, this.maxDistanceBetween);
+         this.third.y = random(this.second.y - 128, LeapRush.height - 80);
+         this.third.width = 400;
+         this.third.height = this.third.y + LeapRush.height;
+         this.third.color = randomChoice(this.colors);
+         this.third.obstacles = []; // Clear obstacles
+         this.third.snails = []; // Clear snails
+       };
+
+      function Particle(options) {
+        this.x = options.x;
+        this.y = options.y;
+        this.size = 10;
+        this.velocityX =
+          options.velocityX || random(-(LeapRush.aceleration * 3) + -8, -(LeapRush.aceleration * 3));
+        this.velocityY =
+          options.velocityY || random(-(LeapRush.aceleration * 3) + -8, -(LeapRush.aceleration * 3));
+        this.color = options.color;
+      }
+
+      Particle.prototype.update = function () {
+        this.x += this.velocityX;
+        this.y += this.velocityY;
+        this.size *= 0.89;
+      };
+
+      Particle.prototype.draw = function () {
+        LeapRush.fillStyle = this.color;
+        LeapRush.fillRect(this.x, this.y, this.size, this.size);
+      };
+
+             LeapRush.setup = function () {
+         this.aceleration = 0;
+         this.acelerationTweening = 0;
+        this.platformManager = new PlatformManager();
+        this.player = new Player({
+          x: this.platformManager.first.x + 50,
+          y: this.platformManager.first.y - 32,
+          width: 32,
+          height: 32,
+        });
+        this.particles = [];
+        this.particlesIndex = 0;
+        this.particlesMax = 20;
+        this.collidedPlatform = null;
+        this.scoreColor = "#181818";
+        this.points = 0;
+        this.gameStarted = false;
+        this.gameOver = false;
+        this.isMuted = false;
+                 this.lastSpeedIncrease = 0;
+         this.speedIncreaseInterval = 8000; // 8 seconds
+        this.gameStartTime = 0;
+
+        this.playerImage = new Image();
+        this.playerImage.src =
+          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/F6IxkjQEmuXO/farcadelogo-m3aUwk5F5kgeXZxGtgRYmWwJbWNgyD.jpeg?Heem";
+
+        this.stars = [];
+        for (let i = 0; i < 200; i++) {
+          this.stars.push({
+            x: Math.random() * (window.innerWidth / 0.6 + 200) - 100,
+            y: Math.random() * (window.innerHeight / 0.6 + 200) - 100,
+            r: Math.random() * 1.5 + 0.5,
+            a: Math.random() * 2 * Math.PI,
+          });
+        }
+
+                 window.FarcadeSDK.on("play_again", () => {
+           // Reset game state completely
+           this.gameOver = false;
+           this.gameStarted = false;
+           this.points = 0;
+           this.aceleration = 0;
+           this.acelerationTweening = 0;
+           this.scoreColor = "#181818";
+           
+           // Reset platform manager completely (including obstacles and snails)
+           this.platformManager.resetCompletely();
+           
+           // Reset player position
+           this.player.x = this.platformManager.first.x + 50;
+           this.player.y = this.platformManager.first.y - 32;
+           this.player.velocityX = 0;
+           this.player.velocityY = 0;
+           this.player.rotation = 0;
+           this.player.isJumping = false;
+           this.player.isOnGround = false;
+           this.lastSpeedIncrease = 0;
+           this.gameStartTime = 0;
+           this.particles = [];
+           this.particlesIndex = 0;
+           this.collidedPlatform = null;
+           
+           // Stop the game loop
+           this.stop();
+           
+           // Show start screen again
+           document.getElementById("start-screen").style.display = "flex";
+           
+           // Stop background music
+           const music = document.getElementById("background-music");
+           music.pause();
+           music.currentTime = 0;
+         });
+
+        window.FarcadeSDK.on("toggle_mute", (data) => {
+          this.isMuted = data.isMuted;
+          const music = document.getElementById("background-music");
+          if (this.isMuted) {
+            music.pause();
+          } else if (this.gameStarted && !this.gameOver) {
+            music.play();
+          }
+        });
+
+        // Universal controls that work on both mobile and desktop
+        const handleJumpStart = function(e) {
+          if (LeapRush.gameStarted && !LeapRush.gameOver) {
+            LeapRush.player.isJumping = true;
+            // Debug log for Farcade mobile
+            console.log('Jump started - Event type:', e.type, 'Game started:', LeapRush.gameStarted, 'Game over:', LeapRush.gameOver);
+            if (e && e.preventDefault) {
+              e.preventDefault();
+            }
+          }
+        };
+
+        const handleJumpEnd = function(e) {
+          if (LeapRush.gameStarted && !LeapRush.gameOver) {
+            LeapRush.player.isJumping = false;
+            // Debug log for Farcade mobile
+            console.log('Jump ended - Event type:', e.type);
+            if (e && e.preventDefault) {
+              e.preventDefault();
+            }
+          }
+        };
+
+        // Touch events for mobile (including Farcade mobile)
+        this.element.addEventListener("touchstart", handleJumpStart, { passive: false });
+        this.element.addEventListener("touchend", handleJumpEnd, { passive: false });
+        this.element.addEventListener("touchcancel", handleJumpEnd, { passive: false });
+        
+        // Additional touch event handling for Farcade mobile compatibility
+        document.addEventListener("touchstart", function(e) {
+          if (e.target === LeapRush.element || e.target.closest('#container')) {
+            handleJumpStart(e);
+          }
+        }, { passive: false });
+        
+        document.addEventListener("touchend", function(e) {
+          if (e.target === LeapRush.element || e.target.closest('#container')) {
+            handleJumpEnd(e);
+          }
+        }, { passive: false });
+
+        // Mouse events for desktop
+        this.element.addEventListener("mousedown", function(e) {
+          if (e.button === 0) {
+            handleJumpStart(e);
+          }
+        });
+        this.element.addEventListener("mouseup", function(e) {
+          if (e.button === 0) {
+            handleJumpEnd(e);
+          }
+        });
+
+        // Click event for better responsiveness
+        this.element.addEventListener("click", function(e) {
+          if (LeapRush.gameStarted && !LeapRush.gameOver) {
+            handleJumpStart(e);
+            setTimeout(() => {
+              handleJumpEnd(e);
+            }, 150);
+          }
+        });
+
+        // Keyboard controls
+        window.addEventListener("keydown", function(e) {
+          if (e.code === "Space" || e.key === " " || e.code === "ArrowUp" || e.code === "KeyW") {
+            e.preventDefault();
+            handleJumpStart(e);
+          }
+        });
+        window.addEventListener("keyup", function(e) {
+          if (e.code === "Space" || e.key === " " || e.code === "ArrowUp" || e.code === "KeyW") {
+            e.preventDefault();
+            handleJumpEnd(e);
+          }
+        });
+
+        window.addEventListener("resize", function () {
+          LeapRush.width = window.innerWidth;
+          LeapRush.height = window.innerHeight;
+          LeapRush.resize();
+          
+          // Update stars for new screen size
+          LeapRush.stars = [];
+          for (let i = 0; i < 200; i++) {
+            LeapRush.stars.push({
+              x: Math.random() * (window.innerWidth / 0.6 + 200) - 100,
+              y: Math.random() * (window.innerHeight / 0.6 + 200) - 100,
+              r: Math.random() * 1.5 + 0.5,
+              a: Math.random() * 2 * Math.PI,
+            });
+          }
+        });
+      };
+
+      LeapRush.update = function () {
+        if (!this.gameStarted || this.gameOver) return;
+
+        this.player.update();
+
+        this.points += 3 + this.aceleration;
+
+                 // Speed increase every 8 seconds (faster progression)
+         const currentTime = Date.now();
+         if (currentTime - this.lastSpeedIncrease >= this.speedIncreaseInterval) {
+           this.acelerationTweening += 0.3; // 30% speed increase (gentler)
+           this.lastSpeedIncrease = currentTime;
+         }
+
+        if (this.points > 1000) {
+          this.acelerationTweening = 1;
+          this.platformManager.maxDistanceBetween = 430;
+          this.scoreColor = "#076C00";
+        } else if (this.points > 2500) {
+          this.acelerationTweening = 2;
+          this.platformManager.maxDistanceBetween = 530;
+          this.scoreColor = "#0300A9";
+        } else if (this.points > 4000) {
+          this.acelerationTweening = 3;
+          this.platformManager.maxDistanceBetween = 580;
+          this.scoreColor = "#9F8F00";
+        }
+
+        this.aceleration += (this.acelerationTweening - this.aceleration) * 0.01;
+
+        // Check platform collisions
+        this.player.isOnGround = false;
+        for (i = 0; i < this.platformManager.platforms.length; i++) {
+          if (this.player.insercects(this.platformManager.platforms[i])) {
+            this.collidedPlatform = this.platformManager.platforms[i];
+            if (this.player.y < this.platformManager.platforms[i].y) {
+              this.player.y = this.platformManager.platforms[i].y;
+              this.player.velocityY = 0;
+              this.player.isOnGround = true;
+            }
+            this.player.x = this.player.previousX;
+            this.player.y = this.player.previousY;
+            this.particles[this.particlesIndex++ % this.particlesMax] = new Particle({
+              x: this.player.x,
+              y: this.player.y + this.player.height,
+              color: this.collidedPlatform.color,
+            });
+
+            if (this.player.insercectsLeft(this.platformManager.platforms[i])) {
+              this.player.x = this.collidedPlatform.x - 64;
+              for (i = 0; i < 10; i++) {
+                this.particles[this.particlesIndex++ % this.particlesMax] = new Particle({
+                  x: this.player.x + this.player.width,
+                  y: random(this.player.y, this.player.y + this.player.height),
+                  velocityY: random(-30, 30),
+                  color: randomChoice(["#181818", "#181818", this.collidedPlatform.color]),
+                });
+              }
+              this.player.velocityY = -10 + -(this.aceleration * 4);
+              this.player.velocityX = -20 + -(this.aceleration * 4);
+              this.player.rollSpeed = Math.abs(this.player.velocityX) * 3; // Add extra roll speed on bounce
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            } else {
+              if (this.player.isJumping) {
+                this.player.velocityY = this.player.jumpSize;
+                this.player.isJumping = true;
+                this.player.rollSpeed = 15; // Add roll speed when jumping
+                window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+              } else {
+                this.player.isJumping = false;
+              }
+            }
+          }
+
+          
+        }
+
+        if (this.gameOver) {
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: Math.floor(this.points) });
+        }
+
+        for (i = 0; i < this.platformManager.platforms.length; i++) {
+          this.platformManager.update();
+        }
+
+        for (i = 0; i < this.particles.length; i++) {
+          this.particles[i].update();
+        }
+      };
+
+      LeapRush.draw = function () {
+        if (!this.gameStarted) {
+          return;
+        }
+
+        // Vẽ nền trời đen trước khi zoom
+        this.fillStyle = "#000";
+        this.fillRect(0, 0, this.width, this.height);
+
+        // Apply zoom out effect optimized for 16:9 mobile portrait
+        this.save();
+        this.scale(0.6, 0.6); // Slightly less zoom for better visibility on mobile
+        this.translate(this.width * 0.33, this.height * 0.33); // Center the zoomed view
+
+        // Vẽ thêm nhiều sao hơn để phủ kín background
+        for (let s = 0; s < this.stars.length; s++) {
+          let star = this.stars[s];
+          this.save();
+          this.globalAlpha = 0.7 + Math.sin(Date.now() / 800 + star.a) * 0.3;
+          this.beginPath();
+          this.arc(star.x, star.y, star.r, 0, 2 * Math.PI);
+          this.fillStyle = "#fff";
+          this.fill();
+          this.globalAlpha = 1;
+          this.restore();
+        }
+        
+        // Vẽ thêm sao nhỏ để tạo hiệu ứng đầy sao
+        for (let i = 0; i < 200; i++) {
+          let x = Math.random() * (this.width / 0.6 + 200) - 100;
+          let y = Math.random() * (this.height / 0.6 + 200) - 100;
+          let r = Math.random() * 0.8 + 0.2;
+          let alpha = Math.random() * 0.5 + 0.3;
+          
+          this.save();
+          this.globalAlpha = alpha;
+          this.beginPath();
+          this.arc(x, y, r, 0, 2 * Math.PI);
+          this.fillStyle = "#fff";
+          this.fill();
+          this.globalAlpha = 1;
+          this.restore();
+        }
+
+        this.player.draw();
+
+                 for (i = 0; i < this.platformManager.platforms.length; i++) {
+           this.platformManager.platforms[i].draw();
+         }
+
+        for (i = 0; i < this.particles.length; i++) {
+          this.particles[i].draw();
+        }
+
+        this.restore();
+
+        // Hiển thị score ở giữa màn hình với font nhỏ hơn (not affected by zoom)
+        this.fillStyle = "#fff";
+        this.font = "bold 14pt 'Press Start 2P', 'Consolas', monospace"; // Smaller font for mobile
+        this.textAlign = "center";
+        this.fillText("SCORE: " + Math.floor(this.points), this.width / 2, 40);
+      };
+
+      LeapRush.resize = function () {};
+
+      document.getElementById("start-button").addEventListener("click", function () {
+        document.getElementById("start-screen").style.display = "none";
+        LeapRush.gameStarted = true;
+        LeapRush.gameStartTime = Date.now();
+        LeapRush.start();
+        const music = document.getElementById("background-music");
+        if (!LeapRush.isMuted) {
+          music.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      });
+
+             // Reset game when clicking on canvas (only when game over)
+       LeapRush.element.addEventListener("click", function () {
+         if (LeapRush.gameOver) {
+           // Reset game state completely
+           LeapRush.gameOver = false;
+           LeapRush.gameStarted = false;
+           LeapRush.points = 0;
+           LeapRush.aceleration = 0;
+           LeapRush.acelerationTweening = 0;
+           LeapRush.scoreColor = "#181818";
+           
+           // Reset platform manager completely (including obstacles and snails)
+           LeapRush.platformManager.resetCompletely();
+           
+           // Reset player position
+           LeapRush.player.x = LeapRush.platformManager.first.x + 50;
+           LeapRush.player.y = LeapRush.platformManager.first.y - 32;
+           LeapRush.player.velocityX = 0;
+           LeapRush.player.velocityY = 0;
+           LeapRush.player.rotation = 0;
+           LeapRush.player.isJumping = false;
+           LeapRush.player.isOnGround = false;
+           LeapRush.lastSpeedIncrease = 0;
+           LeapRush.gameStartTime = 0;
+           LeapRush.particles = [];
+           LeapRush.particlesIndex = 0;
+           LeapRush.collidedPlatform = null;
+           
+           // Stop the game loop
+           LeapRush.stop();
+           
+           // Show start screen again
+           document.getElementById("start-screen").style.display = "flex";
+           
+           // Stop background music
+           const music = document.getElementById("background-music");
+           music.pause();
+           music.currentTime = 0;
+         }
+       });
+    </script>
+  </body>
+</html>
