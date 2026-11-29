@@ -13,7 +13,7 @@
 
 </div>
 
-> 📩 **Want to buy a game or get in touch?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
+> 📩 **Need a game fixed or have a question?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
 ## ✨ Why this repo?
 
@@ -97,7 +97,7 @@ Then open `http://localhost:8000/` (or the port shown). You can also double-clic
 
 ## Tiếng Việt
 
-> 📩 **Muốn mua game hoặc liên hệ?** Email: **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
+> 📩 **Need a game fixed or have a question?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
 **26 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.**
 
