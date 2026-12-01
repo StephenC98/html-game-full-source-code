@@ -25,8 +25,9 @@
         margin: 0;
         padding: 15px;
         min-height: 100vh;
-        max-height: 100vh;
-        overflow: hidden;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        overflow-y: auto;
         position: relative;
         transition: background 1s ease;
       }
@@ -107,16 +108,17 @@
 
       .game-container {
         display: flex;
-        gap: 12px;
+        flex-direction: column;
+        gap: 8px;
         align-items: center;
         justify-content: center;
         margin: 5px 0;
         width: 100%;
-        max-width: 750px;
+        max-width: 420px;
         flex-wrap: nowrap;
         background: rgba(255, 255, 255, 0.1);
         border-radius: 12px;
-        padding: 15px;
+        padding: 8px;
         box-shadow:
           0 4px 6px rgba(0, 0, 0, 0.2),
           0 1px 3px rgba(0, 0, 0, 0.1);
@@ -129,8 +131,9 @@
         padding: 12px;
         border-radius: 12px;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        width: min(200px, 25vw);
-        min-width: 180px;
+        /* Two boards stack top and bottom, so each is sized to fit the screen's height. */
+        width: min(200px, 23vh, 80vw);
+        min-width: 0;
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
@@ -569,6 +572,30 @@
         color: #ff9800;
       }
 
+      .popup-score {
+        font-size: 18px;
+        color: #333;
+        margin: 0 0 18px;
+      }
+
+      #playAgain {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        border: none;
+        padding: 10px 30px;
+        font-size: 18px;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+      }
+
+      #playAgain:hover {
+        filter: brightness(1.08);
+      }
+
       @media (max-width: 768px) {
         body {
           padding: 12px;
@@ -586,8 +613,8 @@
         }
 
         .board {
-          width: min(165px, 75vw);
-          min-width: 150px;
+          width: min(165px, 23vh, 75vw);
+          min-width: 0;
         }
 
         .total-score {
@@ -747,21 +774,27 @@
     <div class="overlay" id="overlay"></div>
     <div class="popup" id="popup">
       <h2 id="popupMessage"></h2>
+      <p class="popup-score" id="popupScore"></p>
+      <button id="playAgain">Play Again</button>
     </div>
     <div class="overlay show" id="instructionsOverlay"></div>
     <div class="popup show" id="instructions">
       <h2>Battle Number</h2>
       <div class="instruction-item">
+        <div class="instruction-icon">🔁</div>
+        <div class="instruction-text">You and the AI take turns. Place the rolled number (1–6) in any empty cell of your board.</div>
+      </div>
+      <div class="instruction-item">
         <div class="instruction-icon">🎯</div>
-        <div class="instruction-text">Match 3 numbers in a column for bonus</div>
+        <div class="instruction-text">Same numbers in one column multiply: two 4s score 4×2 + 4×2 = 16, three 4s score 4×3 × 3 = 36.</div>
       </div>
       <div class="instruction-item">
         <div class="instruction-icon">⚔️</div>
-        <div class="instruction-text">Remove opponent's pieces to win</div>
+        <div class="instruction-text">Placing a number wipes out the same number in the opponent's matching column.</div>
       </div>
       <div class="instruction-item">
         <div class="instruction-icon">🏆</div>
-        <div class="instruction-text">Beat AI to score</div>
+        <div class="instruction-text">The game ends when one board is full. The higher score wins.</div>
       </div>
       <button id="startWithInstructions">Start Game</button>
     </div>
@@ -850,6 +883,8 @@
           this.maxConsecutiveTimeouts = 3;
           this.consecutiveSkips = 0;
           this.maxConsecutiveSkips = 3;
+          // The biggest match each column had last time, so a match sound plays only when one forms.
+          this.lastBestCount = { ai: [1, 1, 1], player: [1, 1, 1] };
 
           this.initializeBoards();
           this.setupEventListeners();
@@ -1305,68 +1340,40 @@
               numberCount[num] = (numberCount[num] || 0) + 1;
             });
 
-            const maxCount = Math.max(...Object.values(numberCount));
-            const matchingNumber = Object.keys(numberCount).find((num) => numberCount[num] === maxCount);
+            // Each number scores its value times how many times it appears in the column:
+            // 4,4,2 -> 4x2 + 4x2 + 2 = 18; 4,4,4 -> 4x3 + 4x3 + 4x3 = 36.
+            const parts = [];
+            let bestCount = 1;
+            nonNullNumbers.forEach((num) => {
+              const count = numberCount[num];
+              columnScore += num * count;
+              parts.push(count > 1 ? `${num}×${count}` : `${num}`);
+              bestCount = Math.max(bestCount, count);
+            });
 
-            if (maxCount === 2) {
-              multiplier = 2;
-              // Add match-2 class to matching cells
-              for (let i = 0; i < 3; i++) {
-                const index = col + i * 3;
-                if (board[index] === Number(matchingNumber)) {
-                  const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
-                  if (cell) {
-                    cell.classList.add("match-2");
-                  }
-                }
-              }
-              if (scoreElement) {
-                scoreElement.classList.add("match-2");
-                const calculation = document.createElement("div");
-                calculation.className = "calculation";
-                calculation.textContent = `${nonNullNumbers.reduce((sum, num) => sum + num, 0)}×2`;
-                scoreElement.appendChild(calculation);
-              }
-              this.soundManager.play("match2"); // Keep this sound
-              // Trigger haptic feedback if the PLAYER scored a match 2
-              if (boardType === "player") {
-                try {
-                  window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
-                } catch (e) {
-                  console.warn("Haptic feedback failed (match 2):", e);
-                }
-              }
-            } else if (maxCount === 3) {
-              multiplier = 3;
-              // Add match-3 class to matching cells
-              for (let i = 0; i < 3; i++) {
-                const index = col + i * 3;
-                if (board[index] === Number(matchingNumber)) {
-                  const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
-                  if (cell) {
-                    cell.classList.add("match-3");
-                  }
-                }
-              }
-              if (scoreElement) {
-                scoreElement.classList.add("match-3");
-                const calculation = document.createElement("div");
-                calculation.className = "calculation";
-                calculation.textContent = `${nonNullNumbers.reduce((sum, num) => sum + num, 0)}×3`;
-                scoreElement.appendChild(calculation);
-              }
-              this.soundManager.play("match3"); // Keep this sound
-              // Trigger haptic feedback if the PLAYER scored a match 3
-              if (boardType === "player") {
-                try {
-                  window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
-                } catch (e) {
-                  console.warn("Haptic feedback failed (match 3):", e);
-                }
+            // Highlight every repeated number in the column.
+            for (let i = 0; i < 3; i++) {
+              const index = col + i * 3;
+              const count = board[index] === null ? 0 : numberCount[board[index]];
+              if (count >= 2) {
+                const cell = document.querySelector(`#${boardType}Board .cell[data-index="${index}"]`);
+                if (cell) cell.classList.add(count === 3 ? "match-3" : "match-2");
               }
             }
 
-            columnScore = nonNullNumbers.reduce((sum, num) => sum + num, 0) * multiplier;
+            if (bestCount >= 2 && scoreElement) {
+              const matchClass = bestCount === 3 ? "match-3" : "match-2";
+              scoreElement.classList.add(matchClass);
+              const calculation = document.createElement("div");
+              calculation.className = "calculation";
+              calculation.textContent = parts.join("+");
+              scoreElement.appendChild(calculation);
+            }
+            if (bestCount > (this.lastBestCount[boardType][col] || 1)) {
+              this.soundManager.play(bestCount === 3 ? "match3" : "match2");
+            }
+            this.lastBestCount[boardType][col] = bestCount;
+
             totalScore += columnScore;
 
             const scoreSpan = document.querySelector(`#${boardType}Board .column-score:nth-child(${col + 1}) span`);
@@ -1408,10 +1415,11 @@
           let message = "";
           let messageClass = "";
 
+          clearInterval(this.timerInterval);
+
           if (this.aiScore > this.playerScore) {
             message = "AI Wins!";
             messageClass = "ai-win";
-            this.playerScore = 0;
           } else if (this.playerScore > this.aiScore) {
             message = "Player Wins!";
             messageClass = "player-win";
@@ -1423,9 +1431,17 @@
           document.getElementById("gameStatus").textContent = message;
           popupMessage.textContent = message;
           popupMessage.className = messageClass;
+          document.getElementById("popupScore").textContent = `You ${this.playerScore} – ${this.aiScore} AI`;
 
           // Update score immediately
           this.updateTotalScore();
+
+          // Show the result with a Play Again button once the last move has been seen.
+          setTimeout(() => {
+            if (!this.gameOver) return;
+            popup.classList.add("show");
+            overlay.classList.add("show");
+          }, 900);
           
           // Wait 5 seconds before ending the game
           setTimeout(() => {
@@ -1444,7 +1460,11 @@
           this.aiScore = 0;
           this.playerScore = 0;
           this.gameOver = false;
-          this.currentTurn = "ai";
+          this.consecutiveSkips = 0;
+          this.lastBestCount = { ai: [1, 1, 1], player: [1, 1, 1] };
+          clearInterval(this.timerInterval);
+          // Who moves first is a coin toss each game; after that the turns alternate.
+          this.currentTurn = Math.random() < 0.5 ? "ai" : "player";
           this.initializeBoards();
           this.updateTotalScore();
           this.setRandomBackground();
@@ -1492,6 +1512,7 @@
           document.getElementById("instructionsOverlay").classList.remove("show");
           window.game.startNewGame();
         });
+        document.getElementById("playAgain").addEventListener("click", () => window.game.restartGame());
       });
     </script>
   </body>
