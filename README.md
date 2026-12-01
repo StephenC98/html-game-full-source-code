@@ -13,11 +13,13 @@
 
 </div>
 
-> 📩 **Need a game fixed or have a question?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
+> 🚧 **Demo versions.** Every game in this repository is a demo and is not fully finished: you may find rough edges, missing features or bugs.
+>
+> 📩 **Want any game finished, fixed or customized?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
 ## ✨ Why this repo?
 
-- 🕹️ **31 complete games:** arcade, shooters, adventure and puzzles, all playable right now.
+- 🕹️ **31 playable demo games:** arcade, shooters, adventure and puzzles, all playable right now.
 - 📄 **One file = one game:** HTML, CSS and JavaScript together in a single `index.html`. No frameworks, no bundlers, no `npm install`.
 - 📱 **Mobile-first:** built for touch screens, works on desktop too.
 - 🧑‍💻 **Learn by reading:** game loops, canvas rendering, collision, timers, level systems, sound and touch controls in plain JavaScript.
@@ -102,11 +104,13 @@ Then open `http://localhost:8000/` (or the port shown). You can also double-clic
 
 ## Tiếng Việt
 
-> 📩 **Need a game fixed or have a question?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
+> 🚧 **Bản demo.** Tất cả game trong repo này đều là bản demo, chưa hoàn thiện hoàn toàn: có thể còn lỗi hoặc thiếu tính năng.
+>
+> 📩 **Cần hoàn thiện, sửa lỗi hoặc tùy chỉnh game nào?** Liên hệ **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
 **31 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.**
 
-- 🕹️ **31 game hoàn chỉnh:** arcade, bắn súng, phiêu lưu, giải đố, chơi được ngay.
+- 🕹️ **31 game demo:** arcade, bắn súng, phiêu lưu, giải đố, chơi được ngay.
 - 📄 **Một file = một game:** HTML, CSS, JavaScript gói gọn trong một `index.html`. Không framework, không cần `npm install`.
 - 📱 **Ưu tiên điện thoại:** chơi tốt trên màn hình cảm ứng, vẫn chạy trên máy tính.
 - 🧑‍💻 **Học bằng cách đọc code:** vòng lặp game, vẽ canvas, va chạm, đếm giờ, tăng cấp, âm thanh, điều khiển cảm ứng bằng JavaScript thuần.

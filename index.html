@@ -73,6 +73,12 @@
       transition: background .15s;
     }
     .contact:hover { background: rgba(255, 204, 51, .2); }
+    .demo-note {
+      max-width: 620px; margin: 18px auto 0; padding: 10px 16px; border-radius: 12px;
+      background: rgba(255, 255, 255, .05); border: 1px dashed var(--line);
+      color: var(--muted); font-size: 14px; line-height: 1.55;
+    }
+    .demo-note b { color: var(--text); }
     .contact-label { font-weight: 600; }
     .contact-mail { color: var(--accent); font-weight: 800; word-break: break-all; }
     .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px 0 8px; }
@@ -144,9 +150,12 @@
         <li><b>0</b><span>build tools</span></li>
         <li><b>📱</b><span>mobile-ready</span></li>
       </ul>
-      <br />
+      <p class="demo-note">
+        🚧 <b>Demo versions:</b> every game here is a demo and is not fully finished.<br />
+        <i>Tất cả game đều là bản demo, chưa hoàn thiện hoàn toàn.</i>
+      </p>
       <a class="contact" href="mailto:nguyenhoangchuong236@gmail.com">
-        <span class="contact-label">Need a game fixed or have a question?</span>
+        <span class="contact-label">Want any game finished or customized?</span>
         <span class="contact-mail">✉ nguyenhoangchuong236@gmail.com</span>
       </a>
     </header>
