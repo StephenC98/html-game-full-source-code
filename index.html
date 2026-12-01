@@ -4,222 +4,143 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HTML Game Full Source Code</title>
-  <meta name="description" content="31 ready-to-play HTML5 games with full source code. One file per game, no build tools, mobile-friendly. Play free in your browser." />
-  <meta property="og:title" content="HTML Game Full Source Code — 31 playable HTML5 games" />
-  <meta property="og:description" content="31 ready-to-play HTML5 games with full source code. One file per game, no build tools, mobile-friendly." />
+  <meta name="description" content="31 demo HTML5 games with full source code. One file per game, no build tools. Play free in your browser." />
+  <meta property="og:title" content="HTML Game Full Source Code — 31 demo HTML5 games" />
+  <meta property="og:description" content="31 demo HTML5 games with full source code. One file per game, no build tools." />
   <meta property="og:url" content="https://stephenc98.github.io/html-game-full-source-code/" />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23222'/></svg>" />
   <style>
     :root {
-      --bg: #0d0f1a;
-      --panel: #161a2b;
-      --panel-2: #1e2338;
-      --text: #eef0f8;
-      --muted: #9aa1bd;
-      --accent: #ffcc33;
-      --line: #2a3050;
-      --arcade: #ff5c8a;
-      --action: #ff8a3d;
-      --adventure: #3dd68c;
-      --puzzle: #4da3ff;
+      --bg: #f3f2ef;
+      --card: #ffffff;
+      --text: #1d1d1b;
+      --muted: #6b6a66;
+      --line: #dcdad4;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: "Inter", system-ui, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
-      background-image: radial-gradient(circle at 20% 0%, #1b2140 0, transparent 50%),
-        radial-gradient(circle at 100% 30%, #2a1533 0, transparent 40%);
-      background-attachment: fixed;
       color: var(--text);
-      min-height: 100vh;
+      line-height: 1.5;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 16px 64px; }
-    header { text-align: center; margin-bottom: 36px; }
-    h1 {
-      font-family: "Press Start 2P", monospace;
-      font-size: clamp(22px, 5vw, 40px);
-      line-height: 1.3;
-      color: var(--accent);
-      text-shadow: 0 4px 0 #b3861a;
+    a { color: inherit; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 56px 20px 64px; }
+
+    header { margin-bottom: 40px; max-width: 640px; }
+    h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.01em; }
+    .lead { margin-top: 10px; color: var(--muted); font-size: 16px; }
+    .note { margin-top: 18px; font-size: 14px; color: var(--muted); }
+    .note strong { color: var(--text); font-weight: 600; }
+    .contact { margin-top: 6px; font-size: 14px; }
+    .contact a { font-weight: 600; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--line);
     }
-    .eyebrow {
-      display: inline-block; margin-bottom: 18px; padding: 6px 14px; border-radius: 999px;
-      background: var(--panel); border: 1px solid var(--line);
-      color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: .02em;
+    .filters { display: flex; flex-wrap: wrap; gap: 4px; }
+    .filter {
+      border: 1px solid transparent; background: none; color: var(--muted);
+      padding: 6px 12px; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer;
     }
-    .h1-alt { color: var(--text); text-shadow: 0 4px 0 #3a3f63; font-size: .72em; }
-    .sub { margin-top: 16px; color: var(--muted); font-size: 16px; }
-    .sub strong { color: var(--text); }
-    .stats {
-      list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      margin-top: 22px;
-    }
-    .stats li {
-      display: flex; align-items: baseline; gap: 6px;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-      padding: 8px 14px; font-size: 13px; color: var(--muted);
-    }
-    .stats b { color: var(--accent); font-size: 18px; font-weight: 800; }
-    .sub-vi { margin-top: 4px; color: var(--muted); font-size: 14px; font-style: italic; }
-    .contact {
-      display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px;
-      margin-top: 22px; padding: 12px 20px; border-radius: 14px;
-      background: rgba(255, 204, 51, .1); border: 2px solid var(--accent);
-      color: var(--text); text-decoration: none; font-size: 15px;
-      transition: background .15s;
-    }
-    .contact:hover { background: rgba(255, 204, 51, .2); }
-    .demo-note {
-      max-width: 620px; margin: 18px auto 0; padding: 10px 16px; border-radius: 12px;
-      background: rgba(255, 255, 255, .05); border: 1px dashed var(--line);
-      color: var(--muted); font-size: 14px; line-height: 1.55;
-    }
-    .demo-note b { color: var(--text); }
-    .contact-label { font-weight: 600; }
-    .contact-mail { color: var(--accent); font-weight: 800; word-break: break-all; }
-    .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px 0 8px; }
-    .chip {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font: 600 14px "Inter", sans-serif;
-      cursor: pointer;
-      transition: background .15s, border-color .15s;
-    }
-    .chip:hover { border-color: var(--muted); }
-    .chip[aria-pressed="true"] { background: var(--accent); color: #1a1400; border-color: var(--accent); }
+    .filter:hover { color: var(--text); }
+    .filter[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
     .search {
-      display: block; width: 100%; max-width: 360px; margin: 12px auto 0;
-      background: var(--panel); border: 1px solid var(--line); color: var(--text);
-      padding: 10px 14px; border-radius: 10px; font: 15px "Inter", sans-serif;
+      width: 220px; max-width: 100%; padding: 7px 10px;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+      font: inherit; font-size: 14px; color: var(--text);
     }
-    .count { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 22px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-    .card {
-      position: relative;
-      display: flex; flex-direction: column;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      overflow: hidden;
-      transition: transform .15s, border-color .15s, box-shadow .15s;
-    }
-    .card:hover { transform: translateY(-3px); border-color: var(--cat); box-shadow: 0 10px 30px -12px var(--cat); }
-    .thumb {
-      height: 110px; display: grid; place-items: center; font-size: 52px;
-      background: linear-gradient(135deg, var(--cat), var(--panel-2) 85%);
-    }
-    .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .name { font-weight: 800; font-size: 17px; }
-    .desc { color: var(--muted); font-size: 14px; line-height: 1.45; flex: 1; }
-    .tag {
-      align-self: flex-start; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-      color: var(--cat); border: 1px solid var(--cat); border-radius: 6px; padding: 2px 7px;
-    }
-    .actions { display: flex; gap: 8px; margin-top: 4px; }
-    .btn {
-      flex: 1; text-align: center; text-decoration: none; font-weight: 600; font-size: 14px;
-      padding: 9px 0; border-radius: 10px;
-    }
-    .play { background: var(--accent); color: #1a1400; }
-    .play:hover { filter: brightness(1.08); }
-    .code { border: 1px solid var(--line); color: var(--text); }
-    .code:hover { border-color: var(--muted); }
-    .empty { text-align: center; color: var(--muted); padding: 40px 0; display: none; }
-    footer { margin-top: 48px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.7; }
-    footer a { color: var(--accent); }
+    .search:focus { outline: none; border-color: var(--text); }
+
+    .count { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .swatch { display: block; aspect-ratio: 16 / 9; }
+    .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .meta { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .name { font-size: 17px; font-weight: 650; }
+    .desc { color: var(--muted); font-size: 14px; flex: 1; }
+    .links { display: flex; gap: 16px; margin-top: 6px; font-size: 14px; }
+    .links a { text-decoration: none; font-weight: 600; }
+    .links a:hover { text-decoration: underline; }
+    .links .source { color: var(--muted); font-weight: 500; }
+    .empty { color: var(--muted); padding: 40px 0; display: none; }
+
+    footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    footer p + p { margin-top: 4px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <p class="eyebrow">🎮 Free to play · 100% source code</p>
-      <h1>HTML Game<br /><span class="h1-alt">Full Source Code</span></h1>
-      <p class="sub">31 ready-to-play HTML5 games. Every game is <strong>one single file</strong>: open it, read it, remix it.</p>
-      <p class="sub-vi">31 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.</p>
-      <ul class="stats" aria-label="Highlights">
-        <li><b>31</b><span>games</span></li>
-        <li><b>4</b><span>genres</span></li>
-        <li><b>1</b><span>file each</span></li>
-        <li><b>0</b><span>build tools</span></li>
-        <li><b>📱</b><span>mobile-ready</span></li>
-      </ul>
-      <p class="demo-note">
-        🚧 <b>Demo versions:</b> every game here is a demo and is not fully finished.<br />
-        <i>Tất cả game đều là bản demo, chưa hoàn thiện hoàn toàn.</i>
-      </p>
-      <a class="contact" href="mailto:nguyenhoangchuong236@gmail.com">
-        <span class="contact-label">Want any game finished or customized?</span>
-        <span class="contact-mail">✉ nguyenhoangchuong236@gmail.com</span>
-      </a>
+      <h1>HTML Game Full Source Code</h1>
+      <p class="lead">31 HTML5 games you can play in the browser. Each one is a single <code>index.html</code> with its full source.</p>
+      <p class="lead">31 game HTML5 chơi ngay trên trình duyệt, mỗi game là một file <code>index.html</code> kèm đầy đủ mã nguồn.</p>
+      <p class="note"><strong>Demo versions.</strong> Every game here is a demo and is not fully finished. · Tất cả game đều là bản demo, chưa hoàn thiện hoàn toàn.</p>
+      <p class="contact">Want any game finished or customized? <a href="mailto:nguyenhoangchuong236@gmail.com">nguyenhoangchuong236@gmail.com</a></p>
     </header>
 
-    <div class="filters" role="group" aria-label="Filter by category">
-      <button class="chip" data-cat="all" aria-pressed="true">All</button>
-      <button class="chip" data-cat="arcade" aria-pressed="false">Arcade</button>
-      <button class="chip" data-cat="action" aria-pressed="false">Action</button>
-      <button class="chip" data-cat="adventure" aria-pressed="false">Adventure</button>
-      <button class="chip" data-cat="puzzle" aria-pressed="false">Puzzle</button>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="filter" data-cat="all" aria-pressed="true">All</button>
+        <button class="filter" data-cat="arcade" aria-pressed="false">Arcade</button>
+        <button class="filter" data-cat="action" aria-pressed="false">Action</button>
+        <button class="filter" data-cat="adventure" aria-pressed="false">Adventure</button>
+        <button class="filter" data-cat="puzzle" aria-pressed="false">Puzzle</button>
+      </div>
+      <input class="search" type="search" placeholder="Search games" aria-label="Search games" />
     </div>
-    <input class="search" type="search" placeholder="Search games…" aria-label="Search games" />
-    <p class="count" id="count"></p>
 
+    <p class="count" id="count"></p>
     <main class="grid" id="grid"></main>
     <p class="empty" id="empty">No games match your search.</p>
 
     <footer>
-      Built as mini games for the <a href="https://farcade.ai" target="_blank" rel="noopener">Farcade</a> platform
-      (they load the Farcade game SDK and remote assets).<br />
-      Each game is a single <code>index.html</code> in <code>games/&lt;name&gt;/</code> —
-      <a href="https://github.com/StephenC98/html-game-full-source-code" target="_blank" rel="noopener">browse the full source on GitHub</a>.<br />
-      Need a game fixed or have a question? Contact
-      <a href="mailto:nguyenhoangchuong236@gmail.com">nguyenhoangchuong236@gmail.com</a>
+      <p>Built as mini games for the <a href="https://farcade.ai" target="_blank" rel="noopener">Farcade</a> platform; some load the Farcade SDK and remote assets.</p>
+      <p>Source: <a href="https://github.com/StephenC98/html-game-full-source-code" target="_blank" rel="noopener">github.com/StephenC98/html-game-full-source-code</a> · Contact: <a href="mailto:nguyenhoangchuong236@gmail.com">nguyenhoangchuong236@gmail.com</a></p>
     </footer>
   </div>
 
   <script>
+    // Each game has one flat colour of its own.
     const GAMES = [
       // Arcade
-      { slug: "think-quick", name: "Think Quick", cat: "arcade", icon: "🎨", desc: "Tap the tile whose color matches the word before the timer runs out." },
-      { slug: "tap-1-then-2", name: "Tap 1 Then 2", cat: "arcade", icon: "🔢", desc: "Random numbers pop up. Tap them from smallest to largest, fast!" },
-      { slug: "halo-jump", name: "Halo Jump", cat: "arcade", icon: "⭕", desc: "Hop between glowing halos — timing is everything." },
-      { slug: "leap-rush", name: "Leap Rush", cat: "arcade", icon: "🏃", desc: "A fast leaping runner: jump, dodge and keep going." },
-      { slug: "toss-the-ball", name: "Toss the Ball", cat: "arcade", icon: "🏀", desc: "Flick the ball into the target and rack up points." },
-      { slug: "blob-runner", name: "Blob Runner", cat: "arcade", icon: "🟣", desc: "Beat each 30-second score goal across 5 stages to win." },
-      { slug: "monster-dash", name: "Monster Dash", cat: "arcade", icon: "👾", desc: "Catch the monsters the board asks for before time runs out." },
-      { slug: "crazy-cube", name: "Crazy Cube", cat: "arcade", icon: "🧊", desc: "Keep the crazy cube alive and chase a high score." },
-      { slug: "ocean-cleanup", name: "Ocean Cleanup", cat: "arcade", icon: "🌊", desc: "Click falling trash before it reaches the ocean." },
-      { slug: "blade-feast", name: "Blade Feast", cat: "arcade", icon: "🔪", desc: "Swipe to slice everything flying across the screen." },
-      { slug: "shoot-birds", name: "Shoot Birds", cat: "arcade", icon: "🐦", desc: "Shoot birds out of the sky and watch for the rare special bird." },
-      { slug: "cryptogem", name: "Cryptogem", cat: "arcade", icon: "💠", desc: "Tap the matching color to hop to the next block before time runs out." },
-      { slug: "hung-trung-ga", name: "Egg Catch", cat: "arcade", icon: "🥚", desc: "Move the basket to catch the falling eggs and dodge the bad drops." },
+      { slug: "think-quick", name: "Think Quick", cat: "arcade", color: "#e07a5f", desc: "Tap the tile whose color matches the word before the timer runs out." },
+      { slug: "tap-1-then-2", name: "Tap 1 Then 2", cat: "arcade", color: "#3d405b", desc: "Random numbers pop up. Tap them from smallest to largest, fast!" },
+      { slug: "halo-jump", name: "Halo Jump", cat: "arcade", color: "#81b29a", desc: "Hop between glowing halos — timing is everything." },
+      { slug: "leap-rush", name: "Leap Rush", cat: "arcade", color: "#f2cc8f", desc: "A fast leaping runner: jump, dodge and keep going." },
+      { slug: "toss-the-ball", name: "Toss the Ball", cat: "arcade", color: "#d4a373", desc: "Flick the ball into the target and rack up points." },
+      { slug: "blob-runner", name: "Blob Runner", cat: "arcade", color: "#6d597a", desc: "Beat each 30-second score goal across 5 stages to win." },
+      { slug: "monster-dash", name: "Monster Dash", cat: "arcade", color: "#b56576", desc: "Catch the monsters the board asks for before time runs out." },
+      { slug: "crazy-cube", name: "Crazy Cube", cat: "arcade", color: "#457b9d", desc: "Keep the crazy cube alive and chase a high score." },
+      { slug: "ocean-cleanup", name: "Ocean Cleanup", cat: "arcade", color: "#2a9d8f", desc: "Click falling trash before it reaches the ocean." },
+      { slug: "blade-feast", name: "Blade Feast", cat: "arcade", color: "#e9c46a", desc: "Swipe to slice the fruit and dodge the bombs." },
+      { slug: "shoot-birds", name: "Shoot Birds", cat: "arcade", color: "#8ab17d", desc: "Shoot birds out of the sky and watch for the rare special bird." },
+      { slug: "cryptogem", name: "Cryptogem", cat: "arcade", color: "#5e60ce", desc: "Tap the matching color to hop to the next block before time runs out." },
+      { slug: "hung-trung-ga", name: "Egg Catch", cat: "arcade", color: "#ddb892", desc: "Move the basket to catch the falling eggs and dodge the bad drops." },
       // Action
-      { slug: "sea-battle", name: "Sea Battle", cat: "action", icon: "🚢", desc: "Pick a warship, sink enemy fleets and protect your base." },
-      { slug: "land-battle", name: "Land Battle", cat: "action", icon: "🪖", desc: "Retro tank warfare with speed, rapid-fire and shield power-ups." },
-      { slug: "tank-battle", name: "Tank Battle", cat: "action", icon: "🛡️", desc: "Classic tank shooter: clear each level and defend the fortress." },
-      { slug: "bomb-it", name: "Bomb It", cat: "action", icon: "💣", desc: "Four-player bomber battle against AI opponents." },
-      { slug: "battle-number", name: "Battle Number", cat: "action", icon: "⚔️", desc: "A number-matching strategy duel against the AI." },
+      { slug: "sea-battle", name: "Sea Battle", cat: "action", color: "#1d3557", desc: "Pick a warship, sink enemy fleets and protect your base." },
+      { slug: "land-battle", name: "Land Battle", cat: "action", color: "#606c38", desc: "Retro tank warfare with speed, rapid-fire and shield power-ups." },
+      { slug: "tank-battle", name: "Tank Battle", cat: "action", color: "#7f5539", desc: "Classic tank shooter: clear each level and defend the fortress." },
+      { slug: "bomb-it", name: "Bomb It", cat: "action", color: "#bc4749", desc: "Bomber battle against three AI rivals across five levels." },
+      { slug: "battle-number", name: "Battle Number", cat: "action", color: "#264653", desc: "A number-placing duel against the AI: match numbers in a column." },
       // Adventure
-      { slug: "monster-quest", name: "Monster Quest", cat: "adventure", icon: "🐟", desc: "Underwater survival: eat, grow, level up and fight other fish." },
-      { slug: "mystic-tamer", name: "Mystic Tamer", cat: "adventure", icon: "🐉", desc: "Draw shapes to catch mythical monsters, but never the princesses." },
-      { slug: "sea-adventure", name: "Sea Adventure", cat: "adventure", icon: "🐚", desc: "Guide the pearl through underwater mazes and collect treasure." },
-      { slug: "crystal-keeper", name: "Crystal Keeper", cat: "adventure", icon: "💎", desc: "Collect every treasure while avoiding the shadow hunters." },
-      { slug: "forest-of-echoes", name: "Forest of Echoes", cat: "adventure", icon: "🌲", desc: "A retro idle game: gather sticks, build a campfire and unlock the forest." },
+      { slug: "monster-quest", name: "Monster Quest", cat: "adventure", color: "#219ebc", desc: "Underwater survival: eat, grow, level up and fight other fish." },
+      { slug: "mystic-tamer", name: "Mystic Tamer", cat: "adventure", color: "#9d4edd", desc: "Draw shapes to catch mythical monsters, but never the princesses." },
+      { slug: "sea-adventure", name: "Sea Adventure", cat: "adventure", color: "#48cae4", desc: "Guide the pearl through underwater mazes and collect treasure." },
+      { slug: "crystal-keeper", name: "Crystal Keeper", cat: "adventure", color: "#a5668b", desc: "Collect every treasure while avoiding the shadow hunters." },
+      { slug: "forest-of-echoes", name: "Forest of Echoes", cat: "adventure", color: "#344e41", desc: "A retro idle game: gather sticks, build a campfire and unlock the forest." },
       // Puzzle
-      { slug: "pet-match", name: "Pet Match", cat: "puzzle", icon: "🐾", desc: "Connect matching pairs with a path of at most two corners." },
-      { slug: "farworld-matching", name: "Farworld Matching", cat: "puzzle", icon: "🃏", desc: "Flip cards and find all the pairs before time runs out." },
-      { slug: "farworld-nft-collect", name: "Farworld Collect", cat: "puzzle", icon: "🧩", desc: "Match three identical blocks; only the top blocks can be picked." },
-      { slug: "find-it", name: "Find It", cat: "puzzle", icon: "🔍", desc: "Spot and match the items on the board against the clock." },
-      { slug: "gold-miner", name: "Gold Miner", cat: "puzzle", icon: "⛏️", desc: "Swing the claw, grab gold and hit the level target." },
-      { slug: "bau-cua", name: "Bầu Cua Tôm Cá", cat: "puzzle", icon: "🦀", desc: "The Vietnamese folk dice game, played with virtual coins only." },
-      { slug: "merge-ball", name: "Merge Ball", cat: "puzzle", icon: "🟢", desc: "Drop balls and merge matching ones into bigger balls for a high score." },
-      { slug: "balls", name: "Balls", cat: "puzzle", icon: "🔵", desc: "A simple ball matching game: match the balls and keep your streak alive." },
+      { slug: "pet-match", name: "Pet Match", cat: "puzzle", color: "#f4a261", desc: "Connect matching pairs with a path of at most two corners." },
+      { slug: "farworld-matching", name: "Farworld Matching", cat: "puzzle", color: "#588157", desc: "Flip cards and find all the pairs before time runs out." },
+      { slug: "farworld-nft-collect", name: "Farworld Collect", cat: "puzzle", color: "#c9ada7", desc: "Match three identical blocks; only the top blocks can be picked." },
+      { slug: "find-it", name: "Find It", cat: "puzzle", color: "#4a4e69", desc: "Spot and match the items on the board against the clock." },
+      { slug: "gold-miner", name: "Gold Miner", cat: "puzzle", color: "#bc8a5f", desc: "Swing the claw, grab gold and hit the level target." },
+      { slug: "bau-cua", name: "Bầu Cua Tôm Cá", cat: "puzzle", color: "#9b2226", desc: "The Vietnamese folk dice game, played with virtual coins only." },
+      { slug: "merge-ball", name: "Merge Ball", cat: "puzzle", color: "#52796f", desc: "Drop balls and merge matching ones into bigger balls for a high score." },
+      { slug: "balls", name: "Balls", cat: "puzzle", color: "#0077b6", desc: "A simple ball matching game: match the balls and keep your streak alive." },
     ];
 
     const grid = document.getElementById("grid");
@@ -235,15 +156,15 @@
         (!q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))
       );
       grid.innerHTML = list.map(g => `
-        <article class="card" style="--cat: var(--${g.cat})">
-          <div class="thumb" aria-hidden="true">${g.icon}</div>
+        <article class="card">
+          <a class="swatch" href="games/${g.slug}/" style="background:${g.color}" aria-label="Play ${g.name}"></a>
           <div class="body">
-            <span class="tag">${g.cat}</span>
+            <span class="meta">${g.cat}</span>
             <h2 class="name">${g.name}</h2>
             <p class="desc">${g.desc}</p>
-            <div class="actions">
-              <a class="btn play" href="games/${g.slug}/">Play</a>
-              <a class="btn code" href="https://github.com/StephenC98/html-game-full-source-code/blob/main/games/${g.slug}/index.html" target="_blank" rel="noopener">Source</a>
+            <div class="links">
+              <a href="games/${g.slug}/">Play</a>
+              <a class="source" href="https://github.com/StephenC98/html-game-full-source-code/blob/main/games/${g.slug}/index.html" target="_blank" rel="noopener">Source</a>
             </div>
           </div>
         </article>`).join("");
@@ -251,10 +172,10 @@
       empty.style.display = list.length ? "none" : "block";
     }
 
-    document.querySelectorAll(".chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        currentCat = chip.dataset.cat;
-        document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    document.querySelectorAll(".filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentCat = btn.dataset.cat;
+        document.querySelectorAll(".filter").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
         render();
       });
     });
