@@ -83,6 +83,67 @@
         font-family: inherit;
       }
 
+      /* Start and result screens */
+      .screen {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 0, 25, 0.82);
+      }
+      .screen.show {
+        display: flex;
+      }
+      .screen .card {
+        width: min(92vw, 420px);
+        padding: 22px 18px;
+        border: 4px solid #000;
+        border-radius: 14px;
+        background: #ffd700;
+        color: #000;
+        text-align: center;
+        box-shadow: 0 8px 0 #000;
+      }
+      .screen h1 {
+        font-size: 20px;
+        margin-bottom: 14px;
+        line-height: 1.4;
+      }
+      .screen h1.win {
+        color: #0a7a12;
+      }
+      .screen h1.lose {
+        color: #c40000;
+      }
+      .screen p {
+        font-size: 10px;
+        line-height: 1.8;
+        margin-bottom: 8px;
+        text-align: left;
+      }
+      .screen .big {
+        font-size: 14px;
+        text-align: center;
+      }
+      .screen button {
+        margin-top: 12px;
+        padding: 12px 26px;
+        font-family: inherit;
+        font-size: 13px;
+        color: #fff;
+        background: #6a00c9;
+        border: 3px solid #000;
+        border-radius: 10px;
+        box-shadow: 0 4px 0 #000;
+        cursor: pointer;
+      }
+      .screen button:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #000;
+      }
+
       /* Game Canvas */
       .game-container {
         position: fixed;
@@ -341,7 +402,29 @@
     <!-- Header -->
     <div class="game-header">
       <div class="level-display" id="ammoDisplay"></div>
-      <div class="timer-display" id="timerDisplay">00:30 | Target: 200</div>
+      <div class="timer-display" id="timerDisplay">Stage 1/5 00:30 Goal 200</div>
+    </div>
+
+    <!-- Start screen -->
+    <div class="screen show" id="startScreen">
+      <div class="card">
+        <h1>BLOB RUNNER</h1>
+        <p>⏱ Each stage gives you 30 seconds to reach the score goal. Reach it and the next stage starts.</p>
+        <p>🏆 Clear all 5 stages to win!</p>
+        <p>💀 You lose if the timer runs out before the goal, or if the blobs take all 3 hearts.</p>
+        <p>🎮 ← → move, ↑ / Space jump (twice to double jump), X or the star button throws a shuriken. Stomp blobs to defeat them.</p>
+        <button id="startBtn">START</button>
+      </div>
+    </div>
+
+    <!-- Result screen -->
+    <div class="screen" id="endScreen">
+      <div class="card">
+        <h1 id="endTitle">GAME OVER</h1>
+        <p class="big" id="endReason"></p>
+        <p class="big" id="endScore"></p>
+        <button id="againBtn">PLAY AGAIN</button>
+      </div>
     </div>
 
     <!-- Game Container -->
@@ -457,10 +540,12 @@
       // Dropped power-up items on the ground
       let drops = [];
 
-      // Target timer system
+      // Stages: reach each total score before the stage timer runs out; clearing the last one wins the game.
+      const STAGE_GOALS = [200, 450, 750, 1100, 1500];
+      let lastFrameAt = 0; // for the real-time stage countdown
       let targetWindowMs = 30000; // 30s per stage
       let targetTimeLeftMs = 30000;
-      let targetScoreGoal = 200; // starting target score per window
+      let targetScoreGoal = STAGE_GOALS[0];
       let carryOverMs = 0; // leftover time from previous window (auto-added)
 
       // Combo system
@@ -1773,7 +1858,7 @@
         const mm = String(Math.floor(t / 60)).padStart(2, "0");
         const ss = String(t % 60).padStart(2, "0");
         const timerEl = document.getElementById("timerDisplay");
-        if (timerEl) timerEl.textContent = `${mm}:${ss} | Target: ${targetScoreGoal}`;
+        if (timerEl) timerEl.textContent = `Stage ${gameState.level}/${STAGE_GOALS.length} ${mm}:${ss} Goal ${targetScoreGoal}`;
 
         // Update player health bar (assume max 3 hearts => 100%)
         const maxHealth = 3;
@@ -1813,26 +1898,31 @@
         }
       }
 
-      function gameOver() {
+      // The run ends in a win (every stage cleared) or a loss (no hearts left, or a stage's time ran out).
+      function endRun(won, reason) {
         gameState.gameRunning = false;
+        keys = {};
 
-        // Report score to Farcade SDK
         if (window.FarcadeSDK) {
-          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+          try {
+            window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+          } catch (e) {}
         }
 
-        ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const title = document.getElementById("endTitle");
+        title.textContent = won ? "YOU WIN!" : "GAME OVER";
+        title.className = won ? "win" : "lose";
+        document.getElementById("endReason").textContent = reason;
+        document.getElementById("endScore").textContent = `Score ${gameState.score} · Stage ${gameState.level}/${STAGE_GOALS.length}`;
+        document.getElementById("endScreen").classList.add("show");
+      }
 
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `${canvas.width * 0.06}px Arial`;
-        ctx.textAlign = "center";
-        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+      function gameOver() {
+        endRun(false, gameState.health <= 0 ? "The blobs got you." : "Time ran out before the goal.");
+      }
 
-        ctx.font = `${canvas.width * 0.03}px Arial`;
-        ctx.fillText(`Final Score: ${gameState.score}`, canvas.width / 2, canvas.height / 2 + canvas.height * 0.1);
-
-        ctx.fillText("Tap to restart", canvas.width / 2, canvas.height / 2 + canvas.height * 0.2);
+      function winGame() {
+        endRun(true, "You cleared all 5 stages!");
       }
 
       function resetGame() {
@@ -1864,11 +1954,19 @@
         screenFlash.alpha = 0;
         screenFlash.duration = 0;
 
-        // Reset target timer system
-        targetWindowMs = 30000;
-        targetTimeLeftMs = targetWindowMs + carryOverMs;
-        targetScoreGoal = 200;
+        // Reset stages, difficulty, ammo and combo so every run starts the same.
         carryOverMs = 0;
+        lastFrameAt = 0;
+        targetWindowMs = 30000;
+        targetTimeLeftMs = targetWindowMs;
+        targetScoreGoal = STAGE_GOALS[0];
+        gameState.ammo = 10;
+        enemyBaseSpeed = 1.0;
+        spawnInterval = 1000;
+        difficultyTimerMs = 0;
+        comboCounter = 0;
+        comboTimerMs = 0;
+        floatingScores = [];
 
         // Clear drops and powerups
         drops = [];
@@ -1939,12 +2037,29 @@
         // Target timer/goal
         // If reached target early, immediately roll to next window and carry remaining time
         if (gameState.score >= targetScoreGoal) {
+          if (gameState.level >= STAGE_GOALS.length) {
+            winGame();
+            return;
+          }
+          // Next stage: a new 30s, plus up to 10s left over, a higher goal and tougher blobs.
           const carry = Math.min(10000, Math.max(0, targetTimeLeftMs));
           targetTimeLeftMs = 30000 + carry;
-          // Increase goal non-linearly for depth
-          targetScoreGoal = Math.floor(targetScoreGoal * 1.5 + gameState.level * 10);
+          gameState.level += 1;
+          targetScoreGoal = STAGE_GOALS[gameState.level - 1];
+          floatingScores.push({
+            x: camera.x + canvas.width / 2 - 40, // floating texts are placed in world space
+            y: canvas.height * 0.35,
+            text: `STAGE ${gameState.level}!`,
+            life: 90,
+            alpha: 1,
+            vy: -0.4,
+            color: "#ffd700",
+          });
         } else {
-          targetTimeLeftMs -= 16;
+          // Count down in real time, so a slow device does not stretch the 30 seconds.
+          const now = performance.now();
+          targetTimeLeftMs -= Math.min(100, now - (lastFrameAt || now));
+          lastFrameAt = now;
           if (targetTimeLeftMs <= 0) {
             // Time up and not enough score
             gameOver();
@@ -1961,13 +2076,15 @@
         requestAnimationFrame(gameLoop);
       }
 
-      // Touch to restart
-      canvas.addEventListener("click", () => {
-        if (!gameState.gameRunning) {
-          resetGame();
-          gameLoop();
-        }
-      });
+      // Start and Play Again buttons
+      function startRun() {
+        document.getElementById("startScreen").classList.remove("show");
+        document.getElementById("endScreen").classList.remove("show");
+        resetGame();
+        gameLoop();
+      }
+      document.getElementById("startBtn").addEventListener("click", startRun);
+      document.getElementById("againBtn").addEventListener("click", startRun);
 
       // Initialize Farcade SDK when DOM is ready
       document.addEventListener("DOMContentLoaded", farcadeReady);
@@ -1990,8 +2107,10 @@
         return false;
       });
 
-      // Start the game
-      gameLoop();
+      // Show the stage behind the start screen; the run begins when START is pressed.
+      gameState.gameRunning = false;
+      drawBackground();
+      drawUI();
     </script>
   </body>
 </html>
