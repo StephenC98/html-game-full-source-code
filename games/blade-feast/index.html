@@ -14,354 +14,648 @@
       html,
       body {
         margin: 0;
-        padding: 0;
-        background: #000;
+        height: 100%;
+        background: #120b06;
         overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
       }
       canvas {
         display: block;
-        margin: auto;
+        margin: 0 auto;
         touch-action: none;
+        cursor: crosshair;
       }
     </style>
-    <!-- p5.js + Farcade SDK -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/addons/p5.sound.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
   </head>
   <body>
+    <canvas id="game"></canvas>
     <script>
-      let cnv;
-      let score = 0,
-        points = 0,
-        lives = 3;
-      let isPlay = false;
-      let gravity = 0.15;
-      let sword;
-      let fruit = [];
-      let fruitsList = ["apple", "banana", "peach", "strawberry", "watermelon", "boom"];
-      let fruitsImgs = [],
-        slicedFruitsImgs = [];
-      let livesImgs = [],
-        livesImgs2 = [];
-      let bg, foregroundImg, fruitLogo, ninjaLogo, scoreImg, newGameImg, fruitImg, gameOverImg, hhLogo;
+      // Blade Feast: swipe to slice the fruit thrown up from below. Slicing a bomb ends the run; letting three
+      // fruit fall unsliced ends it too. All fruit, bombs and sounds are drawn and made in code.
 
-      // ÂM THANH
-      let sndBoom, sndSlice, sndMiss, sndStart, sndOver;
+      const LOGO_URL =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/b122b816-07d8-46c0-b911-0362ba46f95f/logo%20%283%29-yqWR4yd6f5WmhDnraK0ALISEsJuwmX.png?3rfp";
+      const BEST_KEY = "blade-feast-best";
+      const MAX_MISSES = 3;
 
-      // MOBILE SIZE 9:16
-      let gameW, gameH;
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      let W = 0,
+        H = 0,
+        scale = 1;
 
-      function preload() {
-        let cdnImg =
-          "https://rawcdn.githack.com/verma-anushka/Fruit-Ninja/33e4c6861d87335fd665b099b331fc4f85f2451d/images/";
-        let cdnSnd =
-          "https://rawcdn.githack.com/verma-anushka/Fruit-Ninja/33e4c6861d87335fd665b099b331fc4f85f2451d/sounds/";
+      const logo = new Image();
+      logo.src = LOGO_URL;
 
-        // Hình ảnh
-        for (let i = 0; i < fruitsList.length - 1; i++) {
-          slicedFruitsImgs[2 * i] = loadImage(cdnImg + fruitsList[i] + "-1.png");
-          slicedFruitsImgs[2 * i + 1] = loadImage(cdnImg + fruitsList[i] + "-2.png");
+      // ---------- Fruit kinds: colours for skin, flesh and a highlight ----------
+      const KINDS = [
+        { name: "orange", skin: "#ff9f1a", flesh: "#ffd27a", seed: "#fff2c9", r: 1.0 },
+        { name: "lime", skin: "#6fcf3f", flesh: "#d8f5a2", seed: "#f4ffdf", r: 0.85 },
+        { name: "plum", skin: "#8e44ad", flesh: "#f6c1d9", seed: "#5b2c6f", r: 0.9 },
+        { name: "melon", skin: "#2e8b3d", flesh: "#ff4d5a", seed: "#2b1b12", r: 1.35 },
+        { name: "lemon", skin: "#ffe135", flesh: "#fff6a8", seed: "#fffbe0", r: 0.9 },
+        { name: "peach", skin: "#ff8a65", flesh: "#ffd0a8", seed: "#b5562f", r: 1.0 },
+      ];
+
+      // ---------- State ----------
+      let mode = "home"; // home | play | over
+      let score = 0;
+      let best = Number(localStorage.getItem(BEST_KEY) || 0);
+      let misses = 0;
+      let items = []; // fruit, bombs and fruit halves in flight
+      let splashes = [];
+      let popups = [];
+      let trail = [];
+      let pointerDown = false;
+      let spawnTimer = 0;
+      let elapsed = 0;
+      let shake = 0;
+      let flash = 0;
+      let lastTime = 0;
+
+      // ---------- Sizing: a 9:16 play field that fits the window ----------
+      function resize() {
+        const ratio = 9 / 16;
+        let h = window.innerHeight;
+        let w = h * ratio;
+        if (w > window.innerWidth) {
+          w = window.innerWidth;
+          h = w / ratio;
         }
-        for (let i = 0; i < fruitsList.length; i++) {
-          fruitsImgs[i] = loadImage(cdnImg + fruitsList[i] + ".png");
-        }
-        for (let i = 0; i < 3; i++) {
-          livesImgs[i] = loadImage(cdnImg + "x" + (i + 1) + ".png");
-          livesImgs2[i] = loadImage(cdnImg + "xx" + (i + 1) + ".png");
-        }
-        bg = loadImage(cdnImg + "background.jpg");
-        foregroundImg = loadImage(cdnImg + "home-mask.png");
-        fruitLogo = loadImage(
-          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/b122b816-07d8-46c0-b911-0362ba46f95f/logo%20%283%29-yqWR4yd6f5WmhDnraK0ALISEsJuwmX.png?3rfp",
-        );
-        //ninjaLogo = loadImage(cdnImg + "ninja.png");
-        // ✅ Logo mới
-        hhLogo = loadImage(
-          "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/b122b816-07d8-46c0-b911-0362ba46f95f/logohh-C7FIHPemoWH5FxXjlGFQUieiXnWr2A.png?XWlp",
-        );
-        scoreImg = loadImage(cdnImg + "score.png");
-        newGameImg = loadImage(cdnImg + "new-game.png");
-        fruitImg = loadImage(cdnImg + "fruitMode.png");
-        gameOverImg = loadImage(cdnImg + "game-over.png");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        W = w;
+        H = h;
+        scale = w / 360;
+      }
+      window.addEventListener("resize", resize);
+      resize();
 
-        // Âm thanh
-        sndBoom = loadSound(cdnSnd + "boom.mp3");
-        sndSlice = loadSound(cdnSnd + "splatter.mp3");
-        sndMiss = loadSound(cdnSnd + "missed.mp3");
-        sndStart = loadSound(cdnSnd + "start.mp3");
-        sndOver = loadSound(cdnSnd + "over.mp3");
+      // ---------- Sound, made with Web Audio ----------
+      let audio = null;
+      function ensureAudio() {
+        if (!audio) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audio = new AC();
+        }
+        if (audio && audio.state === "suspended") audio.resume();
+      }
+      function tone(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
+        if (!audio) return;
+        const t = audio.currentTime;
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(audio.destination);
+        o.start(t);
+        o.stop(t + dur);
+      }
+      function noise(dur, vol = 0.3, cutoff = 1200) {
+        if (!audio) return;
+        const len = Math.floor(audio.sampleRate * dur);
+        const buf = audio.createBuffer(1, len, audio.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const g = audio.createGain();
+        filter.type = "lowpass";
+        filter.frequency.value = cutoff;
+        g.gain.value = vol;
+        src.buffer = buf;
+        src.connect(filter).connect(g).connect(audio.destination);
+        src.start();
+      }
+      const sfx = {
+        slice: () => {
+          noise(0.12, 0.25, 4000);
+          tone(900, 0.08, "triangle", 0.08, 1500);
+        },
+        miss: () => tone(220, 0.25, "sawtooth", 0.08, 110),
+        boom: () => {
+          noise(0.7, 0.6, 600);
+          tone(90, 0.6, "sine", 0.4, 40);
+        },
+        start: () => {
+          tone(440, 0.12, "triangle", 0.15);
+          setTimeout(() => tone(660, 0.15, "triangle", 0.15), 110);
+        },
+        combo: () => tone(1046, 0.18, "square", 0.06),
+      };
+
+      // ---------- Spawning ----------
+      function spawnWave() {
+        // Harder over time: more items a wave, more bombs, shorter gaps.
+        const level = Math.min(elapsed / 25, 3);
+        const count = 1 + Math.floor(Math.random() * (2 + level));
+        for (let i = 0; i < count; i++) {
+          const bombChance = 0.08 + 0.05 * level;
+          setTimeout(() => {
+            if (mode === "play") items.push(makeThrown(Math.random() < bombChance));
+          }, i * 180);
+        }
+        spawnTimer = Math.max(0.55, 1.35 - level * 0.25) + Math.random() * 0.4;
       }
 
-      function setup() {
-        // Canvas theo tỉ lệ 9:16
-        gameW = windowWidth;
-        gameH = (windowWidth * 16) / 9;
-        if (gameH > windowHeight) {
-          gameH = windowHeight;
-          gameW = (windowHeight * 9) / 16;
+      function makeThrown(isBomb) {
+        const x = W * (0.15 + Math.random() * 0.7);
+        const peak = H * (0.18 + Math.random() * 0.32); // how high it flies
+        const g = 900 * scale;
+        const vy = -Math.sqrt(2 * g * (H + 40 * scale - peak));
+        const vx = (W / 2 - x) * (0.25 + Math.random() * 0.5) + (Math.random() - 0.5) * 60 * scale;
+        const kind = KINDS[Math.floor(Math.random() * KINDS.length)];
+        return {
+          type: isBomb ? "bomb" : "fruit",
+          kind,
+          x,
+          y: H + 40 * scale,
+          vx,
+          vy,
+          g,
+          r: (isBomb ? 26 : 28 * kind.r) * scale,
+          rot: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 6,
+          sliced: false,
+        };
+      }
+
+      // ---------- Slicing ----------
+      function segmentHitsCircle(ax, ay, bx, by, cx, cy, r) {
+        const dx = bx - ax,
+          dy = by - ay;
+        const len2 = dx * dx + dy * dy || 1;
+        let t = ((cx - ax) * dx + (cy - ay) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + t * dx - cx,
+          py = ay + t * dy - cy;
+        return px * px + py * py <= r * r;
+      }
+
+      function checkSlices(ax, ay, bx, by) {
+        const speed = Math.hypot(bx - ax, by - ay);
+        if (speed < 4 * scale) return; // a still finger slices nothing
+        let slicedNow = 0;
+        for (const it of items) {
+          if (it.sliced || it.type === "half") continue;
+          if (!segmentHitsCircle(ax, ay, bx, by, it.x, it.y, it.r)) continue;
+          if (it.type === "bomb") {
+            explode(it);
+            return;
+          }
+          it.sliced = true;
+          slicedNow++;
+          const angle = Math.atan2(by - ay, bx - ax);
+          splitFruit(it, angle);
         }
-        cnv = createCanvas(gameW, gameH);
-
-        sword = new Sword(color("#FFFFFF"));
-        frameRate(60);
-
-        resetGame(); // khởi tạo game lần đầu
-
-        // ✅ Thông báo cho Farcade game đã sẵn sàng
-        if (window.FarcadeSDK) {
-          window.FarcadeSDK.singlePlayer.actions.ready();
-          console.log("✅ Farcade Ready");
+        if (slicedNow > 0) {
+          const gained = slicedNow >= 3 ? slicedNow * 2 : slicedNow;
+          score += gained;
+          sfx.slice();
+          if (slicedNow >= 3) {
+            sfx.combo();
+            popups.push({ text: `${slicedNow} combo! +${gained}`, x: bx, y: by, life: 1, color: "#ffe14d" });
+          }
+          if (navigator.vibrate) navigator.vibrate(15);
         }
+      }
 
-        // ✅ Nhận tín hiệu Play Again từ Farcade
-        if (window.FarcadeSDK) {
-          window.FarcadeSDK.on("play_again", () => {
-            console.log("Farcade yêu cầu Play Again");
-            resetGame();
+      function splitFruit(it, angle) {
+        const nx = -Math.sin(angle),
+          ny = Math.cos(angle);
+        for (const side of [-1, 1]) {
+          items.push({
+            type: "half",
+            kind: it.kind,
+            x: it.x + nx * side * it.r * 0.3,
+            y: it.y + ny * side * it.r * 0.3,
+            vx: it.vx * 0.6 + nx * side * 120 * scale,
+            vy: Math.min(it.vy, 0) * 0.3 + ny * side * 80 * scale,
+            g: it.g,
+            r: it.r,
+            rot: angle + (side < 0 ? Math.PI : 0),
+            spin: side * 4,
+            side,
           });
+        }
+        it.dead = true;
+        for (let i = 0; i < 10; i++) {
+          splashes.push({
+            x: it.x,
+            y: it.y,
+            vx: (Math.random() - 0.5) * 300 * scale,
+            vy: (Math.random() - 0.8) * 300 * scale,
+            r: (2 + Math.random() * 4) * scale,
+            color: it.kind.flesh,
+            life: 1,
+          });
+        }
+      }
 
-          // ✅ Nhận tín hiệu Mute/Unmute
-          window.FarcadeSDK.on("toggle_mute", (data) => {
-            console.log("Toggle mute:", data.isMuted);
-            if (data.isMuted) {
-              masterVolume(0);
-            } else {
-              masterVolume(1);
+      function explode(bomb) {
+        sfx.boom();
+        shake = 0.6;
+        flash = 1;
+        bomb.dead = true;
+        if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+        endRun("Boom! You sliced a bomb.");
+      }
+
+      function endRun(reason) {
+        mode = "over";
+        overReason = reason;
+        if (score > best) {
+          best = score;
+          localStorage.setItem(BEST_KEY, String(best));
+        }
+        overTime = 0;
+      }
+      let overReason = "";
+      let overTime = 0;
+
+      function startRun() {
+        ensureAudio();
+        sfx.start();
+        mode = "play";
+        score = 0;
+        misses = 0;
+        items = [];
+        splashes = [];
+        popups = [];
+        trail = [];
+        elapsed = 0;
+        spawnTimer = 0.6;
+      }
+
+      // ---------- Input ----------
+      function toLocal(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const p = toLocal(e);
+        if (mode === "home" || (mode === "over" && overTime > 0.8)) {
+          if (inButton(p)) startRun();
+          return;
+        }
+        pointerDown = true;
+        trail = [{ ...p, t: performance.now() }];
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!pointerDown || mode !== "play") return;
+        const p = toLocal(e);
+        const last = trail[trail.length - 1];
+        trail.push({ ...p, t: performance.now() });
+        if (last) checkSlices(last.x, last.y, p.x, p.y);
+      });
+      const release = () => (pointerDown = false);
+      canvas.addEventListener("pointerup", release);
+      canvas.addEventListener("pointercancel", release);
+
+      function buttonRect() {
+        const bw = W * 0.5,
+          bh = 54 * scale;
+        return { x: (W - bw) / 2, y: H * 0.7, w: bw, h: bh };
+      }
+      function inButton(p) {
+        const b = buttonRect();
+        return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      }
+
+      // ---------- Update ----------
+      function update(dt) {
+        if (mode === "play") {
+          elapsed += dt;
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) spawnWave();
+        }
+        if (mode === "over") overTime += dt;
+
+        for (const it of items) {
+          it.vy += it.g * dt;
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.rot += it.spin * dt;
+          if (it.y - it.r > H + 60 * scale && it.vy > 0) {
+            it.dead = true;
+            if (mode === "play" && it.type === "fruit" && !it.sliced) {
+              misses++;
+              sfx.miss();
+              popups.push({ text: "✕", x: Math.min(Math.max(it.x, 30), W - 30), y: H - 30 * scale, life: 1, color: "#ff5252" });
+              if (misses >= MAX_MISSES) endRun("Three fruit got away.");
             }
-          });
+          }
         }
+        items = items.filter((it) => !it.dead);
+
+        for (const s of splashes) {
+          s.vy += 600 * scale * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= dt * 1.4;
+        }
+        splashes = splashes.filter((s) => s.life > 0);
+        for (const p of popups) {
+          p.y -= 40 * scale * dt;
+          p.life -= dt * 0.9;
+        }
+        popups = popups.filter((p) => p.life > 0);
+
+        const now = performance.now();
+        trail = trail.filter((p) => now - p.t < 140);
+        shake = Math.max(0, shake - dt);
+        flash = Math.max(0, flash - dt * 1.5);
+      }
+
+      // ---------- Drawing ----------
+      function drawBackground() {
+        // A dark wooden board with soft planks.
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, "#3b2414");
+        g.addColorStop(1, "#1d110a");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        ctx.lineWidth = 2;
+        const plank = W / 5;
+        for (let x = plank; x < W; x += plank) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75);
+        v.addColorStop(0, "rgba(0,0,0,0)");
+        v.addColorStop(1, "rgba(0,0,0,0.55)");
+        ctx.fillStyle = v;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function drawFruit(it) {
+        const { kind, r } = it;
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+        ctx.fillStyle = kind.skin;
+        ctx.beginPath();
+        if (kind.name === "lemon") ctx.ellipse(0, 0, r * 1.15, r * 0.85, 0, 0, Math.PI * 2);
+        else if (kind.name === "melon") ctx.ellipse(0, 0, r * 1.1, r * 0.92, 0, 0, Math.PI * 2);
+        else ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (kind.name === "melon") {
+          ctx.strokeStyle = "#1b5e20";
+          ctx.lineWidth = 3 * scale;
+          for (let k = -2; k <= 2; k++) {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.1, r * (0.18 + Math.abs(k) * 0.18), 0, 0, Math.PI * 2);
+            if (k === 0) continue;
+            ctx.stroke();
+          }
+        }
+        // Highlight and a little leaf.
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.35, -r * 0.4, r * 0.28, r * 0.16, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#3c8d2f";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.15, -r * 0.98, r * 0.28, r * 0.12, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawHalf(it) {
+        const { kind, r } = it;
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+        // Skin half-disc, then the cut face.
+        ctx.fillStyle = kind.skin;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = kind.flesh;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.86, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = kind.seed;
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.45 + k * r * 0.3, r * 0.3, r * 0.06, r * 0.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBomb(it) {
+        const r = it.r;
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot * 0.3);
+        // Red danger glow.
+        const glow = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.6);
+        glow.addColorStop(0, "rgba(255,40,40,0.35)");
+        glow.addColorStop(1, "rgba(255,40,40,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1b1b1f";
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.25)";
+        ctx.beginPath();
+        ctx.arc(-r * 0.35, -r * 0.35, r * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        // Fuse with a flickering spark.
+        ctx.strokeStyle = "#c8a165";
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(r * 0.4, -r * 1.4, r * 0.2, -r * 1.6);
+        ctx.stroke();
+        ctx.fillStyle = Math.random() < 0.5 ? "#ffeb3b" : "#ff7043";
+        ctx.beginPath();
+        ctx.arc(r * 0.2, -r * 1.6, (3 + Math.random() * 3) * scale, 0, Math.PI * 2);
+        ctx.fill();
+        // A skull-free warning mark.
+        ctx.fillStyle = "#ff4040";
+        ctx.font = `bold ${r}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", 0, r * 0.05);
+        ctx.restore();
+      }
+
+      function drawTrail() {
+        if (trail.length < 2) return;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let i = 1; i < trail.length; i++) {
+          const a = trail[i - 1],
+            b = trail[i];
+          const k = i / trail.length;
+          ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.75 * k})`;
+          ctx.lineWidth = (2 + 10 * k) * scale;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawHud() {
+        ctx.save();
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#ffb347";
+        ctx.font = `bold ${30 * scale}px "Trebuchet MS", sans-serif`;
+        ctx.fillText(score, 16 * scale, 14 * scale);
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.font = `${13 * scale}px "Trebuchet MS", sans-serif`;
+        ctx.fillText("Best " + best, 16 * scale, 48 * scale);
+        // Misses: three crosses, red once used.
+        ctx.textAlign = "right";
+        ctx.font = `bold ${26 * scale}px sans-serif`;
+        for (let i = 0; i < MAX_MISSES; i++) {
+          ctx.fillStyle = i < misses ? "#ff3d3d" : "rgba(255,255,255,0.3)";
+          ctx.fillText("✕", W - 14 * scale - (MAX_MISSES - 1 - i) * 30 * scale, 14 * scale);
+        }
+        ctx.restore();
+      }
+
+      function drawButton(label) {
+        const b = buttonRect();
+        ctx.save();
+        ctx.fillStyle = "#ff9f1a";
+        ctx.shadowColor = "rgba(0,0,0,0.4)";
+        ctx.shadowBlur = 12;
+        roundRect(b.x, b.y, b.w, b.h, b.h / 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#2b1606";
+        ctx.font = `bold ${22 * scale}px "Trebuchet MS", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+        ctx.restore();
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawLogo(y, size) {
+        if (logo.complete && logo.naturalWidth > 0) {
+          const w = size,
+            h = (size * logo.naturalHeight) / logo.naturalWidth;
+          ctx.drawImage(logo, (W - w) / 2, y, w, h);
+        } else {
+          ctx.fillStyle = "#ffcf33";
+          ctx.font = `bold ${44 * scale}px "Trebuchet MS", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("BLADE FEAST", W / 2, y + size * 0.5);
+        }
+      }
+
+      function centerText(text, y, size, color, weight = "bold") {
+        ctx.fillStyle = color;
+        ctx.font = `${weight} ${size * scale}px "Trebuchet MS", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, W / 2, y);
       }
 
       function draw() {
-        clear();
-        background(bg);
+        ctx.save();
+        if (shake > 0) ctx.translate((Math.random() - 0.5) * 16 * shake * scale, (Math.random() - 0.5) * 16 * shake * scale);
+        drawBackground();
 
-        // Home screen
-        if (!isPlay) {
-          image(foregroundImg, 0, 0, width, height * 0.5);
-          // === Logo Blade Feast căn giữa ===
-          let logoW = width * 0.8; // rộng 70% màn hình
-          let logoH = logoW * 0.7; // giữ tỉ lệ (có thể chỉnh)
-          let logoX = (width - logoW) / 2; // căn giữa ngang
-          let logoY = height * 0.2; // cách mép trên 6%
-          image(fruitLogo, logoX, logoY, logoW, logoH);
-          //image(ninjaLogo, width * 0.55, height * 0.08, width * 0.4, height * 0.2);
-          // ✅ Logo mới bên dưới hoặc góc tùy chỉnh
-          let extraW = width * 0.6;
-          let extraH = extraW * 0.4;
-          let extraX = (width - extraW) / 2; // căn giữa ngang
-          let extraY = logoY + logoH + height * 0.3; // cách logo chính một khoảng nhỏ
-          image(hhLogo, extraX, extraY, extraW, extraH);
-          image(newGameImg, width * 0.35, height * 0.55, width * 0.3, height * 0.2);
-          image(fruitImg, width * 0.43, height * 0.62, width * 0.14, height * 0.1);
-          return;
+        for (const s of splashes) {
+          ctx.globalAlpha = Math.max(0, s.life);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        for (const it of items) {
+          if (it.type === "bomb") drawBomb(it);
+          else if (it.type === "half") drawHalf(it);
+          else drawFruit(it);
+        }
+        drawTrail();
+
+        for (const p of popups) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          ctx.fillStyle = p.color;
+          ctx.font = `bold ${20 * scale}px "Trebuchet MS", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y);
+        }
+        ctx.globalAlpha = 1;
+
+        if (mode === "play") drawHud();
+
+        if (mode === "home") {
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.fillRect(0, 0, W, H);
+          drawLogo(H * 0.1, W * 0.78);
+          centerText("Swipe to slice the fruit.", H * 0.55, 17, "#fff");
+          centerText("Don't touch the bombs!", H * 0.59, 17, "#ff7070");
+          centerText("Miss 3 fruit and the feast is over.", H * 0.63, 14, "rgba(255,255,255,0.75)", "normal");
+          drawButton("PLAY");
+          if (best > 0) centerText("Best " + best, H * 0.86, 15, "#ffb347");
         }
 
-        // Game loop
-        if (mouseIsPressed || touches.length > 0) {
-          let tx = touches.length > 0 ? touches[0].x : mouseX;
-          let ty = touches.length > 0 ? touches[0].y : mouseY;
-          sword.swipe(tx, ty);
+        if (mode === "over") {
+          ctx.fillStyle = "rgba(0,0,0,0.55)";
+          ctx.fillRect(0, 0, W, H);
+          centerText("GAME OVER", H * 0.3, 40, "#ff5a3d");
+          centerText(overReason, H * 0.37, 15, "rgba(255,255,255,0.85)", "normal");
+          centerText(String(score), H * 0.48, 56, "#ffb347");
+          centerText(score >= best && score > 0 ? "New best!" : "Best " + best, H * 0.56, 16, "#fff");
+          if (overTime > 0.8) drawButton("PLAY AGAIN");
         }
 
-        if (frameCount % 5 === 0) {
-          if (noise(frameCount) > 0.7) fruit.push(randomFruit());
+        if (flash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${flash * 0.8})`;
+          ctx.fillRect(0, 0, W, H);
         }
-
-        points = 0;
-        for (let i = fruit.length - 1; i >= 0; i--) {
-          fruit[i].update();
-          fruit[i].draw();
-
-          if (!fruit[i].visible) {
-            if (!fruit[i].sliced && fruit[i].name != "boom") {
-              lives--;
-              sndMiss.play();
-            }
-            if (lives < 1) gameOver();
-            fruit.splice(i, 1);
-          } else {
-            if (fruit[i].sliced && fruit[i].name == "boom") {
-              sndBoom.play();
-              gameOver();
-            }
-            if (sword.checkSlice(fruit[i]) && fruit[i].name != "boom") {
-              sndSlice.play();
-              points += 10;
-              fruit[i].update();
-              fruit[i].draw();
-
-              // ✅ Haptic feedback mỗi khi chém trúng
-              if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
-            }
-          }
-        }
-
-        if (frameCount % 2 === 0) sword.update();
-        sword.draw();
-
-        score += points;
-        drawScore();
-        drawLives();
+        ctx.restore();
       }
 
-      // Start game khi bấm nút
-      function mousePressed() {
-        if (!isPlay) {
-          let bx1 = width * 0.35,
-            bx2 = width * 0.65;
-          let by1 = height * 0.55,
-            by2 = height * 0.75;
-          if (mouseX > bx1 && mouseX < bx2 && mouseY > by1 && mouseY < by2) {
-            userStartAudio(); // kích hoạt audio context trên mobile
-            sndStart.play();
-            isPlay = true;
-
-            // ✅ Haptic feedback khi bắt đầu
-            if (window.FarcadeSDK) window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
-          }
-        }
+      // ---------- Loop ----------
+      function frame(t) {
+        const dt = Math.min(0.033, (t - lastTime) / 1000 || 0);
+        lastTime = t;
+        update(dt);
+        draw();
+        requestAnimationFrame(frame);
       }
-      function touchStarted() {
-        mousePressed();
-        return false;
-      }
-
-      // UI
-      function drawLives() {
-        let s = width * 0.08;
-        image(livesImgs[0], width - s * 3.2, s * 0.2, s, s);
-        image(livesImgs[1], width - s * 2.2, s * 0.2, s, s);
-        image(livesImgs[2], width - s * 1.2, s * 0.2, s, s);
-        if (lives <= 2) image(livesImgs2[0], width - s * 3.2, s * 0.2, s, s);
-        if (lives <= 1) image(livesImgs2[1], width - s * 2.2, s * 0.2, s, s);
-        if (lives === 0) image(livesImgs2[2], width - s * 1.2, s * 0.2, s, s);
-      }
-
-      function drawScore() {
-        let s = width * 0.08;
-        image(scoreImg, s * 0.3, s * 0.3, s, s);
-        textAlign(LEFT);
-        noStroke();
-        fill(255, 147, 21);
-        textSize(s * 0.9);
-        text(score, s * 1.6, s);
-      }
-
-      // ✅ Game Over
-      function gameOver() {
-        noLoop();
-        clear();
-        background(bg);
-        image(gameOverImg, width * 0.2, height * 0.4, width * 0.6, height * 0.1);
-        lives = 0;
-        sndOver.play();
-        console.log("Game Over!");
-
-        // ✅ Gửi điểm lên Farcade
-        if (window.FarcadeSDK) {
-          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
-        }
-      }
-
-      // ✅ Reset lại game (dùng cho Play Again)
-      function resetGame() {
-        score = 0;
-        lives = 3;
-        fruit = [];
-        isPlay = false;
-        loop();
-        console.log("Reset Game Done");
-      }
-
-      // Fruit class
-      function Fruit(x, y, speed, color, size, fruit, slicedFruit1, slicedFruit2, name) {
-        this.x = x;
-        this.y = y;
-        this.speed = speed;
-        this.color = color;
-        this.size = size;
-        this.xSpeed = randomXSpeed(x);
-        this.ySpeed = random(-10.4, -7.4);
-        this.fruit = fruit;
-        this.slicedFruit1 = slicedFruit1;
-        this.slicedFruit2 = slicedFruit2;
-        this.name = name;
-        this.sliced = false;
-        this.visible = true;
-      }
-      Fruit.prototype.draw = function () {
-        if (this.sliced && this.name != "boom") {
-          image(this.slicedFruit1, this.x - 25, this.y, this.size, this.size);
-          image(this.slicedFruit2, this.x + 25, this.y, this.size, this.size);
-        } else {
-          image(this.fruit, this.x, this.y, this.size, this.size);
-        }
-      };
-      Fruit.prototype.update = function () {
-        if (this.sliced && this.name != "boom") {
-          this.x -= this.xSpeed;
-          this.y += this.ySpeed;
-          this.ySpeed += gravity * 5;
-        } else {
-          this.x += this.xSpeed;
-          this.y += this.ySpeed;
-          this.ySpeed += gravity;
-        }
-        if (this.y > height) this.visible = false;
-      };
-
-      function randomFruit() {
-        let x = random(width),
-          y = height;
-        let size = noise(frameCount) * 20 + width * 0.15;
-        let col = color(random(255), random(255), random(255));
-        let speed = random(3, 5);
-        let idx = round(random(0, fruitsList.length - 1));
-        let fruit = fruitsImgs[idx];
-        let slicedFruit1 = slicedFruitsImgs[2 * idx];
-        let slicedFruit2 = slicedFruitsImgs[2 * idx + 1];
-        let name = fruitsList[idx];
-        return new Fruit(x, y, speed, col, size, fruit, slicedFruit1, slicedFruit2, name);
-      }
-      function randomXSpeed(x) {
-        if (x > width / 2) return random(-2.8, -0.5);
-        else return random(0.5, 2.8);
-      }
-
-      // Sword
-      function Sword(color) {
-        this.swipes = [];
-        this.color = color;
-      }
-      Sword.prototype.draw = function () {
-        for (let i = 0; i < this.swipes.length; i++) {
-          let s = map(i, 0, this.swipes.length, 2, 20);
-          noStroke();
-          fill(this.color);
-          ellipse(this.swipes[i].x, this.swipes[i].y, s);
-        }
-      };
-      Sword.prototype.update = function () {
-        if (this.swipes.length > 20) this.swipes.splice(0, 2);
-        else if (this.swipes.length > 0) this.swipes.splice(0, 1);
-      };
-      Sword.prototype.checkSlice = function (fruit) {
-        if (fruit.sliced || this.swipes.length < 2) return false;
-        let len = this.swipes.length;
-        let s1 = this.swipes[len - 1];
-        let s2 = this.swipes[len - 2];
-        let d1 = dist(s1.x, s1.y, fruit.x, fruit.y);
-        let d2 = dist(s2.x, s2.y, fruit.x, fruit.y);
-        let d3 = dist(s1.x, s1.y, s2.x, s2.y);
-        let sliced = d1 < fruit.size || (d1 < d3 && d2 < d3 && d3 < width / 3);
-        fruit.sliced = sliced;
-        return sliced;
-      };
-      Sword.prototype.swipe = function (x, y) {
-        this.swipes.push(createVector(x, y));
-      };
+      requestAnimationFrame(frame);
     </script>
   </body>
 </html>
