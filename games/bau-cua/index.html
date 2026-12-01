@@ -5,1093 +5,618 @@
    Contact: nguyenhoangchuong236@gmail.com
   ============================================================
 -->
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Comforter+Brush&family=Encode+Sans+Expanded:wght@700&family=Montserrat&family=Playfair+Display:ital@1&family=Roboto:wght@300;500&family=Sigmar+One&display=swap"
-      rel="stylesheet"
-    />
-    <title>Bau Cua Tom</title>
-    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Bầu Cua Tôm Cá</title>
     <style>
+      :root {
+        /* Everything is sized from the screen so the whole table fits without scrolling. */
+        --plate: min(64vw, 34vh, 290px);
+        --tile: min(27vw, 15vh, 118px);
+        --coin: min(14vw, 7.5vh, 58px);
+        --gold: #ffd600;
+      }
       * {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
       }
       body {
-        font-family: Arial, sans-serif;
-        min-height: 100vh;
-        min-width: 100vw;
-        width: 100vw;
-        height: 100vh;
-        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/8-hlPyB8rr42FtS0ZJYox0OzJYvlhcr6.png?7s8A")
-          no-repeat center center fixed;
-        background-size: cover;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: #fff;
+        background: #1d8f3a
+          url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/8-hlPyB8rr42FtS0ZJYox0OzJYvlhcr6.png?7s8A")
+          center / cover no-repeat fixed;
         overflow: hidden;
+        user-select: none;
       }
-      #game-container {
-        width: 100vw;
-        height: 100vh;
-        max-width: 100vw;
-        max-height: 100vh;
-        min-width: 320px;
-        min-height: 480px;
+      #app {
+        height: 100%;
+        max-width: 460px;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
+        align-items: center;
         justify-content: space-between;
-        align-items: center;
-        position: relative;
-        overflow: hidden;
-        background: none;
+        padding: 0 10px 10px;
       }
-      #info-panel {
-        display: flex;
-        justify-content: center;
+
+      /* ---------- Top bar ---------- */
+      #topbar {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
         align-items: center;
-        padding: 8px 0 8px 0;
+        gap: 6px;
+        padding: 8px 10px;
         background: #2bcde4;
         border-radius: 0 0 18px 18px;
-        width: 100vw;
-        min-height: 44px;
-        max-height: 56px;
-        color: #fff;
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        position: relative;
-        overflow: visible;
-        gap: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
-      .topbar-center {
-        display: flex;
-        flex: 1 1 auto;
-        justify-content: center;
-        align-items: center;
-        gap: 36px;
-      }
-      .topbar-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        min-width: 60px;
-        max-width: 90px;
-        padding: 0 8px;
-      }
-      .topbar-label {
-        font-size: 0.95em;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        opacity: 0.85;
-        margin-bottom: 2px;
-      }
-      .topbar-value {
-        font-size: 1.45em;
-        font-weight: 900;
-        line-height: 1.1;
-        color: #fff;
-        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-      }
-      .topbar-value.win {
-        color: #ffd600;
-      }
-      .topbar-value.lose {
-        color: #ff5252;
-      }
-      .topbar-balance {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        min-width: 90px;
-        font-size: 1em;
-        font-weight: 700;
-        color: #ffd600;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 4px 16px 4px 12px;
-        margin-left: 18px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-      }
-      .topbar-balance-label {
-        font-size: 0.95em;
-        font-weight: 600;
-        margin-right: 6px;
-        opacity: 0.85;
-      }
-      #balance-display {
-        color: #ffd600;
-        font-weight: 900;
-        font-size: 0.8em;
-        background: none;
-        border: none;
-      }
-      #winning-display {
-        color: #43a047;
-        font-weight: 900;
-        font-size: 1.2em;
-        background: none;
-        border: none;
-      }
-      #losing-display {
-        color: #fff;
-        font-weight: 900;
-        font-size: 1.2em;
-        background: none;
-        border: none;
-      }
-      @keyframes pulse {
-        0% {
-          transform: scale(1);
-          border-color: #cfc2ab;
-        }
-        50% {
-          transform: scale(1.05);
-          border-color: #f44336;
-        }
-        100% {
-          transform: scale(1);
-          border-color: #cfc2ab;
-        }
-      }
-      .timer-warning {
-        animation: pulse 1s infinite;
-      }
-      #game-board-container {
-        position: relative;
-        width: 100vw;
-        height: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-grow: 1;
-        overflow: hidden;
-        padding: 0 10px;
-        max-width: 100vw;
-        max-height: 100vh;
-      }
-      #game-board {
-        display: flex;
-        flex-direction: column;
-        width: 100vw;
-        height: 100%;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        max-width: 420px;
-        margin: 0 auto;
-      }
-      .container {
-        width: 100vw;
-        max-width: 420px;
-        height: 100%;
-        border-radius: 30px;
+      .stat {
         text-align: center;
-        padding: 10px 0 0 0;
-        background: none;
-        overflow: hidden;
-        position: relative;
+        line-height: 1.1;
       }
-      .container .top {
-        width: 100vw;
-        max-width: 420px;
-        height: 60%;
-        background: none;
-        border-radius: 20px 20px 40px 40px;
-        position: relative;
-        margin: 0 auto;
+      .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        opacity: 0.9;
       }
-      .container .top .baucua {
-        width: 100%;
-        height: 100%;
+      .stat-value {
+        font-size: 20px;
+        font-weight: 900;
       }
-      .container .top #dia {
-        position: absolute;
-        width: 75%;
-        height: 75%;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/dia-6GEBMC4eZSO3RBxSrmow5BesZGGjGJ.png?WAHN");
-        background-size: 100% 100%;
-        z-index: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-direction: row;
-        gap: 32px;
+      #balance {
+        color: var(--gold);
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
       }
-      .container .top #dia.action {
-        animation: shake 1s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        backface-visibility: hidden;
-        perspective: 1000px;
+      #lastWin.up {
+        color: #fff59d;
       }
-      @keyframes shake {
-        10%,
-        90% {
-          transform: translate3d(-49%, -50%, 0);
-        }
-        20%,
-        80% {
-          transform: translate3d(-52%, -50%, 0);
-        }
-        30%,
-        50%,
-        70% {
-          transform: translate3d(-52%, -50%, 0);
-        }
-        40%,
-        60% {
-          transform: translate3d(-48%, -50%, 0);
-        }
+      #lastWin.down {
+        color: #ffcdd2;
       }
-      /* Xoá hoàn toàn 3 shape/input cũ trong vùng đĩa */
-      .container #dia table {
-        display: none !important;
-      }
-      .container #dia input {
-        display: none !important;
-      }
-      .container #dia td {
-        display: none !important;
-      }
-      .container #dia tr {
-        display: none !important;
-      }
-      .container #dia th {
-        display: none !important;
-      }
-      .container #dia img {
-        width: 80px;
-        height: 80px;
-        border-radius: 10px;
-        box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
-      }
-      .container .top #bac {
-        position: absolute;
-        width: 130%;
-        height: 130%;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        display: block;
-        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/bat-DtnRvO1LhKPN81Ob7lmOLaEhzOomvz.png?Wp4b");
-        background-size: 100% 100%;
-      }
-      .container .top #bac.action {
-        animation: shake 1s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        backface-visibility: hidden;
-        perspective: 1000px;
-      }
-      .container .top #bac.action2 {
-        transform: translate(30%, -80%);
-        transition: 1s;
-      }
-      .container .top .time {
-        width: 50%;
-        height: 25px;
-        margin: 0 auto;
-        border: 3px solid yellow;
-        border-radius: 25px;
-        position: absolute;
-        background: red;
-        color: #fff;
-        top: 80%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 1;
-        font-weight: bold;
-        font-size: 1.1em;
-      }
-      .coin-select {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 120px;
-        width: 100%;
-        margin: 40px 0 32px 0;
-      }
-      .coin-btn {
-        width: 180px;
-        height: 180px;
+      #newGameBtn {
+        width: 38px;
+        height: 38px;
         border: none;
-        background: none;
-        cursor: pointer;
-        outline: none;
-        transition: transform 0.1s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .coin-btn.selected {
-        transform: scale(1.2);
-        box-shadow: 0 0 16px 4px #ffd700;
         border-radius: 50%;
-      }
-      .coin-btn img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        max-width: 100%;
-        max-height: 100%;
-      }
-      .container .bottom {
-        width: 100%;
-        margin: 0 auto;
-        margin-top: 10px;
-      }
-      .container .bottom table {
-        width: 100%;
-        table-layout: fixed;
-      }
-      .container .bottom table.active {
-        pointer-events: none;
-      }
-      .container .bottom table td {
-        padding: 8px;
-        width: 33%;
-      }
-      .container .bottom table input {
-        width: 440px;
-        height: 440px;
-        aspect-ratio: 1/1;
-        border-radius: 16px;
-        background-size: cover;
-        background-repeat: no-repeat;
-        background-position: center;
-        border: 3px solid #ffd600;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-        color: #fff;
-        font-size: 32px;
-        background-size: 100%;
-        background-repeat: no-repeat;
-        background-position: center;
+        background: rgba(255, 255, 255, 0.25) center / 70% no-repeat;
+        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/sur-uaxyxyoKbdYZOiOmJrLHiMpQsAFgSc.png?EJB9");
         cursor: pointer;
-        transition: transform 0.1s;
+      }
+
+      /* ---------- Plate, bowl and dice ---------- */
+      #table {
         position: relative;
+        width: var(--plate);
+        height: var(--plate);
+        margin-top: 6px;
+        flex-shrink: 0;
       }
-      .container .bottom table input:active {
-        transform: scale(1.08);
-      }
-      .bet-coins {
+      #plate {
         position: absolute;
+        inset: 0;
+        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/dia-6GEBMC4eZSO3RBxSrmow5BesZGGjGJ.png?WAHN")
+          center / contain no-repeat;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+      }
+      #dice {
+        position: absolute;
+        inset: 0;
+      }
+      .die {
+        position: absolute;
+        width: 27%;
+        height: 27%;
+        border-radius: 14%;
+        background: #fff center / cover no-repeat;
+        border: 3px solid #fff;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+        transform: translate(-50%, -50%);
+      }
+      /* Three dice in a triangle on the plate's centre. */
+      .die:nth-child(1) {
         left: 50%;
-        bottom: 10px;
-        transform: translateX(-50%);
-        display: flex;
-        gap: 4px;
+        top: 34%;
+      }
+      .die:nth-child(2) {
+        left: 35%;
+        top: 62%;
+      }
+      .die:nth-child(3) {
+        left: 65%;
+        top: 62%;
+      }
+      .die.hit {
+        border-color: var(--gold);
+        animation: glow 0.7s ease-in-out 3;
+      }
+      @keyframes glow {
+        50% {
+          box-shadow: 0 0 18px 6px #fff176;
+        }
+      }
+      #bowl {
+        position: absolute;
+        left: 3%;
+        top: 3%;
+        width: 94%;
+        height: 94%;
+        border-radius: 50%;
+        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/bat-DtnRvO1LhKPN81Ob7lmOLaEhzOomvz.png?Wp4b")
+          center / cover no-repeat;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+        transition:
+          transform 0.6s ease,
+          opacity 0.6s ease;
         z-index: 2;
       }
-      .bet-coin-img {
-        width: 32px;
-        height: 32px;
+      /* Lifted: the bowl rises and fades away so the dice show, without covering anything else. */
+      #bowl.open {
+        transform: translateY(-18%) scale(1.08);
+        opacity: 0;
         pointer-events: none;
-        animation: coinDrop 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
       }
-      @keyframes coinDrop {
-        0% {
-          opacity: 0;
-          transform: translateY(-40px) scale(0.7);
-        }
-        100% {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
+      #bowl.shaking {
+        animation: shake 0.16s linear infinite;
       }
-      .container .bottom #nai {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/nai-Mg5zKGaQGtJyN1vdqPs7krLt2gffHx.png?Z2H5");
-      }
-      .container .bottom #bau {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/bau-TVrtmnuvGF2kgoVXzolqSmT7n1oLXl.png?LBa6");
-      }
-      .container .bottom #ga {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/ga-LS3rRAlMyzTuxvHymOqMD6q0QTFnHw.png?pK82");
-      }
-      .container .bottom #ca {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/ca-7j3E9t5rHL53FCD9XxUA2IFvaJHiaM.png?VAg4");
-      }
-      .container .bottom #cua {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/cua-ZGvbA0b0gmBowuiXWePRdziTsUP0Nc.png?NtVG");
-      }
-      .container .bottom #tom {
-        background-image: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/tom-Ah81WLSri3LpzBs2xVMsLLsdC3cAkd.png?9ouM");
-      }
-      #surrender-button {
-        position: fixed;
-        bottom: 10px;
-        right: 10px;
-        width: 50px;
-        height: 50px;
-        background: none;
-        border: none;
-        border-radius: 50%;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-        transition: all 0.3s ease;
-        z-index: 1000;
-      }
-      #surrender-button img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      #surrender-button:active {
-        transform: scale(0.95);
-      }
-      /* Kết quả mới: 3 hình tròn nhỏ nằm giữa đĩa */
-      .dice-result-row {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 18px;
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 3;
-        width: auto;
-      }
-      .dice-result-dot {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: #fff;
-        border: 2.5px solid #ffd600;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        transition:
-          box-shadow 0.2s,
-          border-color 0.2s;
-      }
-      .dice-result-dot img {
-        width: 22px;
-        height: 22px;
-        object-fit: contain;
-        border-radius: 8px;
-      }
-      .dice-result-dot.win {
-        animation: dice-win-blink 0.7s linear 2;
-        border-color: #ffd600;
-        box-shadow: 0 0 16px 6px #ffe066;
-      }
-      @keyframes dice-win-blink {
+      @keyframes shake {
         0%,
         100% {
-          box-shadow: 0 0 16px 6px #ffe066;
-          border-color: #ffd600;
+          transform: translate(0, 0) rotate(0);
         }
-        50% {
-          box-shadow: 0 0 24px 12px #fff700;
-          border-color: #fff700;
+        25% {
+          transform: translate(-4%, 1%) rotate(-4deg);
+        }
+        75% {
+          transform: translate(4%, -1%) rotate(4deg);
         }
       }
-      .dice-result-dot .multiplier {
+      #message {
+        min-height: 26px;
+        font-size: 18px;
+        font-weight: 800;
+        text-align: center;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      }
+
+      /* ---------- Coins ---------- */
+      #coins {
+        display: flex;
+        justify-content: center;
+        gap: min(5vw, 18px);
+      }
+      .coin {
+        position: relative;
+        width: var(--coin);
+        height: var(--coin);
+        border: none;
+        border-radius: 50%;
+        background: center / contain no-repeat;
+        cursor: pointer;
+        transition: transform 0.12s;
+      }
+      .coin span {
         position: absolute;
-        bottom: -18px;
         left: 50%;
+        bottom: -14px;
         transform: translateX(-50%);
-        color: #ffd600;
-        font-size: 1.1em;
-        font-weight: bold;
-        text-shadow:
-          0 0 8px #fff,
-          0 0 2px #ffd600;
-        animation: multiplier-pop 0.7s;
+        font-size: 12px;
+        font-weight: 800;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
       }
-      @keyframes multiplier-pop {
-        0% {
-          opacity: 0;
-          transform: translateX(-50%) scale(0.7);
-        }
-        60% {
-          opacity: 1;
-          transform: translateX(-50%) scale(1.2);
-        }
-        100% {
-          opacity: 1;
-          transform: translateX(-50%) scale(1);
-        }
+      .coin.selected {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 3px var(--gold), 0 0 14px 4px #ffe066;
       }
-      .bet-multiplier {
+      .coin:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* ---------- Betting board ---------- */
+      #board {
+        display: grid;
+        grid-template-columns: repeat(3, var(--tile));
+        gap: min(3vw, 12px);
+        margin-top: 20px;
+      }
+      .tile {
+        position: relative;
+        width: var(--tile);
+        height: var(--tile);
+        border: 3px solid var(--gold);
+        border-radius: 14px;
+        background: #0f5132 center / cover no-repeat;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+        transition: transform 0.1s;
+      }
+      .tile:active {
+        transform: scale(0.96);
+      }
+      .tile .name {
         position: absolute;
-        top: 8px;
-        right: 8px;
-        background: #ffd600;
-        color: #222;
-        font-size: 2em;
-        font-weight: bold;
+        left: 0;
+        right: 0;
+        top: 4px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 800;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      }
+      .tile .bet {
+        position: absolute;
+        left: 50%;
+        bottom: 5px;
+        transform: translateX(-50%);
+        min-width: 44%;
+        padding: 2px 6px;
         border-radius: 10px;
-        padding: 2px 10px;
-        z-index: 10;
-        box-shadow: 0 0 8px #fff700;
-        animation: bet-multiplier-pop 0.7s;
+        background: rgba(0, 0, 0, 0.6);
+        color: var(--gold);
+        font-size: 14px;
+        font-weight: 900;
+        text-align: center;
       }
-      @keyframes bet-multiplier-pop {
-        0% {
-          opacity: 0;
-          transform: scale(0.7);
-        }
-        60% {
-          opacity: 1;
-          transform: scale(1.2);
-        }
-        100% {
-          opacity: 1;
-          transform: scale(1);
-        }
+      .tile .bet:empty {
+        display: none;
       }
-      @media (max-width: 768px) {
-        #game-board,
-        .container,
-        .container .top {
-          max-width: 100vw;
-        }
-        .container .top #dia {
-          width: 60%;
-          height: 60%;
-        }
-        .container .top #bac {
-          width: 50%;
-          height: 50%;
-        }
-        .container .bottom table input {
-          width: 70px;
-          height: 70px;
-        }
-        #surrender-button {
-          width: 40px;
-          height: 40px;
-        }
-        .result-triangle {
-          width: 60px;
-          height: 45px;
-        }
-        .result-triangle .result-img {
-          width: 22px;
-          height: 22px;
-        }
-        .coin-btn {
-          width: 40px;
-          height: 40px;
-        }
-        .coin-select {
-          gap: 10px;
-          margin: 10px 0 6px 0;
-        }
+      .tile .times {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: var(--gold);
+        color: #222;
+        font-size: 16px;
+        font-weight: 900;
+        box-shadow: 0 0 10px #fff176;
       }
-      @media (max-width: 480px) {
-        #game-board,
-        .container,
-        .container .top {
-          max-width: 100vw;
-        }
-        .container .top #dia {
-          width: 90%;
-          height: 90%;
-        }
-        .container .top #bac {
-          width: 80%;
-          height: 80%;
-        }
-        .container .bottom table input {
-          width: 50px;
-          height: 50px;
-        }
-        .coin-btn {
-          width: 28px;
-          height: 28px;
-        }
+      .tile.won {
+        box-shadow: 0 0 0 3px #fff, 0 0 20px 6px #fff176;
+      }
+
+      /* ---------- Buttons ---------- */
+      #actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .btn {
+        min-width: 110px;
+        padding: 10px 18px;
+        border: none;
+        border-radius: 12px;
+        font-size: 17px;
+        font-weight: 900;
+        cursor: pointer;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      #shakeBtn {
+        background: var(--gold);
+        color: #222;
+      }
+      #clearBtn {
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+      }
+
+      /* ---------- Pop-ups ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 50;
+      }
+      .overlay.show {
+        display: flex;
+      }
+      .card {
+        width: min(86vw, 340px);
+        padding: 22px 20px;
+        border-radius: 18px;
+        background: #fff;
+        color: #333;
+        text-align: center;
+      }
+      .card h2 {
+        margin-bottom: 10px;
+        color: #1d8f3a;
+      }
+      .card p {
+        margin-bottom: 8px;
+        line-height: 1.4;
+        text-align: left;
+      }
+      .card .btn {
+        margin-top: 10px;
+      }
+      .card .row {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+      .primary {
+        background: #1d8f3a;
+        color: #fff;
+      }
+      .secondary {
+        background: #e0e0e0;
+        color: #333;
       }
     </style>
   </head>
   <body>
-    <div id="game-container">
-      <div id="info-panel">
-        <div class="topbar-center">
-          <div class="topbar-item">
-            <span class="topbar-label">W</span>
-            <span class="topbar-value win" id="winning-display">0</span>
-          </div>
-          <div class="topbar-item">
-            <span class="topbar-label">L</span>
-            <span class="topbar-value lose" id="losing-display">0</span>
-          </div>
+    <div id="app">
+      <div id="topbar">
+        <div class="stat">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value" id="balance">100</div>
         </div>
-        <div class="topbar-balance">
-          <span class="topbar-balance-label">Balance</span><span id="balance-display">100</span>
+        <div class="stat">
+          <div class="stat-label">On table</div>
+          <div class="stat-value" id="onTable">0</div>
         </div>
+        <div class="stat">
+          <div class="stat-label">Last round</div>
+          <div class="stat-value" id="lastWin">0</div>
+        </div>
+        <button id="newGameBtn" title="New game" aria-label="New game"></button>
       </div>
-      <div id="game-board-container">
-        <div id="game-board">
-          <div class="container">
-            <div class="top">
-              <div class="baucua"></div>
-              <div class="time"></div>
-              <div id="dia">
-                <div class="dice-result-row" id="diceResultRow">
-                  <div class="dice-result-dot" id="diceDot1"><img id="result1" src="" alt="" /></div>
-                  <div class="dice-result-dot" id="diceDot2"><img id="result2" src="" alt="" /></div>
-                  <div class="dice-result-dot" id="diceDot3"><img id="result3" src="" alt="" /></div>
-                </div>
-              </div>
-              <button
-                id="shake-button"
-                style="
-                  position: absolute;
-                  left: 50%;
-                  top: 78%;
-                  transform: translate(-50%, 0);
-                  min-width: 90px;
-                  min-height: 36px;
-                  background: #ffd600;
-                  color: #222;
-                  border: none;
-                  border-radius: 10px;
-                  font-size: 1.1em;
-                  font-weight: bold;
-                  cursor: pointer;
-                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-                  z-index: 10;
-                "
-              >
-                Shake
-              </button>
-              <div id="bac"></div>
-            </div>
-            <div class="coin-select">
-              <button class="coin-btn" data-value="10">
-                <img
-                  style="width: 72px; height: 72px"
-                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/6-dD6Bkkr6pyqnbermcJLNFyBGVZd0MT.png?SjyS"
-                  alt="10 coin"
-                />
-              </button>
-              <button class="coin-btn" data-value="30">
-                <img
-                  style="width: 72px; height: 72px"
-                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/7-dzYbgeD05FF4G7e81esKE6v289jxwW.png?HtMJ"
-                  alt="30 coin"
-                />
-              </button>
-              <button class="coin-btn" data-value="50">
-                <img
-                  style="width: 72px; height: 72px"
-                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/8-HuGDddyemiFuEpMqTEGTt9QD6Zg5Oa.png?3Bia"
-                  alt="50 coin"
-                />
-              </button>
-              <button class="coin-btn" data-value="100">
-                <img
-                  style="width: 72px; height: 72px"
-                  src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/9-zmp8h5WaZVEr70mgGNWRR0UrfrBtxB.png?65Kx"
-                  alt="100 coin"
-                />
-              </button>
-            </div>
-            <div class="bottom">
-              <table>
-                <tr>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="nai" />
-                      <div class="bet-coins" id="bet-nai"></div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="bau" />
-                      <div class="bet-coins" id="bet-bau"></div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="ga" />
-                      <div class="bet-coins" id="bet-ga"></div>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="ca" />
-                      <div class="bet-coins" id="bet-ca"></div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="cua" />
-                      <div class="bet-coins" id="bet-cua"></div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style="position: relative">
-                      <input type="button" value="" id="tom" />
-                      <div class="bet-coins" id="bet-tom"></div>
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </div>
-          </div>
+
+      <div id="table">
+        <div id="plate"></div>
+        <div id="dice"><div class="die"></div><div class="die"></div><div class="die"></div></div>
+        <div id="bowl"></div>
+      </div>
+
+      <div id="message">Pick a coin, tap an animal to bet, then Shake!</div>
+
+      <div id="coins"></div>
+      <div id="board"></div>
+
+      <div id="actions">
+        <button class="btn" id="clearBtn">Clear</button>
+        <button class="btn" id="shakeBtn">Shake</button>
+      </div>
+    </div>
+
+    <div class="overlay show" id="helpOverlay">
+      <div class="card">
+        <h2>Bầu Cua Tôm Cá</h2>
+        <p>🪙 Pick a coin and tap the animals you think will roll. You can bet on several.</p>
+        <p>🎲 Press <b>Shake</b>: three dice roll under the bowl.</p>
+        <p>🏆 Each die showing your animal pays your bet once, and you keep your stake. One match = ×2 back, two = ×3, three = ×4.</p>
+        <p>💸 Bets on animals that don't roll are lost. Play with virtual coins only.</p>
+        <button class="btn primary" id="startBtn">Play</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="endOverlay">
+      <div class="card">
+        <h2 id="endTitle">Out of coins!</h2>
+        <p id="endText" style="text-align: center"></p>
+        <div class="row">
+          <button class="btn secondary" id="endCancel">Cancel</button>
+          <button class="btn primary" id="endRestart">Play again</button>
         </div>
       </div>
     </div>
-    <button id="surrender-button" title="Surrender">
-      <img
-        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/sur-uaxyxyoKbdYZOiOmJrLHiMpQsAFgSc.png?EJB9"
-        alt="Surrender"
-      />
-    </button>
+
     <script>
-      // Asset URLs
-      const animalAssets = [
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/nai-Mg5zKGaQGtJyN1vdqPs7krLt2gffHx.png?Z2H5",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/bau-TVrtmnuvGF2kgoVXzolqSmT7n1oLXl.png?LBa6",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/ga-LS3rRAlMyzTuxvHymOqMD6q0QTFnHw.png?pK82",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/ca-7j3E9t5rHL53FCD9XxUA2IFvaJHiaM.png?VAg4",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/cua-ZGvbA0b0gmBowuiXWePRdziTsUP0Nc.png?NtVG",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/tom-Ah81WLSri3LpzBs2xVMsLLsdC3cAkd.png?9ouM",
+      const ASSET = "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/";
+      const ANIMALS = [
+        { name: "Nai", img: ASSET + "nai-Mg5zKGaQGtJyN1vdqPs7krLt2gffHx.png?Z2H5" },
+        { name: "Bầu", img: ASSET + "bau-TVrtmnuvGF2kgoVXzolqSmT7n1oLXl.png?LBa6" },
+        { name: "Gà", img: ASSET + "ga-LS3rRAlMyzTuxvHymOqMD6q0QTFnHw.png?pK82" },
+        { name: "Cá", img: ASSET + "ca-7j3E9t5rHL53FCD9XxUA2IFvaJHiaM.png?VAg4" },
+        { name: "Cua", img: ASSET + "cua-ZGvbA0b0gmBowuiXWePRdziTsUP0Nc.png?NtVG" },
+        { name: "Tôm", img: ASSET + "tom-Ah81WLSri3LpzBs2xVMsLLsdC3cAkd.png?9ouM" },
       ];
-      const coinAssets = [
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/6-dD6Bkkr6pyqnbermcJLNFyBGVZd0MT.png?SjyS",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/7-dzYbgeD05FF4G7e81esKE6v289jxwW.png?HtMJ",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/8-HuGDddyemiFuEpMqTEGTt9QD6Zg5Oa.png?3Bia",
-        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/7d555239-0521-40c1-84a4-a57a44a797b5/9-zmp8h5WaZVEr70mgGNWRR0UrfrBtxB.png?65Kx",
+      const COINS = [
+        { value: 10, img: ASSET + "6-dD6Bkkr6pyqnbermcJLNFyBGVZd0MT.png?SjyS" },
+        { value: 30, img: ASSET + "7-dzYbgeD05FF4G7e81esKE6v289jxwW.png?HtMJ" },
+        { value: 50, img: ASSET + "8-HuGDddyemiFuEpMqTEGTt9QD6Zg5Oa.png?3Bia" },
+        { value: 100, img: ASSET + "9-zmp8h5WaZVEr70mgGNWRR0UrfrBtxB.png?65Kx" },
       ];
-      const coinValues = [10, 30, 50, 100];
-      let sodu = { value: 100 };
-      let winning = 0;
-      let losing = 0;
-      let dat_cuocs = document.querySelectorAll(".container .bottom input");
-      let balanceDisplay = document.getElementById("balance-display");
-      let winningDisplay = document.getElementById("winning-display");
-      let losingDisplay = document.getElementById("losing-display");
-      let isMuted = false;
-      let gameScore = 0;
-      let selectedCoin = null;
-      // Coin select logic
-      const coinBtns = document.querySelectorAll(".coin-btn");
-      coinBtns.forEach((btn, idx) => {
-        btn.addEventListener("click", function () {
-          coinBtns.forEach((b) => b.classList.remove("selected"));
-          btn.classList.add("selected");
-          selectedCoin = coinValues[idx];
+      const START_BALANCE = 100;
+
+      const state = {
+        balance: START_BALANCE,
+        bets: [0, 0, 0, 0, 0, 0],
+        coin: COINS[0].value,
+        rolling: false,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const balanceEl = $("balance");
+      const onTableEl = $("onTable");
+      const lastWinEl = $("lastWin");
+      const messageEl = $("message");
+      const bowl = $("bowl");
+      const dice = [...document.querySelectorAll(".die")];
+
+      // ---------- Build the coins and the betting board ----------
+      const coinBtns = COINS.map((c) => {
+        const b = document.createElement("button");
+        b.className = "coin";
+        b.style.backgroundImage = `url("${c.img}")`;
+        b.innerHTML = `<span>${c.value}</span>`;
+        b.addEventListener("click", () => {
+          state.coin = c.value;
+          render();
         });
+        $("coins").appendChild(b);
+        return b;
       });
-      // Đặt cược bằng click vào animal
-      const betCoinDivs = [
-        document.getElementById("bet-nai"),
-        document.getElementById("bet-bau"),
-        document.getElementById("bet-ga"),
-        document.getElementById("bet-ca"),
-        document.getElementById("bet-cua"),
-        document.getElementById("bet-tom"),
-      ];
-      let betState = [[], [], [], [], [], []]; // Mỗi phần tử là mảng các chỉ số coin asset
-      for (let j = 0; j < dat_cuocs.length; j++) {
-        dat_cuocs[j].addEventListener("click", function (e) {
-          if (selectedCoin !== null && parseInt(balanceDisplay.textContent) >= selectedCoin) {
-            let currentDatcuoc = dat_cuocs[j].value || 0;
-            dat_cuocs[j].value = Number(currentDatcuoc) + selectedCoin;
-            balanceDisplay.textContent = parseInt(balanceDisplay.textContent) - selectedCoin;
-            sodu.value = parseInt(balanceDisplay.textContent);
-            // Lưu lại loại coin asset
-            let coinIdx = coinValues.indexOf(selectedCoin);
-            betState[j].push(coinIdx);
-            renderBetCoins(j);
-            animateCoinToBet(j, coinIdx, e);
-            updateLosing();
-          } else {
-            alert("Please select a coin and make sure you have enough!");
-          }
-        });
-      }
-      function renderBetCoins(idx) {
-        const betDiv = betCoinDivs[idx];
-        betDiv.innerHTML = "";
-        betState[idx].forEach((coinIdx) => {
-          const img = document.createElement("img");
-          img.src = coinAssets[coinIdx];
-          img.className = "bet-coin-img";
-          betDiv.appendChild(img);
-        });
-      }
-      function animateCoinToBet(idx, coinIdx, e) {
-        // Animation: coin bay từ vùng chọn coin đến vùng đặt cược
-        const coinBtn = document.querySelector(".coin-btn.selected");
-        if (!coinBtn) return;
-        const betDiv = betCoinDivs[idx];
-        const coinRect = coinBtn.getBoundingClientRect();
-        const betRect = betDiv.getBoundingClientRect();
-        const flyCoin = document.createElement("img");
-        flyCoin.src = coinAssets[coinIdx];
-        flyCoin.style.position = "fixed";
-        flyCoin.style.left = coinRect.left + coinRect.width / 2 + "px";
-        flyCoin.style.top = coinRect.top + coinRect.height / 2 + "px";
-        flyCoin.style.width = "32px";
-        flyCoin.style.height = "32px";
-        flyCoin.style.zIndex = 9999;
-        flyCoin.style.transition = "all 0.4s cubic-bezier(.36, .07, .19, .97)";
-        document.body.appendChild(flyCoin);
-        setTimeout(() => {
-          flyCoin.style.left = betRect.left + betRect.width / 2 + "px";
-          flyCoin.style.top = betRect.top + betRect.height / 2 + "px";
-        }, 10);
-        setTimeout(() => {
-          document.body.removeChild(flyCoin);
-          renderBetCoins(idx);
-        }, 420);
-      }
-      function updateLosing() {
-        let total = 0;
-        for (let i = 0; i < dat_cuocs.length; i++) {
-          total += Number(dat_cuocs[i].value) || 0;
-        }
-        losing = total;
-        losingDisplay.textContent = total;
-      }
-      // Game logic
-      function choi() {
-        // Ẩn diceTable nếu có
-        document.getElementById("diceTable") && (document.getElementById("diceTable").style.display = "none");
-        // Kết quả mới sẽ được hiển thị sau khi lắc xong
-        let xx1 = Math.floor(Math.random() * 6) + 1;
-        let xx2 = Math.floor(Math.random() * 6) + 1;
-        let xx3 = Math.floor(Math.random() * 6) + 1;
-        document.getElementById("result1").src = animalAssets[xx1 - 1];
-        document.getElementById("result2").src = animalAssets[xx2 - 1];
-        document.getElementById("result3").src = animalAssets[xx3 - 1];
-        // Xoá hiệu ứng cũ
-        [1, 2, 3].forEach((i) => {
-          const dot = document.getElementById("diceDot" + i);
-          dot.classList.remove("win");
-          const mul = dot.querySelector(".multiplier");
-          if (mul) mul.remove();
-        });
-        // Xoá hiệu ứng x2/x3 cũ trên các ô đặt cược
-        document.querySelectorAll(".bet-multiplier").forEach((e) => e.remove());
-        // Tính toán thắng/thua và hiệu ứng
-        let t1 = 0,
-          t2 = 0,
-          t3 = 0,
-          thang = 0;
-        let winArr = [0, 0, 0]; // 0: thua, 1: win, 2: x2, 3: x3
-        if (xx1 != xx2 && xx1 != xx3 && xx2 != xx3) {
-          for (let x = 0; x < dat_cuocs.length; x++) {
-            if (xx1 == x + 1 && dat_cuocs[x].value !== 0) {
-              t1 = dat_cuocs[x].value * 2;
-              winArr[0] = 1;
-            }
-            if (xx2 == x + 1 && dat_cuocs[x].value !== 0) {
-              t2 = dat_cuocs[x].value * 2;
-              winArr[1] = 1;
-            }
-            if (xx3 == x + 1 && dat_cuocs[x].value !== 0) {
-              t3 = dat_cuocs[x].value * 2;
-              winArr[2] = 1;
-            }
-          }
-          thang = Number(t1) + Number(t2) + Number(t3);
-        }
-        if (xx1 == xx2 && xx2 == xx3) {
-          for (let x = 0; x < dat_cuocs.length; x++) {
-            if (xx1 == x + 1 && dat_cuocs[x].value !== 0) {
-              t1 = dat_cuocs[x].value * 3 + Number(dat_cuocs[x].value);
-              winArr[0] = 3;
-            }
-          }
-          thang = Number(t1);
-        }
-        if (xx1 == xx2 && xx1 != xx3) {
-          for (let x = 0; x < dat_cuocs.length; x++) {
-            if (xx1 == x + 1 && dat_cuocs[x].value !== 0) {
-              t1 = Number(dat_cuocs[x].value) * 2 + Number(dat_cuocs[x].value);
-              winArr[0] = 2;
-            }
-            if (xx3 == x + 1 && dat_cuocs[x].value !== 0) {
-              t3 = dat_cuocs[x].value * 2;
-              winArr[2] = 1;
-            }
-          }
-          thang = Number(t1) + Number(t3);
-        }
-        if (xx1 == xx3 && xx1 != xx2) {
-          for (let x = 0; x < dat_cuocs.length; x++) {
-            if (xx1 == x + 1 && dat_cuocs[x].value !== 0) {
-              t1 = Number(dat_cuocs[x].value) * 2 + Number(dat_cuocs[x].value);
-              winArr[0] = 2;
-            }
-            if (xx2 == x + 1 && dat_cuocs[x].value !== 0) {
-              t2 = dat_cuocs[x].value * 2;
-              winArr[1] = 1;
-            }
-          }
-          thang = Number(t1) + Number(t2);
-        }
-        if (xx2 == xx3 && xx2 != xx1) {
-          for (let x = 0; x < dat_cuocs.length; x++) {
-            if (xx2 == x + 1 && dat_cuocs[x].value !== 0) {
-              t2 = Number(dat_cuocs[x].value) * 2 + Number(dat_cuocs[x].value);
-              winArr[1] = 2;
-            }
-            if (xx1 == x + 1 && dat_cuocs[x].value !== 0) {
-              t1 = dat_cuocs[x].value * 2;
-              winArr[0] = 1;
-            }
-          }
-          thang = Number(t2) + Number(t1);
-        }
-        // Hiệu ứng cho từng dot (kết quả) và hiệu ứng x2/x3 trên ô đặt cược
-        winArr.forEach((w, i) => {
-          const dot = document.getElementById("diceDot" + (i + 1));
-          dot.classList.remove("win");
-          if (w > 0) {
-            dot.classList.add("win");
-          }
-          // Hiệu ứng x2/x3 trên ô đặt cược
-          if (w > 1) {
-            // mapping: 0-nai,1-bau,2-ga,3-ca,4-cua,5-tom
-            let betIdx = [xx1, xx2, xx3][i] - 1;
-            let betInput = dat_cuocs[betIdx];
-            if (betInput) {
-              let mul = document.createElement("span");
-              mul.className = "bet-multiplier";
-              mul.textContent = "x" + w;
-              betInput.parentElement.appendChild(mul);
-            }
-          }
-        });
-        for (let x = 0; x < dat_cuocs.length; x++) {
-          dat_cuocs[x].value = "";
-          betState[x] = [];
-          renderBetCoins(x);
-        }
-        winning = thang;
-        winningDisplay.textContent = thang;
-        balanceDisplay.textContent = parseInt(balanceDisplay.textContent) + thang;
-        sodu.value = parseInt(balanceDisplay.textContent);
-        gameScore = thang;
-        losing = 0;
-        losingDisplay.textContent = 0;
-        if (parseInt(balanceDisplay.textContent) <= 0) {
-          handleGameOver();
-        }
-      }
-      function handleGameOver() {
-        try {
-          const sdk = window.FarcadeSDK;
-          sdk.singlePlayer.actions.gameOver({
-            score: gameScore,
-            gameState: {
-              balance: balanceDisplay.textContent,
-              winnings: winning,
-              isCompleted: true,
-            },
-          });
-        } catch (error) {
-          console.error("Error reporting game over to Farcade SDK:", error);
-        }
-      }
-      function handleSurrender() {
-        try {
-          const sdk = window.FarcadeSDK;
-          sdk.singlePlayer.actions.gameOver({
-            score: gameScore,
-            gameState: {
-              balance: balanceDisplay.textContent,
-              winnings: winning,
-              isCompleted: false,
-              isSurrendered: true,
-            },
-          });
-        } catch (error) {
-          console.error("Error reporting surrender to Farcade SDK:", error);
-        }
-      }
-      document.getElementById("surrender-button").addEventListener("click", () => {
-        handleSurrender();
+
+      const tiles = ANIMALS.map((a, i) => {
+        const t = document.createElement("div");
+        t.className = "tile";
+        t.style.backgroundImage = `url("${a.img}")`;
+        t.innerHTML = `<div class="name">${a.name}</div><div class="bet"></div>`;
+        t.addEventListener("click", () => placeBet(i));
+        $("board").appendChild(t);
+        return t;
       });
-      function initializeFarcade() {
-        try {
-          const sdk = window.FarcadeSDK;
-          sdk.singlePlayer.actions.ready();
-          sdk.on("play_again", () => {
-            resetGame();
-          });
-          sdk.on("toggle_mute", (data) => {
-            if (data && typeof data.isMuted === "boolean") isMuted = data.isMuted;
-          });
-          sdk.singlePlayer.actions.gameStart({
-            gameId: "bau-cua-tom",
-            gameName: "Bau Cua Tom",
-            gameVersion: "1.0.0",
-            gameDescription: "A traditional Vietnamese dice game",
-            gameInstructions: "Place bets on animals and watch the dice roll!",
-          });
-        } catch (error) {
-          console.error("Error initializing Farcade SDK:", error);
+
+      // ---------- Betting ----------
+      function placeBet(i) {
+        if (state.rolling) return;
+        clearRoundMarks();
+        if (state.balance < state.coin) {
+          say(state.balance === 0 ? "No coins left to bet." : "Not enough coins — pick a smaller coin.");
+          return;
         }
+        state.balance -= state.coin;
+        state.bets[i] += state.coin;
+        say(`Bet ${state.bets[i]} on ${ANIMALS[i].name}.`);
+        render();
       }
-      function resetGame() {
-        balanceDisplay.textContent = 100;
-        sodu.value = 100;
-        winning = 0;
-        winningDisplay.textContent = 0;
-        losing = 0;
-        losingDisplay.textContent = 0;
-        gameScore = 0;
-        for (let x = 0; x < dat_cuocs.length; x++) {
-          dat_cuocs[x].value = "";
-          betState[x] = [];
-          renderBetCoins(x);
-        }
-        document.getElementById("diceResultRow").style.display = "none";
+
+      function clearBets() {
+        if (state.rolling) return;
+        const back = state.bets.reduce((s, b) => s + b, 0);
+        if (back === 0) return;
+        state.balance += back;
+        state.bets = [0, 0, 0, 0, 0, 0];
+        clearRoundMarks();
+        say("Bets returned.");
+        render();
       }
-      // Remove timer logic and make shake manual
-      // Remove demnguoc, demnguoc_mo, and initGame timer start
-      // Add shake button logic
-      document.getElementById("shake-button").addEventListener("click", function () {
-        // Ẩn hiệu ứng cũ
-        [1, 2, 3].forEach((i) => {
-          const dot = document.getElementById("diceDot" + i);
-          dot.classList.remove("win");
-          const mul = dot.querySelector(".multiplier");
-          if (mul) mul.remove();
-        });
-        let dia = document.querySelector(".container .top #dia");
-        let bac = document.querySelector(".container .top #bac");
-        dia.classList.add("action");
-        bac.classList.add("action");
-        bac.classList.remove("action2");
+
+      // ---------- Rolling ----------
+      function shake() {
+        const staked = state.bets.reduce((s, b) => s + b, 0);
+        if (state.rolling || staked === 0) return;
+        state.rolling = true;
+        clearRoundMarks();
+        say("Shaking...");
+        render();
+
+        // Cover the plate, shake, then lift the bowl.
+        bowl.classList.remove("open");
+        setTimeout(() => bowl.classList.add("shaking"), 600);
         setTimeout(() => {
-          choi();
-          dia.classList.remove("action");
-          bac.classList.remove("action");
-          bac.classList.add("action2");
-        }, 1000);
-      });
-      // Remove timer start from initGame
-      function initGame() {
-        //demnguoc(); // Remove auto timer
-        initializeFarcade();
+          bowl.classList.remove("shaking");
+          const roll = [0, 1, 2].map(() => Math.floor(Math.random() * 6));
+          roll.forEach((a, k) => (dice[k].style.backgroundImage = `url("${ANIMALS[a].img}")`));
+          bowl.classList.add("open");
+          setTimeout(() => settle(roll, staked), 650);
+        }, 1800);
       }
-      initGame();
+
+      // Each die showing an animal pays that animal's bet once, plus the stake back.
+      function settle(roll, staked) {
+        let payout = 0;
+        state.bets.forEach((bet, i) => {
+          const hits = roll.filter((a) => a === i).length;
+          if (bet > 0 && hits > 0) {
+            payout += bet * (hits + 1);
+            tiles[i].classList.add("won");
+            const times = document.createElement("div");
+            times.className = "times";
+            times.textContent = "×" + (hits + 1);
+            tiles[i].appendChild(times);
+          }
+        });
+        roll.forEach((a, k) => {
+          if (state.bets[a] > 0) dice[k].classList.add("hit");
+        });
+
+        const net = payout - staked;
+        state.balance += payout;
+        state.bets = [0, 0, 0, 0, 0, 0];
+        lastWinEl.textContent = (net > 0 ? "+" : "") + net;
+        lastWinEl.className = "stat-value " + (net > 0 ? "up" : net < 0 ? "down" : "");
+        const rolled = roll.map((a) => ANIMALS[a].name).join(" · ");
+        say(net > 0 ? `${rolled} — you win ${net}!` : net < 0 ? `${rolled} — you lose ${-net}.` : `${rolled} — even.`);
+        state.rolling = false;
+        render();
+
+        if (state.balance === 0) {
+          setTimeout(() => showEnd("Out of coins!", "You have no coins left. Start again with " + START_BALANCE + "?", false), 1200);
+        }
+      }
+
+      function clearRoundMarks() {
+        tiles.forEach((t) => {
+          t.classList.remove("won");
+          t.querySelector(".times")?.remove();
+        });
+        dice.forEach((d) => d.classList.remove("hit"));
+      }
+
+      // ---------- New game ----------
+      function newGame() {
+        state.balance = START_BALANCE;
+        state.bets = [0, 0, 0, 0, 0, 0];
+        state.rolling = false;
+        clearRoundMarks();
+        dice.forEach((d) => (d.style.backgroundImage = ""));
+        bowl.className = "";
+        lastWinEl.textContent = "0";
+        lastWinEl.className = "stat-value";
+        say("Pick a coin, tap an animal to bet, then Shake!");
+        render();
+      }
+
+      function showEnd(title, text, canCancel) {
+        $("endTitle").textContent = title;
+        $("endText").textContent = text;
+        $("endCancel").style.display = canCancel ? "" : "none";
+        $("endOverlay").classList.add("show");
+      }
+
+      // ---------- Display ----------
+      function say(text) {
+        messageEl.textContent = text;
+      }
+
+      function render() {
+        const staked = state.bets.reduce((s, b) => s + b, 0);
+        balanceEl.textContent = state.balance;
+        onTableEl.textContent = staked;
+        coinBtns.forEach((b, k) => {
+          b.classList.toggle("selected", COINS[k].value === state.coin);
+          b.disabled = state.rolling;
+        });
+        tiles.forEach((t, i) => (t.querySelector(".bet").textContent = state.bets[i] || ""));
+        $("shakeBtn").disabled = state.rolling || staked === 0;
+        $("clearBtn").disabled = state.rolling || staked === 0;
+      }
+
+      $("shakeBtn").addEventListener("click", shake);
+      $("clearBtn").addEventListener("click", clearBets);
+      $("startBtn").addEventListener("click", () => $("helpOverlay").classList.remove("show"));
+      $("newGameBtn").addEventListener("click", () => {
+        if (state.rolling) return;
+        showEnd("New game?", "Your balance goes back to " + START_BALANCE + " and the bets on the table are cleared.", true);
+      });
+      $("endCancel").addEventListener("click", () => $("endOverlay").classList.remove("show"));
+      $("endRestart").addEventListener("click", () => {
+        $("endOverlay").classList.remove("show");
+        newGame();
+      });
+
+      render();
     </script>
   </body>
 </html>
