@@ -36,7 +36,7 @@ Originally built for the [Farcade](https://farcade.ai) mini-game platform.
 | [Halo Jump](games/halo-jump/) | Arcade | Hop between glowing halos with perfect timing. |
 | [Leap Rush](games/leap-rush/) | Arcade | A fast leaping runner: jump, dodge and keep going. |
 | [Toss the Ball](games/toss-the-ball/) | Arcade | Flick the ball into the target and rack up points. |
-| [Blob Runner](games/blob-runner/) | Arcade | Run, dodge and reach the target score in 30 seconds. |
+| [Blob Runner](games/blob-runner/) | Arcade | Beat each 30-second score goal across 5 stages to win. |
 | [Monster Dash](games/monster-dash/) | Arcade | Catch the monsters the board asks for before time runs out. |
 | [Crazy Cube](games/crazy-cube/) | Arcade | Keep the crazy cube alive and chase a high score. |
 | [Ocean Cleanup](games/ocean-cleanup/) | Arcade | Click falling trash before it reaches the ocean. |
@@ -125,7 +125,7 @@ Ban đầu được làm cho nền tảng mini game [Farcade](https://farcade.ai
 | [Halo Jump](games/halo-jump/) | Arcade | Nhảy giữa các vòng sáng, căn thời gian thật chuẩn. |
 | [Leap Rush](games/leap-rush/) | Arcade | Chạy và nhảy liên tục, né chướng ngại vật. |
 | [Toss the Ball](games/toss-the-ball/) | Arcade | Ném bóng trúng đích để ghi điểm. |
-| [Blob Runner](games/blob-runner/) | Arcade | Chạy, né và đạt điểm mục tiêu trong 30 giây. |
+| [Blob Runner](games/blob-runner/) | Arcade | Đạt điểm mục tiêu trong 30 giây ở mỗi màn, qua đủ 5 màn để thắng. |
 | [Monster Dash](games/monster-dash/) | Arcade | Bắt đúng loại quái vật được yêu cầu trước khi hết giờ. |
 | [Crazy Cube](games/crazy-cube/) | Arcade | Giữ cho khối lập phương sống sót và phá kỷ lục. |
 | [Ocean Cleanup](games/ocean-cleanup/) | Arcade | Nhặt rác đang rơi trước khi nó rơi xuống biển. |
