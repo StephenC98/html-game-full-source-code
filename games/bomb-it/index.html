@@ -8,989 +8,836 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bomb It – Mini App</title>
-    <script src="https://unpkg.com/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Bomb It</title>
     <style>
-      body {
+      :root {
+        --bg: #1b2433;
+        --panel: #263247;
+        --ink: #f4f7fb;
+        --muted: #9fb0c8;
+        --accent: #ffcc33;
+        --danger: #ff5a5a;
+        --ok: #4cd964;
+        --btn: 58px;
+      }
+      * {
+        box-sizing: border-box;
         margin: 0;
         padding: 0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        background: #000;
-        font-family: "Arial", sans-serif;
+        -webkit-tap-highlight-color: transparent;
       }
-      .emulator-frame {
-        position: relative;
-        width: 100%;
-        max-width: 400px;
-        background: #1a1a1a;
-        border-radius: 10px;
-        padding: 1px;
-        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+      html,
+      body {
+        height: 100%;
       }
-      .emulator-header {
+      body {
+        background: radial-gradient(circle at 50% 0%, #2d3b57 0%, var(--bg) 60%);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+        overflow: hidden;
+        user-select: none;
+        touch-action: none;
+      }
+      #app {
+        height: 100%;
         display: flex;
         flex-direction: column;
-        justify-content: center;
         align-items: center;
-        padding: 6px;
-        color: #fff;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        gap: 8px;
+        padding: 8px;
       }
-      p {
-        margin: 0;
+
+      /* ---------- HUD ---------- */
+      #hud {
+        width: var(--ui-w);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr) auto;
+        gap: 6px;
       }
-      .game-container {
+      .chip {
+        background: var(--panel);
+        border-radius: 10px;
+        padding: 5px 4px;
+        text-align: center;
+        line-height: 1.1;
+        box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+      }
+      .chip small {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .chip b {
+        font-size: 17px;
+      }
+      #timeChip.low b {
+        color: var(--danger);
+      }
+      #muteBtn {
+        width: 40px;
+        border: none;
+        border-radius: 10px;
+        background: var(--panel);
+        color: var(--ink);
+        font-size: 18px;
+        cursor: pointer;
+      }
+      #enemies {
+        width: var(--ui-w);
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .enemy {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .enemy i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .enemy.out {
+        opacity: 0.35;
+        text-decoration: line-through;
+      }
+
+      /* ---------- Board ---------- */
+      #boardWrap {
         position: relative;
-        width: 100%;
-        aspect-ratio: 8 / 13;
-        background: #000;
+        width: var(--board-w);
+        height: var(--board-h);
+        border-radius: 12px;
         overflow: hidden;
-        border-radius: 0 0 10px 0;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 3px #0e1420;
+        flex-shrink: 0;
       }
-      #gameCanvas {
-        position: absolute;
-        top: 0;
-        left: 0;
+      canvas {
+        display: block;
         width: 100%;
         height: 100%;
-        background: #000;
-        border-radius: 0 0 10px 0;
-        image-rendering: pixelated;
       }
-      #ui {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 60px;
+
+      /* ---------- Controls: the same on every device ---------- */
+      #controls {
+        width: var(--ui-w);
         display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 0.5rem;
-        color: #0ff;
-        font-size: 0.9rem;
-        text-shadow: 0 0 10px #0ff;
-        background: rgba(0, 0, 0, 0.8);
-        z-index: 2;
-        flex-wrap: wrap;
-      }
-      .screen {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 0, 0, 0.9);
-        color: #0ff;
-        text-align: center;
-        padding: 20px;
-        width: 80%;
-        border-radius: 10px;
-        z-index: 3;
-        border: 2px solid #0ff;
-        text-shadow: 0 0 10px #0ff;
-        box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
-      }
-      button {
-        font-size: 1rem;
-        padding: 0.25rem 0.75rem;
-        background-color: #0ff;
-        color: #121212;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: background-color 0.2s ease-in-out;
-        margin: 0.75rem;
-      }
-      button:hover {
-        background-color: #0cc;
-      }
-      #touch-controls {
-        position: absolute;
-        bottom: 10px;
-        width: 90%;
-        display: none;
         justify-content: space-between;
         align-items: center;
-        padding: 0 20px;
-        z-index: 10;
       }
-      .d-pad {
+      .dpad {
         display: grid;
-        grid-template-areas:
-          ". up ."
-          "left center right"
-          ". down .";
-        gap: 10px;
+        grid-template-columns: repeat(3, var(--btn));
+        grid-template-rows: repeat(2, calc(var(--btn) * 0.82));
+        gap: 6px;
       }
-      .touch-btn {
-        width: 70px;
-        height: 70px;
-        background: rgba(0, 255, 255, 0.6);
-        border: 2px solid #0ff;
+      .pad {
+        border: none;
+        border-radius: 12px;
+        background: var(--panel);
+        color: var(--ink);
+        font-size: 22px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #111827;
+        touch-action: none;
+      }
+      .pad:active,
+      .pad.held {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #111827;
+        background: #34435e;
+      }
+      #up {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      #left {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      #down {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      #right {
+        grid-column: 3;
+        grid-row: 2;
+      }
+      #bombBtn {
+        width: calc(var(--btn) * 1.6);
+        height: calc(var(--btn) * 1.6);
         border-radius: 50%;
-        box-shadow: 0 0 10px #0ff;
-        display: flex;
+        background: var(--danger);
+        box-shadow: 0 5px 0 #a42b2b;
+        font-size: 30px;
+      }
+      #bombBtn:active,
+      #bombBtn.held {
+        box-shadow: 0 1px 0 #a42b2b;
+        background: #ff7272;
+      }
+      .hint {
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* ---------- Screens ---------- */
+      .screen {
+        position: fixed;
+        inset: 0;
+        display: none;
         align-items: center;
         justify-content: center;
-        color: #0ff;
-        font-size: 1.5rem;
-        font-weight: bold;
-        user-select: none;
-        touch-action: manipulation;
+        background: rgba(12, 17, 27, 0.78);
+        z-index: 5;
       }
-      .touch-btn:active {
-        background: rgba(0, 255, 255, 0.8);
-        box-shadow: 0 0 15px #0ff;
+      .screen.show {
+        display: flex;
       }
-      #touchUp {
-        grid-area: up;
+      .card {
+        width: min(90vw, 380px);
+        max-height: 92vh;
+        overflow-y: auto;
+        padding: 20px 16px;
+        border-radius: 16px;
+        background: #f7f9fc;
+        color: #1b2433;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
       }
-      #touchLeft {
-        grid-area: left;
+      .card h1 {
+        font-size: 28px;
+        letter-spacing: 0.04em;
+        margin-bottom: 10px;
       }
-      #touchRight {
-        grid-area: right;
+      .card h1.win {
+        color: #1f9d3a;
       }
-      #touchDown {
-        grid-area: down;
+      .card h1.lose {
+        color: #d93636;
       }
-      #touchBomb {
-        border-radius: 10px;
-        background: rgba(255, 50, 50, 0.6);
-        border-color: #f00;
+      .card ul {
+        list-style: none;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.5;
+        margin: 8px 0 14px;
       }
-      #touchBomb:active {
-        background: rgba(255, 50, 50, 0.8);
-        box-shadow: 0 0 15px #f00;
+      .card li {
+        margin-bottom: 6px;
       }
-      .ai {
-        display: none;
+      .card .stats {
+        font-size: 15px;
+        line-height: 1.7;
+        margin-bottom: 12px;
+      }
+      .card button {
+        border: none;
+        border-radius: 12px;
+        padding: 12px 34px;
+        font-size: 17px;
+        font-weight: 800;
+        background: var(--accent);
+        color: #1b2433;
+        box-shadow: 0 4px 0 #c79a12;
+        cursor: pointer;
+      }
+      .card button:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #c79a12;
+      }
+      #banner {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 42%;
+        text-align: center;
+        font-size: 30px;
+        font-weight: 900;
+        color: #fff;
+        text-shadow: 0 3px 0 #000, 0 0 18px rgba(0, 0, 0, 0.6);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s;
+        z-index: 4;
+      }
+      #banner.show {
+        opacity: 1;
       }
     </style>
   </head>
   <body>
-    <!-- Audio -->
-    <audio
-      id="bgm"
-      src="https://cdn.jsdelivr.net/gh/Melyenn/pikachumatch@main/audio/music.mp3"
-      loop
-      preload="auto"
-    ></audio>
-    <audio id="boom" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/audio/explosion.mp3" preload="auto"></audio>
-    <audio id="newlv" src="https://cdn.jsdelivr.net/gh/Melyenn/pikachumatch@main/audio/lv.mp3" preload="auto"></audio>
-
-    <!-- Hidden Images (Preload) -->
-    <img id="playerImg" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/player.png" style="display: none" />
-    <img
-      id="aiplayer1Img"
-      src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/aiPlayer.png"
-      style="display: none"
-    />
-    <img
-      id="aiplayer2Img"
-      src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/aiPlayer1.png"
-      style="display: none"
-    />
-    <img
-      id="aiplayer3Img"
-      src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/aiPlayer2.png"
-      style="display: none"
-    />
-    <img id="wallImg" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/wall.png" style="display: none" />
-    <img id="blockImg" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/block.png" style="display: none" />
-    <img id="bombImg" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/bomb.png" style="display: none" />
-    <img id="fireImg" src="https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/img/fire.png" style="display: none" />
-
-    <div class="emulator-frame">
-      <div class="emulator-header">
-        <div>BOMB IT</div>
-        <p style="font-size: 12px; color: #888">4 Player Battle</p>
+    <div id="app">
+      <div id="hud">
+        <div class="chip"><small>Level</small><b id="level">1/5</b></div>
+        <div class="chip" id="timeChip"><small>Time</small><b id="time">60</b></div>
+        <div class="chip"><small>Lives</small><b id="lives">❤ 3</b></div>
+        <div class="chip"><small>Score</small><b id="score">0</b></div>
+        <button id="muteBtn" title="Sound on/off (M)">🔊</button>
       </div>
-      <div class="game-container">
-        <div id="touch-controls">
-          <div class="d-pad">
-            <div id="touchUp" class="touch-btn">↑</div>
-            <div id="touchLeft" class="touch-btn">←</div>
-            <div id="touchRight" class="touch-btn">→</div>
-            <div id="touchDown" class="touch-btn">↓</div>
-          </div>
-          <div id="touchBomb" class="touch-btn">💣</div>
-        </div>
-        <div id="ui">
-          Level: <span id="level">1</span> | Lives: <span id="lives">3</span> | Player: <span id="score">0</span> |
-          Time: <span id="time">0</span>s
-          <p class="ai">
-            AI1 Lives: <span id="ai1Lives">1</span> | AI2 Lives: <span id="ai2Lives">1</span> | AI3 Lives:
-            <span id="ai3Lives">1</span>
-          </p>
-          <p>| High: <span id="highScore">0</span></p>
-        </div>
-        <div id="deviceScreen" class="screen" style="display: block">
-          <h1>BOMB IT</h1>
-          <p>Are you playing on a phone or computer?</p>
-          <button onclick="selectDevice('phone')">Phone</button>
-          <button onclick="selectDevice('computer')">Computer</button>
-        </div>
-        <div id="startScreen" class="screen" style="display: none">
-          <h1>BOMB IT</h1>
-          <p>Arrow keys or D-pad to move</p>
-          <p>Space or bomb button to plant bomb</p>
-          <button onclick="startGame()">Play</button>
-        </div>
-        <div id="gameOverScreen" class="screen" style="display: none">
-          <h1 id="overText">GAME OVER</h1>
-          <p>Level: <span id="finalLevel">1</span></p>
-          <p>Player: <span id="finalScore">0</span></p>
-          <p>Time: <span id="time">0</span>s</p>
-          <p class="ai">
-            AI1 Lives: <span id="finalAI1">1</span> | AI2 Lives: <span id="finalAI2">1</span> | AI3 Lives:
-            <span id="finalAI3">1</span>
-          </p>
-          <p>High Score: <span id="finalHighScore">0</span></p>
-          <button onclick="restart()">Play Again</button>
-        </div>
+      <div id="enemies"></div>
+
+      <div id="boardWrap">
         <canvas id="gameCanvas"></canvas>
+        <div id="banner"></div>
+
+        <div class="screen show" id="startScreen">
+          <div class="card">
+            <h1>💣 BOMB IT</h1>
+            <ul>
+              <li>🎯 Defeat the 3 rival bombers to clear a level. Clear <b>5 levels</b> to win.</li>
+              <li>💥 Bombs blow up 2 tiles in each direction and break the bushes.</li>
+              <li>⏱ 60 seconds a level. You have 3 lives.</li>
+              <li>🎮 Arrows / WASD to move, Space to drop a bomb — or use the buttons.</li>
+            </ul>
+            <button id="playBtn">PLAY</button>
+            <p class="hint" style="margin-top: 10px">Best score: <span id="bestStart">0</span></p>
+          </div>
+        </div>
+
+        <div class="screen" id="endScreen">
+          <div class="card">
+            <h1 id="endTitle">GAME OVER</h1>
+            <div class="stats" id="endStats"></div>
+            <button id="againBtn">PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="controls">
+        <div class="dpad">
+          <button class="pad" id="up" data-dir="up">▲</button>
+          <button class="pad" id="left" data-dir="left">◀</button>
+          <button class="pad" id="down" data-dir="down">▼</button>
+          <button class="pad" id="right" data-dir="right">▶</button>
+        </div>
+        <button class="pad" id="bombBtn" title="Drop bomb (Space)">💣</button>
       </div>
     </div>
 
     <script>
+      // ---------- Settings ----------
       const COLS = 8,
         ROWS = 13,
-        TILE_SIZE = 60,
-        BASE_BOMB_TIMER = 120,
+        TILE = 60,
+        BASE_BOMB_TIMER = 120, // frames at 60 fps
         EXPLOSION_DURATION = 30,
-        EXPLOSION_RANGE = 2;
-      const canvas = document.getElementById("gameCanvas"),
-        ctx = canvas.getContext("2d");
-      canvas.width = COLS * TILE_SIZE;
-      canvas.height = ROWS * TILE_SIZE;
+        EXPLOSION_RANGE = 2,
+        LEVEL_TIME = 60,
+        MAX_LEVEL = 5,
+        START_LIVES = 3,
+        INVULNERABLE_SECONDS = 1.5,
+        MOVE_REPEAT_MS = 150;
 
-      let timeLeft = 60;
-      const timeDisplay = document.getElementById("time");
-      let grid,
-        player,
-        aiPlayers = [],
-        bombs,
-        explosions,
-        lives = 3,
-        score = 0,
-        gameState = "device",
-        level = 1;
-      let moveInterval = null;
-      let isPhone = false;
-      let boomAudio = null;
-      let newLevelAudio = null;
+      const ASSET = "https://cdn.jsdelivr.net/gh/Melyenn/bombit@main/";
+      const AI_COLORS = ["#ff9f1a", "#ff5fa2", "#3fa9ff"];
+      const AI_NAMES = ["Orange", "Pink", "Blue"];
+      const START_SPOTS = [
+        { x: COLS - 2, y: ROWS - 2 },
+        { x: COLS - 2, y: 1 },
+        { x: 1, y: ROWS - 2 },
+      ];
+
+      // ---------- Canvas and layout ----------
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = COLS * TILE;
+      canvas.height = ROWS * TILE;
+
+      // Size the board to the space left by the HUD and the controls, keeping its 8:13 shape.
+      function layout() {
+        const root = document.documentElement;
+        const btn = Math.max(44, Math.min(58, window.innerHeight * 0.07));
+        root.style.setProperty("--btn", btn + "px");
+        const reserved = 50 + 18 + btn * 1.7 + 52; // HUD, enemy row, controls, gaps and padding
+        const availH = window.innerHeight - reserved;
+        const availW = Math.min(window.innerWidth - 16, 440);
+        let w = availW;
+        let h = (w * ROWS) / COLS;
+        if (h > availH) {
+          h = Math.max(260, availH);
+          w = (h * COLS) / ROWS;
+        }
+        root.style.setProperty("--board-w", Math.max(w, 200) + "px");
+        root.style.setProperty("--ui-w", availW + "px");
+        root.style.setProperty("--board-h", h + "px");
+      }
+      window.addEventListener("resize", layout);
+      layout();
+
+      // ---------- Images ----------
+      const images = {};
+      for (const [key, file] of Object.entries({
+        player: "img/player.png",
+        ai0: "img/aiPlayer.png",
+        ai1: "img/aiPlayer1.png",
+        ai2: "img/aiPlayer2.png",
+        wall: "img/wall.png",
+        block: "img/block.png",
+        bomb: "img/bomb.png",
+        fire: "img/fire.png",
+      })) {
+        const img = new Image();
+        img.src = ASSET + file;
+        images[key] = img;
+      }
+      const ready = (img) => img && img.complete && img.naturalWidth > 0;
+
+      // ---------- Sound ----------
+      const bgm = new Audio("https://cdn.jsdelivr.net/gh/Melyenn/pikachumatch@main/audio/music.mp3");
+      bgm.loop = true;
+      bgm.volume = 0.35;
+      const boomSound = new Audio(ASSET + "audio/explosion.mp3");
+      const levelSound = new Audio("https://cdn.jsdelivr.net/gh/Melyenn/pikachumatch@main/audio/lv.mp3");
+      let muted = false;
+      function play(sound) {
+        if (muted) return;
+        try {
+          sound.currentTime = 0;
+          sound.play().catch(() => {});
+        } catch (e) {}
+      }
+      function setMuted(m) {
+        muted = m;
+        document.getElementById("muteBtn").textContent = m ? "🔇" : "🔊";
+        if (m) bgm.pause();
+        else if (state === "playing") bgm.play().catch(() => {});
+      }
+
+      // ---------- Game state ----------
+      let grid, player, ais, bombs, explosions;
+      let lives, score, level, timeLeft;
+      let state = "start"; // start | playing | over
+      let best = Number(localStorage.getItem("bombit-best") || localStorage.getItem("highScore") || 0);
       let lastTime = performance.now();
+      let bannerTimer = null;
+      document.getElementById("bestStart").textContent = best;
 
-      // Ensure initial screen states
-      document.getElementById("deviceScreen").style.display = "block";
-      document.getElementById("startScreen").style.display = "none";
-      document.getElementById("gameOverScreen").style.display = "none";
-      document.getElementById("touch-controls").style.display = "none";
-
-      // Preload audio
-      function preloadAudio() {
-        boomAudio = document.getElementById("boom");
-        boomAudio.load();
-        boomAudio.oncanplaythrough = () => {
-          boomAudio.isReady = true;
-        };
-        boomAudio.onerror = () => {
-          console.warn("Failed to load explosion audio");
-          boomAudio.isReady = false;
-        };
-
-        newLevelAudio = document.getElementById("newlv");
-        newLevelAudio.load();
-        newLevelAudio.oncanplaythrough = () => {
-          newLevelAudio.isReady = true;
-        };
-        newLevelAudio.onerror = () => {
-          console.warn("Failed to load new level audio");
-          newLevelAudio.isReady = false;
-        };
-      }
-
-      function playExplosionSound() {
-        if (boomAudio && boomAudio.isReady) {
-          boomAudio.currentTime = 0;
-          boomAudio.play().catch((e) => console.warn("Explosion sound failed to play:", e));
-        }
-      }
-
-      function playNewLevelSound() {
-        if (newLevelAudio && newLevelAudio.isReady) {
-          const bgm = document.getElementById("bgm");
-          bgm.pause();
-          newLevelAudio.currentTime = 0;
-          newLevelAudio.play().catch((e) => console.warn("New level sound failed to play:", e));
-          newLevelAudio.onended = () => {
-            bgm.play().catch((e) => console.error("Background music failed to resume:", e));
-          };
-        }
-      }
-
-      function cellFree(x, y) {
-        return grid[y] && grid[y][x] === 0 && !bombAt(x, y) && !playerAt(x, y);
-      }
       function bombAt(x, y) {
         return bombs.some((b) => b.x === x && b.y === y);
       }
       function explosionAt(x, y) {
-        return explosions.some((ex) => ex.x === x && ex.y === y);
+        return explosions.some((e) => e.x === x && e.y === y);
       }
-      function playerAt(x, y) {
+      function someoneAt(x, y) {
         if (player.x === x && player.y === y) return true;
-        return aiPlayers.some((ai) => ai.alives && ai.x === x && ai.y === y);
+        return ais.some((ai) => ai.alive && ai.x === x && ai.y === y);
+      }
+      function cellFree(x, y) {
+        return x >= 0 && x < COLS && y >= 0 && y < ROWS && grid[y][x] === 0 && !bombAt(x, y) && !someoneAt(x, y);
       }
 
+      // 1 = wall (never breaks), 2 = bush (a bomb breaks it), 0 = floor.
       function buildLevel() {
         grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-        const blockDensity = Math.min(0.4 + (level - 1) * 0.05, 0.7);
+        const density = Math.min(0.4 + (level - 1) * 0.05, 0.7);
         for (let y = 0; y < ROWS; y++) {
           for (let x = 0; x < COLS; x++) {
-            if (y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1 || (x % 2 === 0 && y % 2 === 0)) {
-              grid[y][x] = 1;
-            } else if (Math.random() < blockDensity) grid[y][x] = 2;
+            if (y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1 || (x % 2 === 0 && y % 2 === 0)) grid[y][x] = 1;
+            else if (Math.random() < density) grid[y][x] = 2;
           }
         }
-        grid[1][1] = grid[1][2] = grid[2][1] = 0;
-        grid[ROWS - 2][COLS - 2] = grid[ROWS - 2][COLS - 3] = grid[ROWS - 3][COLS - 2] = 0;
-        grid[1][COLS - 2] = grid[1][COLS - 3] = grid[2][COLS - 2] = 0;
-        grid[ROWS - 2][1] = grid[ROWS - 2][2] = grid[ROWS - 3][1] = 0;
-
-        const playerPositions = [
-          { x: 1, y: 1 },
-          { x: COLS - 2, y: ROWS - 2 },
-          { x: COLS - 2, y: 1 },
-          { x: 1, y: ROWS - 2 },
-        ];
-        playerPositions.forEach((pos, index) => {
-          if (grid[pos.y][pos.x] !== 0) {
-            console.warn(
-              `Invalid grid state: Position (${pos.x}, ${pos.y}) for ${index === 0 ? "player" : `AI${index}`} is ${grid[pos.y][pos.x]}`,
-            );
-          }
-        });
+        // Keep every corner open so nobody starts boxed in.
+        for (const [cx, cy, dx, dy] of [
+          [1, 1, 1, 1],
+          [COLS - 2, ROWS - 2, -1, -1],
+          [COLS - 2, 1, -1, 1],
+          [1, ROWS - 2, 1, -1],
+        ]) {
+          grid[cy][cx] = grid[cy][cx + dx] = grid[cy + dy][cx] = 0;
+        }
       }
 
-      function initPlayer() {
-        player = { x: 1, y: 1 };
-        const aiMoveSpeed = Math.max(10, 15 - level);
+      function placePeople() {
+        player = { x: 1, y: 1, invulnerable: 0 };
         const aiLives = Math.min(level, 3);
-        aiPlayers = [
-          { x: COLS - 2, y: ROWS - 2, moveTimer: 0, bombTimer: 0, target: null, id: 0, alive: true, lives: aiLives },
-          { x: COLS - 2, y: 1, moveTimer: 0, bombTimer: 0, target: null, id: 1, alive: true, lives: aiLives },
-          { x: 1, y: ROWS - 2, moveTimer: 0, bombTimer: 0, target: null, id: 2, alive: true, lives: aiLives },
-        ];
+        ais = START_SPOTS.map((spot, id) => ({ id, ...spot, moveTimer: 20 + id * 10, bombTimer: 60, alive: true, lives: aiLives, respawn: 0 }));
       }
 
-      function placeBomb(playerObj, aiId = -1) {
-        if (bombAt(playerObj.x, playerObj.y)) return;
-        const bombTimer = Math.max(80, BASE_BOMB_TIMER - (level - 1) * 5);
-        bombs.push({ x: playerObj.x, y: playerObj.y, timer: bombTimer, owner: aiId >= 0 ? aiId : "player" });
-      }
-
-      function checkWin() {
-        return aiPlayers.every((ai) => ai.lives <= 0);
-      }
-
-      function levelUp() {
-        timeLeft = 60;
-        level++;
+      function startLevel() {
+        timeLeft = LEVEL_TIME;
         bombs = [];
         explosions = [];
         buildLevel();
-        initPlayer();
-        document.getElementById("level").textContent = level;
-        document.getElementById("ai1Lives").textContent = aiPlayers[0].lives;
-        document.getElementById("ai2Lives").textContent = aiPlayers[1].lives;
-        document.getElementById("ai3Lives").textContent = aiPlayers[2].lives;
-        playNewLevelSound();
-      }
-
-      function triggerExplosion(bomb) {
-        const cells = [{ x: bomb.x, y: bomb.y }];
-        const dirs = [
-          { dx: 1, dy: 0 },
-          { dx: -1, dy: 0 },
-          { dx: 0, dy: 1 },
-          { dx: 0, dy: -1 },
-        ];
-        for (const { dx, dy } of dirs) {
-          for (let i = 1; i <= EXPLOSION_RANGE; i++) {
-            const nx = bomb.x + dx * i,
-              ny = bomb.y + dy * i;
-            if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || grid[ny][nx] === 1) break;
-            cells.push({ x: nx, y: ny });
-            if (grid[ny][nx] === 2) {
-              grid[ny][nx] = 0;
-              score += 10;
-              break;
-            }
-          }
-        }
-        aiPlayers.forEach((ai) => {
-          if (ai.alive && ai.lives > 0 && cells.some((cell) => cell.x === ai.x && cell.y === ai.y)) {
-            if (bomb.owner === "player") {
-              score += 50;
-            }
-          }
-        });
-        explosions.push(...cells.map((c) => ({ ...c, timer: EXPLOSION_DURATION })));
-      }
-
-      function isSafePath(x, y) {
-        for (const bomb of bombs) {
-          const dist = Math.abs(bomb.x - x) + Math.abs(bomb.y - y);
-          if (dist <= EXPLOSION_RANGE && bomb.timer < 60) {
-            return false;
-          }
-        }
-        if (explosionAt(x, y)) return false;
-        return true;
-      }
-
-      function getValidMoves(x, y) {
-        const moves = [];
-        const dirs = [
-          { dx: 0, dy: 0 },
-          { dx: 1, dy: 0 },
-          { dx: -1, dy: 0 },
-          { dx: 0, dy: 1 },
-          { dx: 0, dy: -1 },
-        ];
-        for (const { dx, dy } of dirs) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && cellFree(nx, ny)) {
-            moves.push({ x: nx, y: ny });
-          }
-        }
-        return moves;
-      }
-
-      function updateAI(deltaTime) {
-        if (gameState !== "playing") return;
-
-        const aiMoveSpeed = Math.max(10, 15 - level);
-        aiPlayers.forEach((ai, index) => {
-          if (!ai.alive || ai.lives <= 0) return;
-
-          ai.moveTimer -= deltaTime * 60;
-          ai.bombTimer -= deltaTime * 60;
-
-          if (ai.moveTimer <= 0) {
-            ai.moveTimer = aiMoveSpeed + Math.random() * 10 + index * 3;
-            let shouldEscape = false;
-            for (const bomb of bombs) {
-              const dist = Math.abs(bomb.x - ai.x) + Math.abs(bomb.y - ai.y);
-              if (dist <= EXPLOSION_RANGE && bomb.timer < 80) {
-                shouldEscape = true;
-                break;
-              }
-            }
-
-            if (shouldEscape) {
-              const validMoves = getValidMoves(ai.x, ai.y);
-              const safeMoves = validMoves.filter((move) => isSafePath(move.x, move.y));
-              if (safeMoves.length > 0) {
-                const move = safeMoves[Math.floor(Math.random() * safeMoves.length)];
-                ai.x = move.x;
-                ai.y = move.y;
-                ai.target = null;
-              }
-            } else {
-              ai.target = { x: player.x, y: player.y };
-
-              if (ai.target) {
-                const dx = ai.target.x - ai.x;
-                const dy = ai.target.y - ai.y;
-                const distToPlayer = Math.abs(dx) + Math.abs(dy);
-
-                if (distToPlayer <= 2 && ai.bombTimer <= 0 && isSafePath(ai.x, ai.y)) {
-                  placeBomb(ai, ai.id);
-                  ai.bombTimer = 50 + Math.random() * 30;
-                  const validMoves = getValidMoves(ai.x, ai.y);
-                  const safeMoves = validMoves.filter((move) => isSafePath(move.x, move.y));
-                  if (safeMoves.length > 0) {
-                    const move = safeMoves[Math.floor(Math.random() * safeMoves.length)];
-                    ai.x = move.x;
-                    ai.y = move.y;
-                  }
-                } else {
-                  let newX = ai.x,
-                    newY = ai.y;
-
-                  if (Math.random() < 0.8) {
-                    if (Math.abs(dx) > Math.abs(dy)) {
-                      newX += dx > 0 ? 1 : -1;
-                    } else if (dy !== 0) {
-                      newY += dy > 0 ? 1 : -1;
-                    }
-                  } else {
-                    const dirs = [
-                      { dx: 1, dy: 0 },
-                      { dx: -1, dy: 0 },
-                      { dx: 0, dy: 1 },
-                      { dx: 0, dy: -1 },
-                    ];
-                    const randomDir = dirs[Math.floor(Math.random() * dirs.length)];
-                    newX += randomDir.dx;
-                    newY += randomDir.dy;
-                  }
-
-                  if (
-                    newX >= 0 &&
-                    newX < COLS &&
-                    newY >= 0 &&
-                    newY < ROWS &&
-                    cellFree(newX, newY) &&
-                    isSafePath(newX, newY)
-                  ) {
-                    ai.x = newX;
-                    ai.y = newY;
-                  }
-                }
-              }
-            }
-          }
-        });
-      }
-
-      function tickBombs(deltaTime) {
-        for (const bomb of bombs) {
-          bomb.timer -= deltaTime * 60;
-          if (bomb.timer <= 0) triggerExplosion(bomb);
-        }
-        bombs = bombs.filter((b) => b.timer > 0);
-      }
-
-      function tickExplosions(deltaTime) {
-        explosions.forEach((ex) => (ex.timer -= deltaTime * 60));
-        explosions = explosions.filter((ex) => ex.timer > 0);
-        if (checkWin()) {
-          levelUp();
-        }
-      }
-
-      function update(deltaTime) {
-        if (gameState !== "playing") return;
-
-        timeLeft -= deltaTime;
-        timeDisplay.textContent = Math.max(0, Math.floor(timeLeft));
-        if (timeLeft <= 0) {
-          endGame(false);
-        }
-
-        updateAI(deltaTime);
-        tickBombs(deltaTime);
-        tickExplosions(deltaTime);
-
-        if (explosionAt(player.x, player.y)) {
-          playExplosionSound();
-          if (lives <= 0) endGame(false);
-          else {
-            player.x = 1;
-            player.y = 1;
-            lives--;
-          }
-        }
-
-        aiPlayers.forEach((ai, index) => {
-          if (ai.alive && ai.lives > 0 && explosionAt(ai.x, ai.y)) {
-            ai.lives--;
-            ai.alive = false;
-            if (ai.lives > 0) {
-              setTimeout(() => {
-                if (gameState === "playing") {
-                  ai.alive = true;
-                  switch (index) {
-                    case 0:
-                      ai.x = COLS - 2;
-                      ai.y = ROWS - 2;
-                      break;
-                    case 1:
-                      ai.x = COLS - 2;
-                      ai.y = 1;
-                      break;
-                    case 2:
-                      ai.x = 1;
-                      ai.y = ROWS - 2;
-                      break;
-                  }
-                }
-              }, 3000);
-            }
-          }
-        });
-
-        document.getElementById("lives").textContent = lives;
-        document.getElementById("score").textContent = score;
-        document.getElementById("ai1Lives").textContent = aiPlayers[0].lives;
-        document.getElementById("ai2Lives").textContent = aiPlayers[1].lives;
-        document.getElementById("ai3Lives").textContent = aiPlayers[2].lives;
-        document.getElementById("level").textContent = level;
-        document.getElementById("highScore").textContent = Math.max(score, localStorage.getItem("highScore") || 0);
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const playerImg = document.getElementById("playerImg");
-        const wallImg = document.getElementById("wallImg");
-        const blockImg = document.getElementById("blockImg");
-        const bombImg = document.getElementById("bombImg");
-        const fireImg = document.getElementById("fireImg");
-
-        for (let y = 0; y < ROWS; y++) {
-          for (let x = 0; x < COLS; x++) {
-            const cell = grid[y][x];
-            if (cell === 1) {
-              if (wallImg.complete && wallImg.naturalWidth !== 0) {
-                ctx.drawImage(wallImg, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-              } else {
-                ctx.fillStyle = "#666";
-                ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                console.warn("wall.png failed to load, using fallback color");
-              }
-            } else if (cell === 2) {
-              if (blockImg.complete) {
-                ctx.drawImage(blockImg, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-              } else {
-                ctx.fillStyle = "#8B4513";
-                ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-              }
-            } else {
-              ctx.fillStyle = "#000";
-              ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-            }
-          }
-        }
-
-        bombs.forEach((b) => {
-          if (bombImg.complete) {
-            ctx.drawImage(bombImg, b.x * TILE_SIZE, b.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-          } else {
-            ctx.fillStyle = "#ff0000";
-            ctx.fillRect(b.x * TILE_SIZE, b.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-          }
-        });
-
-        explosions.forEach((ex) => {
-          if (fireImg.complete) {
-            ctx.drawImage(fireImg, ex.x * TILE_SIZE, ex.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-          } else {
-            ctx.fillStyle = "#ff6600";
-            ctx.fillRect(ex.x * TILE_SIZE, ex.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-          }
-        });
-
-        if (playerImg.complete) {
-          ctx.drawImage(playerImg, player.x * TILE_SIZE, player.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-        } else {
-          ctx.fillStyle = "#00ff00";
-          ctx.fillRect(player.x * TILE_SIZE, player.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-        }
-
-        const aiColors = ["#ff0000", "#ffff00", "#ff00ff"];
-        aiPlayers.forEach((ai, index) => {
-          if (ai.alive && ai.lives > 0) {
-            if (playerImg.complete) {
-              ctx.globalAlpha = 0.7;
-              ctx.fillRect(ai.x * TILE_SIZE, ai.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-              ctx.globalAlpha = 1.0;
-              if (index == 0)
-                ctx.drawImage(
-                  document.getElementById("aiplayer1Img"),
-                  ai.x * TILE_SIZE,
-                  ai.y * TILE_SIZE,
-                  TILE_SIZE,
-                  TILE_SIZE,
-                );
-              else if (index == 1)
-                ctx.drawImage(
-                  document.getElementById("aiplayer2Img"),
-                  ai.x * TILE_SIZE,
-                  ai.y * TILE_SIZE,
-                  TILE_SIZE,
-                  TILE_SIZE,
-                );
-              else if (index == 2)
-                ctx.drawImage(
-                  document.getElementById("aiplayer3Img"),
-                  ai.x * TILE_SIZE,
-                  ai.y * TILE_SIZE,
-                  TILE_SIZE,
-                  TILE_SIZE,
-                );
-            } else {
-              ctx.fillStyle = aiColors[index];
-              ctx.fillRect(ai.x * TILE_SIZE, ai.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-            }
-          }
-        });
-      }
-
-      function loop() {
-        const currentTime = performance.now();
-        const deltaTime = (currentTime - lastTime) / 1000; // Convert to seconds
-        lastTime = currentTime;
-
-        if (gameState === "playing") {
-          update(deltaTime);
-          draw();
-        }
-        requestAnimationFrame(loop);
-      }
-
-      // Touch controls
-      const touchUp = document.getElementById("touchUp");
-      const touchDown = document.getElementById("touchDown");
-      const touchLeft = document.getElementById("touchLeft");
-      const touchRight = document.getElementById("touchRight");
-      const touchBomb = document.getElementById("touchBomb");
-
-      function startMove(direction) {
-        if (gameState !== "playing") return;
-        clearInterval(moveInterval);
-        moveInterval = setInterval(() => {
-          if (gameState !== "playing") {
-            clearInterval(moveInterval);
-            return;
-          }
-          let nx = player.x,
-            ny = player.y;
-          switch (direction) {
-            case "up":
-              ny--;
-              break;
-            case "down":
-              ny++;
-              break;
-            case "left":
-              nx--;
-              break;
-            case "right":
-              nx++;
-              break;
-          }
-          if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && cellFree(nx, ny)) {
-            player.x = nx;
-            player.y = ny;
-          }
-        }, 50);
-      }
-
-      function stopMove() {
-        clearInterval(moveInterval);
-      }
-
-      function handleTouchStart(e, direction) {
-        e.preventDefault();
-        startMove(direction);
-      }
-
-      function handleTouchBomb(e) {
-        e.preventDefault();
-        if (gameState !== "playing") return;
-        placeBomb(player, -1);
-      }
-
-      touchUp.addEventListener("touchstart", (e) => handleTouchStart(e, "up"));
-      touchUp.addEventListener("touchend", stopMove);
-      touchUp.addEventListener("touchcancel", stopMove);
-
-      touchDown.addEventListener("touchstart", (e) => handleTouchStart(e, "down"));
-      touchDown.addEventListener("touchend", stopMove);
-      touchDown.addEventListener("touchcancel", stopMove);
-
-      touchLeft.addEventListener("touchstart", (e) => handleTouchStart(e, "left"));
-      touchLeft.addEventListener("touchend", stopMove);
-      touchLeft.addEventListener("touchcancel", stopMove);
-
-      touchRight.addEventListener("touchstart", (e) => handleTouchStart(e, "right"));
-      touchRight.addEventListener("touchend", stopMove);
-      touchRight.addEventListener("touchcancel", stopMove);
-
-      touchBomb.addEventListener("touchstart", handleTouchBomb);
-      touchBomb.addEventListener("touchend", (e) => e.preventDefault());
-      touchBomb.addEventListener("touchcancel", (e) => e.preventDefault());
-
-      document.addEventListener("keydown", (e) => {
-        if (gameState === "start" && e.key === "Enter") return startGame();
-        if (gameState !== "playing") return;
-        let nx = player.x,
-          ny = player.y;
-        switch (e.key) {
-          case "ArrowLeft":
-            nx--;
-            break;
-          case "ArrowRight":
-            nx++;
-            break;
-          case "ArrowUp":
-            ny--;
-            break;
-          case "ArrowDown":
-            ny++;
-            break;
-          case " ":
-            placeBomb(player, -1);
-            return;
-          default:
-            return;
-        }
-        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && cellFree(nx, ny)) {
-          player.x = nx;
-          player.y = ny;
-        }
-      });
-
-      function selectDevice(device) {
-        isPhone = device === "phone";
-        document.getElementById("deviceScreen").style.display = "none";
-        document.getElementById("startScreen").style.display = "block";
-        gameState = "start";
-      }
-
-      function startTimer() {
-        timeLeft = 60;
-        timeDisplay.textContent = timeLeft;
+        placePeople();
+        showBanner(`LEVEL ${level}`);
       }
 
       function startGame() {
-        startTimer();
+        lives = START_LIVES;
         score = 0;
-        lives = 3;
         level = 1;
-        bombs = [];
-        explosions = [];
-        buildLevel();
-        initPlayer();
-        document.getElementById("startScreen").style.display = "none";
-        document.getElementById("gameOverScreen").style.display = "none";
-        if (isPhone) {
-          document.getElementById("touch-controls").style.display = "flex";
+        startLevel();
+        state = "playing";
+        document.getElementById("startScreen").classList.remove("show");
+        document.getElementById("endScreen").classList.remove("show");
+        if (!muted) {
+          bgm.currentTime = 3;
+          bgm.play().catch(() => {});
         }
-        document.getElementById("level").textContent = level;
-        document.getElementById("ai1Lives").textContent = aiPlayers[0].lives;
-        document.getElementById("ai2Lives").textContent = aiPlayers[1].lives;
-        document.getElementById("ai3Lives").textContent = aiPlayers[2].lives;
-        gameState = "playing";
-        const bgm = document.getElementById("bgm");
-        bgm.currentTime = 3;
-        bgm.play().catch((e) => console.error("Background music failed:", e));
-        window.FarcadeSDK?.singlePlayer.actions.ready();
+        lastTime = performance.now();
       }
 
-      function endGame(isWin) {
-        gameState = "gameover";
-        document.getElementById("touch-controls").style.display = "none";
-        const highScore = localStorage.getItem("highScore") || 0;
-        if (score > highScore) localStorage.setItem("highScore", score);
-        document.getElementById("finalLevel").textContent = level;
-        document.getElementById("finalScore").textContent = score;
-        document.getElementById("finalAI1").textContent = aiPlayers[0].lives;
-        document.getElementById("finalAI2").textContent = aiPlayers[1].lives;
-        document.getElementById("finalAI3").textContent = aiPlayers[2].lives;
-        document.getElementById("finalHighScore").textContent = Math.max(score, highScore);
-        document.getElementById("overText").textContent = isWin ? "YOU WIN!" : "GAME OVER";
-        document.getElementById("gameOverScreen").style.display = "block";
-        document.getElementById("bgm").pause();
-        window.FarcadeSDK?.singlePlayer.actions.gameOver({ score });
-      }
-
-      function restart() {
-        if (gameState !== "gameover") return;
-        document.getElementById("gameOverScreen").style.display = "none";
-        document.getElementById("deviceScreen").style.display = "block";
-        document.getElementById("startScreen").style.display = "none";
-        document.getElementById("touch-controls").style.display = "none";
-        gameState = "device";
-      }
-
-      function resizeCanvas() {
-        const container = document.querySelector(".game-container");
-        const rect = container.getBoundingClientRect();
-        const aspectRatio = 8 / 13;
-        let width = rect.width;
-        let height = width / aspectRatio;
-
-        if (height > rect.height) {
-          height = rect.height;
-          width = height * aspectRatio;
+      function endGame(won) {
+        state = "over";
+        stopMove();
+        bgm.pause();
+        if (score > best) {
+          best = score;
+          localStorage.setItem("bombit-best", String(best));
         }
-
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
+        const title = document.getElementById("endTitle");
+        title.textContent = won ? "YOU WIN! 🏆" : "GAME OVER";
+        title.className = won ? "win" : "lose";
+        const reason = won ? "You cleared all 5 levels!" : timeLeft <= 0 ? "Time ran out." : "You ran out of lives.";
+        document.getElementById("endStats").innerHTML = `${reason}<br>Level <b>${level}/${MAX_LEVEL}</b> · Score <b>${score}</b><br>Best <b>${best}</b>`;
+        document.getElementById("endScreen").classList.add("show");
+        try {
+          window.FarcadeSDK?.singlePlayer.actions.gameOver({ score });
+        } catch (e) {}
       }
 
-      function loadSprites(callback) {
-        const ids = [
-          "playerImg",
-          "wallImg",
-          "blockImg",
-          "bombImg",
-          "fireImg",
-          "aiplayer1Img",
-          "aiplayer2Img",
-          "aiplayer3Img",
-        ];
-        let loaded = 0;
-        ids.forEach((id) => {
-          const img = document.getElementById(id);
-          img.onerror = () => {
-            console.error(`Failed to load image: ${id}`);
-            if (++loaded === ids.length) callback();
-          };
-          if (img.complete && img.naturalWidth !== 0) {
-            if (++loaded === ids.length) callback();
-          } else {
-            img.onload = () => {
-              if (++loaded === ids.length) callback();
-            };
+      function showBanner(text) {
+        const el = document.getElementById("banner");
+        el.textContent = text;
+        el.classList.add("show");
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => el.classList.remove("show"), 1200);
+      }
+
+      // ---------- Bombs ----------
+      function placeBomb(who, owner) {
+        if (bombAt(who.x, who.y)) return;
+        const timer = Math.max(80, BASE_BOMB_TIMER - (level - 1) * 5);
+        bombs.push({ x: who.x, y: who.y, timer, total: timer, owner });
+      }
+
+      function explode(bomb) {
+        const cells = [{ x: bomb.x, y: bomb.y }];
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          for (let i = 1; i <= EXPLOSION_RANGE; i++) {
+            const nx = bomb.x + dx * i,
+              ny = bomb.y + dy * i;
+            if (grid[ny]?.[nx] === undefined || grid[ny][nx] === 1) break;
+            cells.push({ x: nx, y: ny });
+            if (grid[ny][nx] === 2) {
+              grid[ny][nx] = 0;
+              if (bomb.owner === "player") score += 10;
+              break;
+            }
           }
+        }
+        // A bomb caught in the blast goes off at once.
+        for (const other of bombs) {
+          if (other !== bomb && other.timer > 1 && cells.some((c) => c.x === other.x && c.y === other.y)) other.timer = 1;
+        }
+        explosions.push(...cells.map((c) => ({ ...c, timer: EXPLOSION_DURATION, owner: bomb.owner })));
+        play(boomSound);
+      }
+
+      // ---------- AI ----------
+      function dangerous(x, y) {
+        if (explosionAt(x, y)) return true;
+        return bombs.some((b) => {
+          if (b.timer > 70) return false;
+          if (b.x === x) return Math.abs(b.y - y) <= EXPLOSION_RANGE;
+          if (b.y === y) return Math.abs(b.x - x) <= EXPLOSION_RANGE;
+          return false;
         });
       }
 
-      window.addEventListener("resize", resizeCanvas);
-      resizeCanvas();
-      preloadAudio();
+      function neighbours(x, y) {
+        return [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]
+          .map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
+          .filter((c) => cellFree(c.x, c.y));
+      }
 
-      loadSprites(() => {
-        requestAnimationFrame(loop);
-      });
+      function updateAI(dt) {
+        const speed = Math.max(10, 16 - level);
+        for (const ai of ais) {
+          if (ai.lives <= 0) continue;
+          if (!ai.alive) {
+            ai.respawn -= dt;
+            if (ai.respawn <= 0) {
+              const spot = START_SPOTS[ai.id];
+              ai.x = spot.x;
+              ai.y = spot.y;
+              ai.alive = true;
+            }
+            continue;
+          }
+          ai.moveTimer -= dt * 60;
+          ai.bombTimer -= dt * 60;
+          if (ai.moveTimer > 0) continue;
+          ai.moveTimer = speed + Math.random() * 10 + ai.id * 3;
 
-      window.FarcadeSDK?.on?.("play_again", () => {
-        document.getElementById("gameOverScreen").style.display = "none";
-        document.getElementById("deviceScreen").style.display = "block";
-        document.getElementById("startScreen").style.display = "none";
-        document.getElementById("touch-controls").style.display = "none";
-        gameState = "device";
-      });
-
-      window.FarcadeSDK?.on?.("toggle_mute", () => {
-        const bgm = document.getElementById("bgm");
-        if (bgm) bgm.muted = !bgm.muted;
-        if (boomAudio) boomAudio.muted = !boomAudio.muted;
-        if (newLevelAudio) newLevelAudio.muted = !newLevelAudio.muted;
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "m" || e.key === "M") {
-          const bgm = document.getElementById("bgm");
-          if (bgm) bgm.muted = !bgm.muted;
-          if (boomAudio) boomAudio.muted = !boomAudio.muted;
-          if (newLevelAudio) newLevelAudio.muted = !newLevelAudio.muted;
+          const options = neighbours(ai.x, ai.y);
+          if (dangerous(ai.x, ai.y)) {
+            const safe = options.filter((c) => !dangerous(c.x, c.y));
+            const move = (safe.length ? safe : options)[Math.floor(Math.random() * (safe.length || options.length))];
+            if (move) Object.assign(ai, { x: move.x, y: move.y });
+            continue;
+          }
+          const dx = player.x - ai.x,
+            dy = player.y - ai.y;
+          if (Math.abs(dx) + Math.abs(dy) <= 2 && ai.bombTimer <= 0 && options.some((c) => !dangerous(c.x, c.y))) {
+            placeBomb(ai, ai.id);
+            ai.bombTimer = 50 + Math.random() * 30;
+            continue;
+          }
+          let next = null;
+          if (Math.random() < 0.8) {
+            const step = Math.abs(dx) > Math.abs(dy) ? { x: ai.x + Math.sign(dx), y: ai.y } : { x: ai.x, y: ai.y + Math.sign(dy) };
+            if (options.some((c) => c.x === step.x && c.y === step.y)) next = step;
+          }
+          if (!next && options.length) next = options[Math.floor(Math.random() * options.length)];
+          if (next && !dangerous(next.x, next.y)) Object.assign(ai, { x: next.x, y: next.y });
         }
+      }
+
+      // ---------- Update ----------
+      function update(dt) {
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          endGame(false);
+          return;
+        }
+        player.invulnerable = Math.max(0, player.invulnerable - dt);
+
+        updateAI(dt);
+
+        for (const b of bombs) b.timer -= dt * 60;
+        const going = bombs.filter((b) => b.timer <= 0);
+        bombs = bombs.filter((b) => b.timer > 0);
+        going.forEach(explode);
+        explosions.forEach((e) => (e.timer -= dt * 60));
+        explosions = explosions.filter((e) => e.timer > 0);
+
+        // The player is hit once, then blinks safe for a moment back at the start.
+        if (player.invulnerable === 0 && explosionAt(player.x, player.y)) {
+          lives--;
+          if (lives <= 0) {
+            lives = 0;
+            renderHud();
+            endGame(false);
+            return;
+          }
+          player.x = 1;
+          player.y = 1;
+          player.invulnerable = INVULNERABLE_SECONDS;
+          showBanner("OUCH!");
+        }
+
+        for (const ai of ais) {
+          if (ai.alive && ai.lives > 0) {
+            const hit = explosions.find((e) => e.x === ai.x && e.y === ai.y);
+            if (!hit) continue;
+            ai.lives--;
+            ai.alive = false;
+            ai.respawn = 3;
+            if (hit.owner === "player") score += 50;
+          }
+        }
+
+        if (ais.every((ai) => ai.lives <= 0)) {
+          score += Math.ceil(timeLeft) * 2; // time bonus
+          if (level >= MAX_LEVEL) {
+            renderHud();
+            endGame(true);
+            return;
+          }
+          level++;
+          play(levelSound);
+          startLevel();
+        }
+        renderHud();
+      }
+
+      function renderHud() {
+        document.getElementById("level").textContent = `${level}/${MAX_LEVEL}`;
+        document.getElementById("time").textContent = Math.ceil(timeLeft);
+        document.getElementById("timeChip").classList.toggle("low", timeLeft <= 10);
+        document.getElementById("lives").textContent = "❤ " + Math.max(0, lives);
+        document.getElementById("score").textContent = score;
+        document.getElementById("enemies").innerHTML = ais
+          .map(
+            (ai, i) =>
+              `<span class="enemy ${ai.lives <= 0 ? "out" : ""}"><i style="background:${AI_COLORS[i]}"></i>${AI_NAMES[i]} ${"●".repeat(Math.max(0, ai.lives))}</span>`,
+          )
+          .join("");
+      }
+
+      // ---------- Drawing ----------
+      function drawSprite(img, x, y, pad = 0, fallback = "#888") {
+        if (ready(img)) ctx.drawImage(img, x * TILE + pad, y * TILE + pad, TILE - pad * 2, TILE - pad * 2);
+        else {
+          ctx.fillStyle = fallback;
+          ctx.fillRect(x * TILE + pad, y * TILE + pad, TILE - pad * 2, TILE - pad * 2);
+        }
+      }
+
+      function ring(x, y, color) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.ellipse(x * TILE + TILE / 2, y * TILE + TILE * 0.82, TILE * 0.38, TILE * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x * TILE + 3, y * TILE + 3, TILE - 6, TILE - 6);
+      }
+
+      function draw(now) {
+        // Floor: a soft two-tone grass checker, so every tile reads clearly.
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            ctx.fillStyle = (x + y) % 2 ? "#a8d672" : "#b6df82";
+            ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+            if (grid[y][x] === 1) drawSprite(images.wall, x, y, 0, "#c0533a");
+            else if (grid[y][x] === 2) drawSprite(images.block, x, y, 4, "#4caf74");
+          }
+        }
+
+        // Bombs pulse faster as they are about to blow.
+        for (const b of bombs) {
+          const left = b.timer / b.total;
+          const pulse = 1 + Math.sin(now / (60 + left * 140)) * 0.08;
+          const size = TILE * 0.8 * pulse;
+          const cx = b.x * TILE + TILE / 2,
+            cy = b.y * TILE + TILE / 2;
+          if (left < 0.35) {
+            ctx.fillStyle = "rgba(255,60,60,0.35)";
+            ctx.fillRect(b.x * TILE, b.y * TILE, TILE, TILE);
+          }
+          if (ready(images.bomb)) ctx.drawImage(images.bomb, cx - size / 2, cy - size / 2, size, size);
+          else {
+            ctx.fillStyle = "#222";
+            ctx.beginPath();
+            ctx.arc(cx, cy, size / 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        for (const e of explosions) {
+          ctx.globalAlpha = Math.min(1, e.timer / 12);
+          drawSprite(images.fire, e.x, e.y, 0, "#ff7a1a");
+        }
+        ctx.globalAlpha = 1;
+
+        ais.forEach((ai, i) => {
+          if (!ai.alive || ai.lives <= 0) return;
+          ring(ai.x, ai.y, AI_COLORS[i]);
+          drawSprite(images["ai" + i], ai.x, ai.y, 6, AI_COLORS[i]);
+        });
+
+        // The player blinks while safe after a hit.
+        if (!(player.invulnerable > 0 && Math.floor(now / 100) % 2 === 0)) {
+          ring(player.x, player.y, "#2bd94a");
+          drawSprite(images.player, player.x, player.y, 7, "#b6ff00");
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        if (state === "playing") update(dt);
+        if (grid) draw(now);
+        requestAnimationFrame(loop);
+      }
+
+      // ---------- Input: one set of controls for keyboard, mouse and touch ----------
+      const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      function step(dir) {
+        if (state !== "playing") return;
+        const [dx, dy] = DIRS[dir];
+        if (cellFree(player.x + dx, player.y + dy)) {
+          player.x += dx;
+          player.y += dy;
+        }
+      }
+      function dropBomb() {
+        if (state === "playing") placeBomb(player, "player");
+      }
+
+      let moveTimer = null;
+      let heldBtn = null;
+      function startMove(dir, btn) {
+        stopMove();
+        heldBtn = btn;
+        btn?.classList.add("held");
+        step(dir);
+        moveTimer = setInterval(() => step(dir), MOVE_REPEAT_MS);
+      }
+      function stopMove() {
+        clearInterval(moveTimer);
+        moveTimer = null;
+        heldBtn?.classList.remove("held");
+        heldBtn = null;
+      }
+
+      document.querySelectorAll("[data-dir]").forEach((btn) => {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          btn.setPointerCapture(e.pointerId);
+          startMove(btn.dataset.dir, btn);
+        });
+        btn.addEventListener("pointerup", stopMove);
+        btn.addEventListener("pointercancel", stopMove);
+      });
+      document.getElementById("bombBtn").addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        dropBomb();
       });
 
-      document.getElementById("highScore").textContent = localStorage.getItem("highScore") || 0;
+      const KEYS = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+      document.addEventListener("keydown", (e) => {
+        if (KEYS[e.code] || e.code === "Space") e.preventDefault();
+        if (e.code === "KeyM") return setMuted(!muted);
+        if (state !== "playing") {
+          if ((e.code === "Enter" || e.code === "Space") && !e.repeat) startGame();
+          return;
+        }
+        if (KEYS[e.code]) step(KEYS[e.code]);
+        else if (e.code === "Space" || e.code === "Enter") dropBomb();
+      });
+
+      document.getElementById("playBtn").addEventListener("click", startGame);
+      document.getElementById("againBtn").addEventListener("click", startGame);
+      document.getElementById("muteBtn").addEventListener("click", () => setMuted(!muted));
+      window.addEventListener("blur", stopMove);
+
+      // Draw a level behind the start screen.
+      level = 1;
+      lives = START_LIVES;
+      score = 0;
+      timeLeft = LEVEL_TIME;
+      bombs = [];
+      explosions = [];
+      buildLevel();
+      placePeople();
+      renderHud();
+      requestAnimationFrame(loop);
     </script>
   </body>
 </html>
