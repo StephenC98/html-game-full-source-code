@@ -2,10 +2,10 @@
 
 # 🎮 HTML Game Full Source Code
 
-**26 ready-to-play HTML5 games. Full source code. One file per game.**
+**31 ready-to-play HTML5 games. Full source code. One file per game.**
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-online-ffcc33?style=for-the-badge)](https://stephenc98.github.io/html-game-full-source-code/)
-![Games](https://img.shields.io/badge/games-26-ff5c8a?style=for-the-badge)
+![Games](https://img.shields.io/badge/games-31-ff5c8a?style=for-the-badge)
 ![HTML5](https://img.shields.io/badge/HTML5-single%20file-e34f26?style=for-the-badge&logo=html5&logoColor=white)
 ![Mobile](https://img.shields.io/badge/mobile-ready-3dd68c?style=for-the-badge)
 
@@ -17,7 +17,7 @@
 
 ## ✨ Why this repo?
 
-- 🕹️ **26 complete games:** arcade, shooters, adventure and puzzles, all playable right now.
+- 🕹️ **31 complete games:** arcade, shooters, adventure and puzzles, all playable right now.
 - 📄 **One file = one game:** HTML, CSS and JavaScript together in a single `index.html`. No frameworks, no bundlers, no `npm install`.
 - 📱 **Mobile-first:** built for touch screens, works on desktop too.
 - 🧑‍💻 **Learn by reading:** game loops, canvas rendering, collision, timers, level systems, sound and touch controls in plain JavaScript.
@@ -42,6 +42,8 @@ Originally built for the [Farcade](https://farcade.ai) mini-game platform.
 | [Ocean Cleanup](games/ocean-cleanup/) | Arcade | Click falling trash before it reaches the ocean. |
 | [Blade Feast](games/blade-feast/) | Arcade | Swipe to slice everything flying across the screen. |
 | [Shoot Birds](games/shoot-birds/) | Arcade | Shoot birds out of the sky and watch for the rare special bird. |
+| [Cryptogem](games/cryptogem/) | Arcade | Tap the matching color to hop to the next block before time runs out. |
+| [Egg Catch](games/hung-trung-ga/) | Arcade | Move the basket to catch the falling eggs and dodge the bad drops. |
 | [Sea Battle](games/sea-battle/) | Action | Pick a warship, sink enemy fleets and protect your base. |
 | [Land Battle](games/land-battle/) | Action | Retro tank warfare with power-ups. |
 | [Tank Battle](games/tank-battle/) | Action | Classic tank shooter: clear each level and defend the fortress. |
@@ -51,12 +53,15 @@ Originally built for the [Farcade](https://farcade.ai) mini-game platform.
 | [Mystic Tamer](games/mystic-tamer/) | Adventure | Draw shapes to catch mythical monsters, but never the princesses. |
 | [Sea Adventure](games/sea-adventure/) | Adventure | Guide the pearl through underwater mazes and collect treasure. |
 | [Crystal Keeper](games/crystal-keeper/) | Adventure | Collect every treasure while avoiding the shadow hunters. |
+| [Forest of Echoes](games/forest-of-echoes/) | Adventure | A retro idle game: gather sticks, build a campfire and unlock the forest. |
 | [Pet Match](games/pet-match/) | Puzzle | Connect matching pairs with a path of at most two corners. |
 | [Farworld Matching](games/farworld-matching/) | Puzzle | Flip cards and find all the pairs before time runs out. |
 | [Farworld Collect](games/farworld-nft-collect/) | Puzzle | Match three identical blocks; only the top blocks can be picked. |
 | [Find It](games/find-it/) | Puzzle | Spot and match the items on the board against the clock. |
 | [Gold Miner](games/gold-miner/) | Puzzle | Swing the claw, grab gold and hit the level target. |
 | [Bầu Cua Tôm Cá](games/bau-cua/) | Puzzle | The Vietnamese folk dice game, played with virtual coins only. |
+| [Merge Ball](games/merge-ball/) | Puzzle | Drop balls and merge matching ones into bigger balls for a high score. |
+| [Balls](games/balls/) | Puzzle | A simple ball matching game: match the balls and keep your streak alive. |
 
 ## Run locally
 
@@ -99,9 +104,9 @@ Then open `http://localhost:8000/` (or the port shown). You can also double-clic
 
 > 📩 **Need a game fixed or have a question?** Contact **[nguyenhoangchuong236@gmail.com](mailto:nguyenhoangchuong236@gmail.com)**
 
-**26 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.**
+**31 game HTML5 chơi ngay, kèm đầy đủ mã nguồn — mỗi game chỉ một file.**
 
-- 🕹️ **26 game hoàn chỉnh:** arcade, bắn súng, phiêu lưu, giải đố, chơi được ngay.
+- 🕹️ **31 game hoàn chỉnh:** arcade, bắn súng, phiêu lưu, giải đố, chơi được ngay.
 - 📄 **Một file = một game:** HTML, CSS, JavaScript gói gọn trong một `index.html`. Không framework, không cần `npm install`.
 - 📱 **Ưu tiên điện thoại:** chơi tốt trên màn hình cảm ứng, vẫn chạy trên máy tính.
 - 🧑‍💻 **Học bằng cách đọc code:** vòng lặp game, vẽ canvas, va chạm, đếm giờ, tăng cấp, âm thanh, điều khiển cảm ứng bằng JavaScript thuần.
@@ -126,6 +131,8 @@ Ban đầu được làm cho nền tảng mini game [Farcade](https://farcade.ai
 | [Ocean Cleanup](games/ocean-cleanup/) | Arcade | Nhặt rác đang rơi trước khi nó rơi xuống biển. |
 | [Blade Feast](games/blade-feast/) | Arcade | Vuốt để chém mọi thứ bay ngang màn hình. |
 | [Shoot Birds](games/shoot-birds/) | Arcade | Bắn chim và săn con chim đặc biệt hiếm gặp. |
+| [Cryptogem](games/cryptogem/) | Arcade | Bấm đúng màu để nhảy sang khối tiếp theo trước khi hết giờ. |
+| [Hứng Trứng Gà](games/hung-trung-ga/) | Arcade | Di chuyển giỏ hứng trứng rơi, tránh những thứ không nên hứng. |
 | [Sea Battle](games/sea-battle/) | Hành động | Chọn chiến hạm, đánh chìm hạm đội địch, bảo vệ căn cứ. |
 | [Land Battle](games/land-battle/) | Hành động | Đấu xe tăng phong cách retro, có vật phẩm hỗ trợ. |
 | [Tank Battle](games/tank-battle/) | Hành động | Bắn xe tăng cổ điển: qua màn và bảo vệ pháo đài. |
@@ -135,12 +142,15 @@ Ban đầu được làm cho nền tảng mini game [Farcade](https://farcade.ai
 | [Mystic Tamer](games/mystic-tamer/) | Phiêu lưu | Vẽ hình để bắt quái vật, nhưng đừng bắt công chúa. |
 | [Sea Adventure](games/sea-adventure/) | Phiêu lưu | Dẫn viên ngọc qua mê cung dưới đáy biển. |
 | [Crystal Keeper](games/crystal-keeper/) | Phiêu lưu | Nhặt hết kho báu và tránh bọn thợ săn bóng tối. |
+| [Forest of Echoes](games/forest-of-echoes/) | Phiêu lưu | Game idle phong cách retro: nhặt củi, dựng lửa trại, mở khóa khu rừng. |
 | [Pet Match](games/pet-match/) | Giải đố | Nối các cặp giống nhau bằng đường gấp khúc tối đa 2 góc. |
 | [Farworld Matching](games/farworld-matching/) | Giải đố | Lật thẻ tìm cặp trước khi hết giờ. |
 | [Farworld Collect](games/farworld-nft-collect/) | Giải đố | Ghép 3 khối giống nhau, chỉ được chọn khối trên cùng. |
 | [Find It](games/find-it/) | Giải đố | Tìm và ghép đồ vật trên bàn chơi trong thời gian giới hạn. |
 | [Gold Miner](games/gold-miner/) | Giải đố | Thả móc gắp vàng để đạt chỉ tiêu mỗi màn. |
 | [Bầu Cua Tôm Cá](games/bau-cua/) | Giải đố | Trò lắc bầu cua dân gian, chỉ dùng xu ảo. |
+| [Merge Ball](games/merge-ball/) | Giải đố | Thả bóng, gộp các quả giống nhau thành quả lớn hơn để ghi điểm. |
+| [Balls](games/balls/) | Giải đố | Game ghép bóng đơn giản, ghép đúng để giữ chuỗi điểm. |
 
 ### Chạy trên máy
 

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html manifest="balls.appcache">
+  <head>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="viewport" content="width=device-width; initial-scale=1.0; maximum-scale=1.0; user-scalable=0;" />
+    <title>Balls</title>
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <link href="https://fonts.googleapis.com/css?family=Montserrat:700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --color-dark-sea: #1868b7;
+        --color-sea-blue: #2081e2;
+        --color-marina-blue: #15b2e5;
+        --color-aqua: #2bcde4;
+        --color-fog: #e5e8eb;
+      }
+      body {
+        font-family: Arial;
+        font-size: 24px;
+        padding: 0px;
+        margin: 0px;
+        background: url("https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/1-OR7hultkvg31Jt9qqeDiL2kqEswNpX.png?fN2l")
+          center center/cover no-repeat fixed;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        min-width: 100vw;
+        position: relative;
+      }
+      #background-overlay {
+        position: fixed;
+        z-index: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        background: var(--color-dark-sea);
+        opacity: 0.7;
+        pointer-events: none;
+      }
+      #gameover-overlay {
+        display: none;
+        position: fixed;
+        z-index: 10000;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(24, 104, 183, 0.85) !important; /* dùng màu theme + opacity */
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+      }
+      #gameover-content {
+        color: #fff;
+        font-size: 1.5rem;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+        text-align: center;
+        padding: 32px;
+        border-radius: 20px;
+        background: rgba(229, 232, 235, 0.88); /* Fog theme với opacity */
+        box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.12);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .go-title {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+      }
+      .go-score {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+      }
+      #playagain-btn {
+        margin-top: 14px;
+        background: var(--color-sea-blue);
+        color: #fff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 34px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      #playagain-btn:hover {
+        background: var(--color-marina-blue);
+      }
+      #loading-overlay {
+        display: none;
+        position: fixed;
+        z-index: 10001;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(24, 104, 183, 0.85) !important;
+        align-items: center;
+        justify-content: center;
+      }
+      #loading-content {
+        color: #fff;
+        font-size: 2.4rem;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+        text-align: center;
+        padding: 32px;
+        border-radius: 20px;
+        background: rgba(229, 232, 235, 0.92); /* Fog theme với opacity */
+        box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.12);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .spinner {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 16px;
+        border: 6px solid #fff;
+        border-radius: 50%;
+        border-top: 6px solid #1abc9c;
+        animation: spin 1s linear infinite;
+        box-sizing: border-box;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body style="font-family: Arial; font-size: 24px; padding: 0px; margin: 0px">
+    <div id="background-overlay"></div>
+    <div id="gameover-overlay">
+      <div id="gameover-content">
+        <div class="go-title">Good luck!</div>
+        <button id="playagain-btn">Play</button>
+      </div>
+    </div>
+    <div id="loading-overlay">
+      <div id="loading-content">
+        <div class="spinner"></div>
+        Loading...
+      </div>
+    </div>
+    <div id="scr"></div>
+    <div id="score" style="width: 100%; text-align: center; color: #ffffff"></div>
+    <!-- Đã xoá thẻ <audio id="popSound"> vì không còn dùng đến, chỉ sử dụng pool JS -->
+    <script>
+      // --------- Game variables ---------
+      var n = 8,
+        m = 10,
+        sz = 32.4;
+      var balls = [];
+      var grid = {};
+      var colcount = [];
+      var scores = [];
+      var allBallAssets = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/1-li2khD1aDRBbeYYj0K3q63M7UhJzat.png?1jv0",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/2-tFWCoJKpMKVsB7O5cELeXexCzFUjMU.png?75iF",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/3-PDFg3wpl9iVBdfTnjvTe7f6srzsWWP.png?5Flx",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/4-Usm5uGeKKG6BgtbWZj4CMp8fI9BfkJ.png?Nrfw",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/5-UzAIFyZcVY0RpINjUwP2jNjVhfVgop.png?dhm1",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/6-chWAl8ERDB41ZfYCgYWaEKzc9D5Gvn.png?MTmD",
+      ];
+      var preloadedBallImages = [];
+      var popSoundAssets = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/pop1-86TebgrBtA1B8zKW4vegc0FnBfGYg.wav?0HvI",
+      ];
+      var backgroundColors = ["#2c3e50", "#34495e", "#1abc9c", "#f1c40f", "#e74c3c"];
+      var currentRoundBallIndexes = [];
+      var nextRoundBallIndexes = [];
+      var scr = document.getElementById("scr");
+      var scoreDisplayElement = document.getElementById("score");
+      var score = 0;
+      var highscore = (localStorage && localStorage["balls_hs"]) || 0;
+      var gameOverTimeoutId = null;
+      const popSoundUrl =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/pop1-86TebgrBtA1B8zKW4vegcD0FnBfGYg.wav?0HvI";
+
+      // Âm thanh pop chuẩn
+      const isMuted = { value: false }; // Sử dụng object để pass tham chiếu
+      const POP_SOUND_URL =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/ae159717-91bb-48f9-9633-56a33c429fc8/pop1-86TebgrBtA1B8zKW4vegcD0FnBfGYg.wav?0HvI";
+      const MAX_INSTANCES = 8;
+
+      // Kiểm tra trạng thái mute từ localStorage khi load trang
+      const isActuallyMuted = localStorage.getItem("balls_muted") === "1";
+      let popSoundPool = [];
+      if (!isActuallyMuted) {
+        popSoundPool = Array.from({ length: MAX_INSTANCES }, () => {
+          const audio = new Audio(POP_SOUND_URL);
+          audio.preload = "auto";
+          return audio;
+        });
+      }
+
+      function recreatePopSoundPool() {
+        popSoundPool = Array.from({ length: MAX_INSTANCES }, () => {
+          const audio = new Audio(POP_SOUND_URL);
+          audio.preload = "auto";
+          return audio;
+        });
+      }
+
+      function playPopSound() {
+        if (isMuted.value || !popSoundPool.length) return;
+        const sound = popSoundPool.find((a) => a.paused) || popSoundPool[0];
+        try {
+          if (isMuted.value) return;
+          sound.currentTime = 0;
+          sound.volume = 1;
+          sound.play().catch((err) => {
+            if (isMuted.value) {
+              sound.pause();
+              sound.currentTime = 0;
+              sound.volume = 0;
+            }
+            console.warn("Audio play prevented:", err);
+          });
+        } catch (err) {
+          console.warn("Audio error:", err);
+        }
+      }
+      function preloadAllBallImages() {
+        preloadedBallImages = allBallAssets.map(function (url) {
+          var img = new Image();
+          img.src = url;
+          return img;
+        });
+      }
+      preloadAllBallImages();
+      function preloadNextRoundBalls() {
+        var availableIndexes = Array.from(Array(allBallAssets.length).keys());
+        nextRoundBallIndexes = [];
+        for (var i = 0; i < 6; i++) {
+          var randomIdx = Math.floor(Math.random() * availableIndexes.length);
+          var idx = availableIndexes[randomIdx];
+          nextRoundBallIndexes.push(idx);
+          availableIndexes.splice(randomIdx, 1);
+          if (preloadedBallImages[idx].complete === false) {
+            preloadedBallImages[idx].src = allBallAssets[idx];
+          }
+        }
+        for (let i = nextRoundBallIndexes.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [nextRoundBallIndexes[i], nextRoundBallIndexes[j]] = [nextRoundBallIndexes[j], nextRoundBallIndexes[i]];
+        }
+      }
+      document.body.style.margin = "0";
+      document.body.style.padding = "0";
+      document.body.style.overflow = "hidden";
+      scr.style.position = "relative";
+      scr.style.margin = "0 auto";
+      scr.style.maxWidth = "100vw";
+      scr.style.maxHeight = "100vh";
+      scr.style.touchAction = "none";
+      // Thay đổi thiết kế score
+      // Cập nhật style cho score
+      scoreDisplayElement.style.position = "absolute";
+      scoreDisplayElement.style.top = "24px";
+      scoreDisplayElement.style.left = "0";
+      scoreDisplayElement.style.width = "100vw";
+      scoreDisplayElement.style.zIndex = "10";
+      scoreDisplayElement.style.fontFamily = "'Montserrat', Arial, sans-serif";
+      scoreDisplayElement.style.fontSize = "32px";
+      scoreDisplayElement.style.fontWeight = "bold";
+      scoreDisplayElement.style.letterSpacing = "2px";
+      scoreDisplayElement.style.textAlign = "center";
+      scoreDisplayElement.style.color = "#fff";
+      scoreDisplayElement.style.background = "rgba(0,0,0,0)";
+      scoreDisplayElement.style.textShadow = "0 2px 12px rgba(0,0,0,0.25)";
+      scoreDisplayElement.style.border = "none";
+      scoreDisplayElement.style.boxShadow = "none";
+      scoreDisplayElement.style.userSelect = "none";
+      scoreDisplayElement.style.pointerEvents = "none";
+      // Overlay helpers
+      function showGameOverOverlay(finalScore) {
+        document.getElementById("gameover-overlay").style.display = "flex";
+        // Set background color of overlay to match current game background
+        document.getElementById("gameover-overlay").style.backgroundColor = document.body.style.backgroundColor;
+      }
+      function hideGameOverOverlay() {
+        document.getElementById("gameover-overlay").style.display = "none";
+      }
+      function showLoading() {
+        document.getElementById("loading-overlay").style.display = "flex";
+        // Set background color of loading overlay to match current game background
+        document.getElementById("loading-overlay").style.backgroundColor = document.body.style.backgroundColor;
+      }
+      function hideLoading() {
+        document.getElementById("loading-overlay").style.display = "none";
+      }
+
+      function makeBoard() {
+        scr.style.width = (m + 1) * sz + "px";
+        scr.style.height = (n + 1) * sz + "px";
+      }
+
+      function newBall(colorIndex, x, y, gridX, gridY) {
+        var ball = preloadedBallImages[colorIndex].cloneNode(true);
+        ball.style.position = "absolute";
+        ball.style.left = sz / 2 + x + "px";
+        ball.style.top = sz / 2 + y + "px";
+        ball.style.width = sz + "px";
+        ball.style.height = sz + "px";
+        ball.style.objectFit = "contain";
+        ball.style.transition = "top 0.3s ease-out, left 0.3s ease-out";
+        ball.setAttribute("data-x", gridX);
+        ball.setAttribute("data-y", gridY);
+        ball.onclick = function (e) {
+          hit(parseInt(this.getAttribute("data-x")), parseInt(this.getAttribute("data-y")));
+          e.stopPropagation();
+        };
+        scr.appendChild(ball);
+        return ball;
+      }
+
+      function fillGrid() {
+        setTimeout(function () {
+          if (currentRoundBallIndexes.length !== 6) {
+            var availableIndexes = Array.from(Array(allBallAssets.length).keys());
+            currentRoundBallIndexes = [];
+            for (var i = 0; i < 6; i++) {
+              var randomIdx = Math.floor(Math.random() * availableIndexes.length);
+              var idx = availableIndexes[randomIdx];
+              currentRoundBallIndexes.push(idx);
+              availableIndexes.splice(randomIdx, 1);
+            }
+            for (let i = currentRoundBallIndexes.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [currentRoundBallIndexes[i], currentRoundBallIndexes[j]] = [
+                currentRoundBallIndexes[j],
+                currentRoundBallIndexes[i],
+              ];
+            }
+          }
+          preloadNextRoundBalls();
+          for (var i = 0; i < scores.length; i++) {
+            if (scores[i] && scores[i].parentNode === scr) {
+              scr.removeChild(scores[i]);
+            }
+          }
+          scores = [];
+          for (var i = 0; i < balls.length; i++) {
+            scr.removeChild(balls[i]);
+          }
+          balls = [];
+          colcount = [];
+          // Xóa random màu nền, luôn dùng 1 màu nền tối duy nhất
+          // document.body.style.backgroundColor = randomColor;
+          // scr.style.backgroundColor = randomColor;
+          document.body.style.backgroundColor = "transparent";
+          scr.style.backgroundColor = "transparent";
+          for (var j = 0; j < m; j++) {
+            for (var i = 0; i < n; i++) {
+              var selIdx = Math.floor(Math.random() * currentRoundBallIndexes.length);
+              var colorIndex = currentRoundBallIndexes[selIdx];
+              var b = newBall(colorIndex, j * sz, i * sz, j, i);
+              grid[i + "/" + j] = [colorIndex, b];
+              balls.push(b);
+            }
+            colcount.push(n);
+          }
+          score = 0;
+          var sd = scoreDisplayElement;
+          // Khi cập nhật điểm số:
+          // sd.innerHTML = "Score: " + score;
+          // Sửa thành:
+          scoreDisplayElement.innerHTML = `<span style="font-family:'Montserrat',Arial,sans-serif;font-size:32px;font-weight:bold;letter-spacing:2px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.25);">Score: ${score}</span>`;
+          // Khi fillGrid xong, hide loading + overlay nếu có
+          hideLoading();
+          hideGameOverOverlay();
+          gameOver();
+        }, 30);
+      }
+
+      function gameOver() {
+        var gameover = true;
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < m; x++) {
+            var c = grid[y + "/" + x][0];
+            if (
+              c != undefined &&
+              ((y > 0 && grid[y - 1 + "/" + x][0] == c) ||
+                (y < n - 1 && grid[y + 1 + "/" + x][0] == c) ||
+                (x > 0 && grid[y + "/" + (x - 1)][0] == c) ||
+                (x < m - 1 && grid[y + "/" + (x + 1)][0] == c))
+            ) {
+              gameover = false;
+            }
+          }
+        }
+        if (gameover) {
+          // Show overlay chứ không fillGrid nữa
+          setTimeout(function () {
+            showGameOverOverlay(score);
+          }, 350);
+          // cho hiệu ứng mượt hơn một tẹo
+        }
+        return gameover;
+      }
+
+      function hit(x, y) {
+        var c = grid[y + "/" + x][0];
+        if (
+          c != undefined &&
+          ((y > 0 && grid[y - 1 + "/" + x][0] == c) ||
+            (y < n - 1 && grid[y + 1 + "/" + x][0] == c) ||
+            (x > 0 && grid[y + "/" + (x - 1)][0] == c) ||
+            (x < m - 1 && grid[y + "/" + (x + 1)][0] == c))
+        ) {
+          // playPopSound(); // Xóa đoạn này
+          var todo = [[x, y]];
+          var removed = [];
+          var ax = 0,
+            ay = 0;
+          while (todo.length > 0) {
+            var xy = todo.pop();
+            x = xy[0];
+            y = xy[1];
+            if (grid[y + "/" + x][0] == c) {
+              ax += sz / 2 + x * sz;
+              ay += sz / 2 + y * sz;
+              removed.push(grid[y + "/" + x][1]);
+              grid[y + "/" + x][0] = undefined;
+              colcount[x]--;
+              if (x > 0) todo.push([x - 1, y]);
+              if (x < m - 1) todo.push([x + 1, y]);
+              if (y > 0) todo.push([x, y - 1]);
+              if (y < n - 1) todo.push([x, y + 1]);
+            }
+          }
+          var scorediv = document.createElement("div");
+          var lr = removed.length;
+          scorediv.style.color = "#FFFFFF";
+          scorediv.style.fontSize = sz / 2 + "px";
+          scorediv.style.fontFamily = "Arial";
+          scorediv.style.fontWeight = "bold";
+          scorediv.style.opacity = 1.0;
+          scorediv.style.position = "absolute";
+          scorediv.style.left = ax / lr + "px";
+          scorediv.style.top = ay / lr + "px";
+          scorediv.innerHTML = "" + lr * lr * 5;
+          scr.appendChild(scorediv);
+          scores.push(scorediv);
+          score += lr * lr * 5;
+          var startFontSize = sz / 2;
+          var endFontSize = sz / 4;
+          var duration = 1000;
+          var steps = 20;
+          var interval = duration / steps;
+          var startTop = ay / lr;
+          for (var i = 0; i <= steps; i++) {
+            (function (step, currentScoreDiv) {
+              setTimeout(function () {
+                var progress = step / steps;
+                currentScoreDiv.style.opacity = 1.0 - progress;
+                currentScoreDiv.style.fontSize = startFontSize * (1 - progress) + endFontSize * progress + "px";
+                currentScoreDiv.style.top = startTop - sz * progress + "px";
+                if (step === steps) {
+                  scr.removeChild(currentScoreDiv);
+                }
+              }, step * interval);
+            })(i, scorediv);
+          }
+          var sd = scoreDisplayElement;
+          // Khi cập nhật điểm số:
+          // sd.innerHTML = "Score: " + score;
+          // Sửa thành:
+          scoreDisplayElement.innerHTML = `<span style="font-family:'Montserrat',Arial,sans-serif;font-size:32px;font-weight:bold;letter-spacing:2px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.25);">Score: ${score}</span>`;
+          var wp = 0;
+          for (var i = 0; i < balls.length; i++) {
+            if (removed.indexOf(balls[i]) == -1) {
+              balls[wp++] = balls[i];
+            } else {
+              scr.removeChild(balls[i]);
+            }
+          }
+          balls.splice(wp, balls.length);
+          var nx = 0;
+          for (var x = 0; x < m; x++) {
+            if (colcount[x] > 0) {
+              y = n - 1;
+              while (y >= 0 && grid[y + "/" + x][0] != undefined) {
+                if (x != nx) {
+                  grid[y + "/" + nx][0] = grid[y + "/" + x][0];
+                  grid[y + "/" + nx][1] = grid[y + "/" + x][1];
+                  grid[y + "/" + x][0] = undefined;
+                  grid[y + "/" + nx][1].style.left = sz / 2 + nx * sz + "px";
+                  grid[y + "/" + nx][1].style.top = sz / 2 + y * sz + "px";
+                  grid[y + "/" + nx][1].setAttribute("data-x", nx);
+                }
+                --y;
+              }
+              for (var i = y - 1; i >= 0; --i) {
+                if (grid[i + "/" + x][0] != undefined) {
+                  grid[y + "/" + nx][0] = grid[i + "/" + x][0];
+                  grid[y + "/" + nx][1] = grid[i + "/" + x][1];
+                  grid[i + "/" + x][0] = undefined;
+                  grid[y + "/" + nx][1].style.left = sz / 2 + nx * sz + "px";
+                  grid[y + "/" + nx][1].style.top = sz / 2 + y * sz + "px";
+                  grid[y + "/" + nx][1].setAttribute("data-x", nx);
+                  grid[y + "/" + nx][1].setAttribute("data-y", y);
+                  --y;
+                }
+              }
+              colcount[nx++] = colcount[x];
+            }
+          }
+          for (i = nx; i < m; i++) colcount[i] = 0;
+          if (gameOver()) {
+            try {
+              if (window.FarcadeSDK) {
+                window.FarcadeSDK.singlePlayer.actions.gameOver({ score: score });
+                console.log("Farcade SDK: Game over reported with score", score);
+              }
+            } catch (error) {
+              console.error("Error reporting game over to Farcade SDK:", error);
+            }
+          }
+        }
+      }
+
+      // Lưu lại Audio gốc để có thể override triệt để khi mute
+      if (!window._OriginalAudio) {
+        window._OriginalAudio = window.Audio;
+      }
+
+      function disableAudio() {
+        if (!window._AudioDisabled) {
+          window.Audio = function () {
+            // Trả về object giả, không có play
+            return {
+              play: () => Promise.resolve(),
+              pause: () => {},
+              currentTime: 0,
+              volume: 0,
+            };
+          };
+          window._AudioDisabled = true;
+        }
+      }
+
+      function enableAudio() {
+        if (window._AudioDisabled && window._OriginalAudio) {
+          window.Audio = window._OriginalAudio;
+          window._AudioDisabled = false;
+        }
+      }
+
+      // Chặn copy trên toàn bộ màn hình chơi để tránh player lỡ tay copy
+      if (typeof window !== "undefined") {
+        document.addEventListener("DOMContentLoaded", function () {
+          document.body.addEventListener("copy", function (e) {
+            e.preventDefault();
+            return false;
+          });
+          document.body.addEventListener("cut", function (e) {
+            e.preventDefault();
+            return false;
+          });
+          document.body.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+            return false;
+          });
+          document.body.addEventListener("selectstart", function (e) {
+            e.preventDefault();
+            return false;
+          });
+        });
+      }
+
+      // KHỞI ĐỘNG LẦN ĐẦU (không loading)
+      makeBoard();
+      preloadNextRoundBalls();
+      fillGrid();
+
+      // PLAY AGAIN BUTTON
+      document.getElementById("playagain-btn").onclick = function () {
+        showLoading();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            fillGrid();
+          });
+        });
+      };
+
+      // FARCADE SDK
+      function initializeFarcade() {
+        try {
+          // Đảm bảo chỉ dùng 1 SDK duy nhất
+          const sdk = window.FarcadeSDK || window.sdk;
+          sdk.singlePlayer.actions.ready();
+          sdk.singlePlayer.actions.gameStart({
+            gameId: "balls-game",
+            gameName: "Balls",
+            gameVersion: "1.0.0",
+            gameDescription: "A simple ball matching game.",
+            gameInstructions: "Click on groups of 2 or more same-colored balls to remove them and score points.",
+          });
+          sdk.on("play_again", () => {
+            // Nếu play again từ SDK, cũng như bấm nút play again:
+            showLoading();
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                fillGrid();
+              });
+            });
+          });
+          sdk.on("toggle_mute", (data) => {
+            console.log("Farcade toggle_mute event:", data);
+            isMuted.value = !!data.isMuted;
+            if (isMuted.value) {
+              // popSoundPool.forEach((s) => { // Xóa đoạn này
+              //   try {
+              //     s.pause();
+              //     s.currentTime = 0;
+              //     s.volume = 0;
+              //   } catch (e) {}
+              // });
+            } else {
+              // popSoundPool.forEach((s) => { // Xóa đoạn này
+              //   try {
+              //     s.volume = 1;
+              //   } catch (e) {}
+              // });
+            }
+          });
+        } catch (error) {
+          console.error("Error initializing Farcade SDK:", error);
+        }
+      }
+      setTimeout(initializeFarcade, 0);
+    </script>
+  </body>
+</html>

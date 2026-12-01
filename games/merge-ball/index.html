@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Merge Ball Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            background: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+
+        #gameContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            touch-action: none;
+        }
+
+        #score {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: clamp(16px, 5vw, 24px);
+            color: #333;
+            z-index: 100;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+        }
+
+        #nextBalls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .next-ball {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        #gameOver {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255,255,255,0.95);
+            padding: clamp(15px, 5vw, 30px);
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        #gameOver h2 {
+            font-size: clamp(20px, 6vw, 32px);
+            margin-bottom: 10px;
+        }
+
+        #gameOver p {
+            font-size: clamp(16px, 5vw, 24px);
+            margin-bottom: 20px;
+        }
+
+        #restartButton {
+            padding: clamp(10px, 3vw, 15px) clamp(20px, 5vw, 30px);
+            font-size: clamp(16px, 5vw, 24px);
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        #restartButton:hover {
+            background: #45a049;
+        }
+
+        @media (max-width: 768px) {
+            #score, #nextBalls {
+                top: 10px;
+            }
+            #score {
+                left: 10px;
+            }
+            #nextBalls {
+                right: 10px;
+            }
+        }
+
+        .combo-text {
+            position: fixed;
+            color: #ff0;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            animation: comboAnimation 1s ease-out forwards;
+        }
+
+        @keyframes comboAnimation {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        .power-up {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            border-radius: 20px;
+            font-size: 18px;
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="score">Score: 0</div>
+        <div class="next-balls" id="nextBalls"></div>
+        <div class="power-up" id="powerUp"></div>
+        <div id="gameOver">
+            <h2>Game Over!</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button id="restartButton">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+
+            // Game constants
+            const GRAVITY = 0.5;
+            const BASE_RADIUS = 20;
+            const FRICTION = 0.95;
+            const RESTITUTION = 0.05;
+            const LEVEL_COLORS = [
+                "#4CAF50", // Level 0 (Ball 1) - Green
+                "#FFC107", // Level 1 (Ball 2) - Yellow
+                "#FF5722", // Level 2 (Ball 3) - Orange
+                "#F44336", // Level 3 (Ball 4) - Red
+                "#9C27B0", // Level 4 (Ball 5) - Purple
+                "#3F51B5", // Level 5 (Ball 6) - Indigo
+                "#00BCD4", // Level 6 (Ball 7) - Cyan
+                "#8BC34A", // Level 7 (Ball 8) - Light Green
+                "#FF9800", // Level 8 (Ball 9) - Amber
+                "#607D8B"  // Level 9 (Ball 10) - Blue Grey
+            ];
+            const MAX_LEVEL = 9;
+            const MERGE_ANIMATION_DURATION = 20;
+            const GAME_OVER_HEIGHT = 100;
+            const MIN_VELOCITY = 0.1;
+            const SIZE_SCALE = 1.15;
+            const BOUNDARY_PADDING = 5;
+            const CONTACT_THRESHOLD = 2;
+            const MAX_ITERATIONS = 50;
+            const POSITION_CORRECTION = 0.25;
+            const VELOCITY_THRESHOLD = 0.1;
+            const NEXT_BALLS_COUNT = 3;
+            const COMBO_MULTIPLIER = 1.3;
+            const BOX_HEIGHT_RATIO = 0.8;
+            const STACK_LIMIT_OFFSET = 50;
+            const NEW_BALL_FRAMES = 60;
+            const STABLE_FRAMES_THRESHOLD = 60;
+            const MAX_SPEED = 50;
+            const WALL_RESTITUTION = 0.15;
+            const COMPRESSED_RESTITUTION = 0.05;
+            const EXIT_MARGIN = 0.5;
+
+            // Game state
+            let balls = [];
+            let score = 0;
+            let nextBallLevels = [];
+            let isGameOver = false;
+            let isInitialized = false;
+            let comboCount = 0;
+            let lastMergeTime = 0;
+            let activePowerUp = null;
+            let powerUpTimeout = null;
+            let lastTime = 0;
+            let debugMode = false;
+
+            // Box boundaries
+            let boxTopY;
+            let boxBottomY;
+            let boxLeftX;
+            let boxRightX;
+            let stackGameOverLine;
+
+            // Debug logging function
+            function debugLog(...args) {
+                if (debugMode) {
+                    console.log(...args);
+                }
+            }
+
+            // Power-up types
+            const POWER_UPS = {
+                BOMB: {
+                    name: "Bomb",
+                    duration: 5000,
+                    color: "#000",
+                    effect: function(ball) {
+                        const radius = ball.radius * 2;
+                        balls.forEach(b => {
+                            if (b !== ball && !b.merged) {
+                                const dx = b.x - ball.x;
+                                const dy = b.y - ball.y;
+                                const dist = Math.hypot(dx, dy);
+                                if (dist < radius) {
+                                    b.merged = true;
+                                    score += (b.level + 1) * 5;
+                                }
+                            }
+                        });
+                    }
+                },
+                RAINBOW: {
+                    name: "Rainbow",
+                    duration: 10000,
+                    color: "linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)",
+                    effect: function(ball) {
+                        ball.isRainbow = true;
+                    }
+                }
+            };
+
+            // Ball class
+            class Ball {
+                constructor(x, y, level) {
+                    this.x = x;
+                    this.y = y;
+                    this.vx = 0;
+                    this.vy = 0;
+                    this.level = level;
+                    this.radius = BASE_RADIUS * Math.pow(SIZE_SCALE, level);
+                    this.mass = Math.PI * this.radius * this.radius;
+                    this.merged = false;
+                    this.mergeAnimation = 0;
+                    this.isMoving = true;
+                    this.rotation = 0;
+                    this.angularVelocity = 0;
+                    this.lastY = y;
+                    this.stableCount = 0;
+                    this.bottomPoint = this.y + this.radius;
+                    this.frameCount = 0;
+                    this.hasContact = false;
+                    this.isRainbow = false;
+                    this.stableFrames = 0;
+                    this.isNewBall = true;
+                    this.lastStableY = y;
+                    this.contactCount = 0;
+                }
+
+                draw() {
+                    ctx.save();
+                    
+                    const scale = 1 + (this.mergeAnimation * 0.2);
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation);
+                    ctx.scale(scale, scale);
+
+                    // Draw shadow
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                    ctx.fill();
+
+                    // Draw ball with power-up effects
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    if (this.isRainbow) {
+                        const gradient = ctx.createLinearGradient(-this.radius, -this.radius, this.radius, this.radius);
+                        gradient.addColorStop(0, "red");
+                        gradient.addColorStop(0.2, "orange");
+                        gradient.addColorStop(0.4, "yellow");
+                        gradient.addColorStop(0.6, "green");
+                        gradient.addColorStop(0.8, "blue");
+                        gradient.addColorStop(1, "purple");
+                        ctx.fillStyle = gradient;
+                    } else {
+                        ctx.fillStyle = LEVEL_COLORS[this.level];
+                    }
+                    ctx.fill();
+                    ctx.strokeStyle = "#fff";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Draw level number
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "20px Arial";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText((this.level + 1).toString(), 0, 0);
+
+                    ctx.restore();
+                }
+
+                update(deltaTime) {
+                    this.frameCount++;
+                    this.hasContact = false;
+                    this.contactCount = 0;
+                    
+                    if (this.isMoving) {
+                        this.lastY = this.y;
+                        
+                        // Áp dụng trọng lực NẾU bóng không nằm trên đáy HOẶC không có tiếp xúc ổn định từ dưới
+                        // Giả sử this.hasContact sẽ được đặt thành true nếu có va chạm với bóng khác bên dưới hoặc đáy
+                        // Cách đơn giản hơn là luôn áp dụng trọng lực, và va chạm sẽ xử lý việc dừng lại.
+                        // Tạm thời giữ nguyên logic dừng của bạn:
+                        this.vy += GRAVITY * deltaTime;
+                        
+                        // Update position
+                        this.x += this.vx * deltaTime;
+                        this.y += this.vy * deltaTime;
+                        this.bottomPoint = this.y + this.radius;
+
+                        // Update rotation
+                        this.rotation += this.vx * 0.02 * deltaTime;
+                        
+                        // Apply friction with deltaTime
+                        this.vx *= Math.pow(FRICTION, deltaTime);
+                        this.angularVelocity *= Math.pow(FRICTION, deltaTime);
+
+                        // Check boundary collisions
+                        this.handleBoundaryCollisions();
+
+                        // Check velocity
+                        if (Math.abs(this.vx) < VELOCITY_THRESHOLD && Math.abs(this.vy) < VELOCITY_THRESHOLD) {
+                            // Thêm kiểm tra: nếu nó vừa dừng lại do ngưỡng vận tốc, nhưng vẫn còn "treo" trên không
+                            // thì không nên đặt isMoving = false ngay mà để trọng lực kéo xuống tiếp.
+                            // Tuy nhiên, handleBoundaryCollisions và resolveCollision nên xử lý việc này.
+                            // Tạm thời giữ nguyên logic dừng của bạn:
+                            this.isMoving = false;
+                        }
+                    } else { // if (!this.isMoving)
+                        // Nếu bóng đang đứng yên, kiểm tra xem nó có nên bắt đầu rơi không
+                        // (ví dụ, bóng bên dưới nó vừa biến mất)
+                        // Điều này cần cờ hasContact được cập nhật chính xác từ resolveCollision và handleBoundaryCollisions
+                        if (!this.hasContact && (this.y + this.radius < boxBottomY - CONTACT_THRESHOLD)) {
+                            this.isMoving = true;
+                            // Không cần cộng GRAVITY ở đây nữa vì nó sẽ được cộng ở đầu nhánh if(this.isMoving) ở frame tiếp theo
+                            // hoặc bạn có thể cộng một chút để "khởi động"
+                            // this.vy += GRAVITY * deltaTime * 0.1; // Một cú hích nhỏ
+                        }
+                    }
+
+                    // Update stable frames counter
+                    if (!this.isMoving) {
+                        if (Math.abs(this.y - this.lastStableY) < 1) {
+                            this.stableFrames++;
+                        } else {
+                            this.stableFrames = 0;
+                            this.lastStableY = this.y;
+                        }
+                    } else {
+                        this.stableFrames = 0;
+                        this.lastStableY = this.y;
+                    }
+
+                    // Reset new ball flag after NEW_BALL_FRAMES frames
+                    if (this.isNewBall && this.frameCount > NEW_BALL_FRAMES) {
+                        this.isNewBall = false;
+                    }
+
+                    if (this.mergeAnimation > 0) {
+                        this.mergeAnimation -= 1/MERGE_ANIMATION_DURATION;
+                    }
+
+                    // Giảm vận tốc nếu bóng đang bị nén nhiều VÀ di chuyển chậm
+                    const speed = Math.hypot(this.vx, this.vy);
+                    if (this.contactCount > 3 && speed < 0.5) {
+                        this.vx *= 0.1;
+                        this.vy *= 0.1;
+                        if (speed < 0.05) {
+                            this.vx = 0;
+                            this.vy = 0;
+                            this.isMoving = false;
+                        }
+                    }
+                }
+
+                handleBoundaryCollisions() {
+                    // Left wall collision
+                    const overlapLeft = boxLeftX - (this.x - this.radius);
+                    if (overlapLeft > 0) {
+                        this.x = boxLeftX + this.radius; // Đặt lại vị trí một cách dứt khoát
+                        let currentRestitution = WALL_RESTITUTION;
+                        if (Math.abs(this.vx) < 1 && balls.some(b => 
+                            b !== this && 
+                            Math.hypot(b.x - this.x, b.y - this.y) < b.radius + this.radius + 5)) {
+                            currentRestitution = COMPRESSED_RESTITUTION;
+                        }
+                        if (this.vx < 0) { // Chỉ phản lại nếu đang đi vào tường
+                            this.vx = -this.vx * currentRestitution;
+                        } else if (overlapLeft > 1) { // Nếu bị ép mạnh vào tường dù không có vx hướng vào
+                            this.vx *= 0.1; // Giảm mạnh vx nếu bị ép
+                        }
+                        this.angularVelocity = -this.vx * 0.1; // Có thể giữ nguyên
+                    }
+                    // Right wall collision
+                    const overlapRight = (this.x + this.radius) - boxRightX;
+                    if (overlapRight > 0) {
+                        this.x = boxRightX - this.radius; // Đặt lại vị trí một cách dứt khoát
+                        let currentRestitution = WALL_RESTITUTION;
+                        if (Math.abs(this.vx) < 1 && balls.some(b => 
+                            b !== this && 
+                            Math.hypot(b.x - this.x, b.y - this.y) < b.radius + this.radius + 5)) {
+                            currentRestitution = COMPRESSED_RESTITUTION;
+                        }
+                        if (this.vx > 0) { // Chỉ phản lại nếu đang đi vào tường
+                            this.vx = -this.vx * currentRestitution;
+                        } else if (overlapRight > 1) { // Nếu bị ép mạnh vào tường
+                            this.vx *= 0.1; // Giảm mạnh vx nếu bị ép
+                        }
+                        this.angularVelocity = -this.vx * 0.1; // Có thể giữ nguyên
+                    }
+
+                    // Top wall collision
+                    if (this.y - this.radius < boxTopY) {
+                        this.y = boxTopY + this.radius;
+                        if (this.vy < 0) {
+                            let currentRestitution = WALL_RESTITUTION;
+                            if (Math.abs(this.vy) < 1 && balls.some(b => 
+                                b !== this && 
+                                Math.hypot(b.x - this.x, b.y - this.y) < b.radius + this.radius + 5)) {
+                                currentRestitution = COMPRESSED_RESTITUTION;
+                            }
+                            this.vy = -this.vy * currentRestitution;
+                        }
+                        this.vx *= 0.9;
+                        this.hasContact = true;
+                    }
+
+                    // Bottom wall collision
+                    const overlapBottom = (this.y + this.radius) - boxBottomY;
+                    if (overlapBottom > 0) {
+                        this.y = boxBottomY - this.radius; // Đặt lại vị trí một cách dứt khoát
+                        this.bottomPoint = boxBottomY;
+                        this.hasContact = true;
+
+                        // Nếu bóng đang lún xuống (vy > 0) hoặc bị ép xuống (vy có thể đã là 0 nhưng vẫn có overlap)
+                        if (this.vy >= 0) { // Bao gồm cả trường hợp vy = 0 nhưng vẫn bị ép lún
+                            this.vy = 0; // Dừng hoàn toàn chuyển động dọc
+                        }
+                        // Áp dụng ma sát rất mạnh hoặc dừng hẳn chuyển động ngang nếu đang ở đáy và bị ép
+                        // Nếu overlapBottom lớn (ví dụ, hơn 1-2 pixel), tức là nó bị ép mạnh
+                        if (overlapBottom > 1) { // Nếu lún sâu hơn 1 pixel
+                            this.vx *= 0.1; // Ma sát cực mạnh
+                            if (Math.abs(this.vx) < VELOCITY_THRESHOLD * 2) { // Nếu vận tốc ngang quá nhỏ
+                                this.vx = 0; // Dừng hẳn
+                            }
+                        } else {
+                            this.vx *= 0.3; // Ma sát bình thường khi chạm đáy
+                        }
+
+                        // Cập nhật trạng thái isMoving
+                        if (Math.abs(this.vx) < VELOCITY_THRESHOLD && Math.abs(this.vy) < VELOCITY_THRESHOLD) {
+                            this.isMoving = false;
+                        } else {
+                            this.isMoving = true; // Nếu vẫn còn vx đáng kể thì vẫn đang di chuyển
+                        }
+                    }
+
+                    // Giới hạn vận tốc tối đa
+                    const speed = Math.hypot(this.vx, this.vy);
+                    if (speed > MAX_SPEED) {
+                        this.vx = (this.vx / speed) * MAX_SPEED;
+                        this.vy = (this.vy / speed) * MAX_SPEED;
+                    }
+                }
+
+                resolveCollision(other) {
+                    const dx = this.x - other.x;
+                    const dy = this.y - other.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = this.radius + other.radius;
+
+                    if (dist < minDist) {
+                        this.contactCount++;
+                        other.contactCount++;
+
+                        // Collision normal vector
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        // Overlap
+                        const overlap = minDist - dist;
+
+                        // Position correction
+                        const correction = overlap * POSITION_CORRECTION;
+                        const totalMass = this.mass + other.mass;
+                        const ratio1 = other.mass / totalMass;
+                        const ratio2 = this.mass / totalMass;
+
+                        this.x += nx * correction * ratio1;
+                        this.y += ny * correction * ratio1;
+                        other.x -= nx * correction * ratio2;
+                        other.y -= ny * correction * ratio2;
+
+                        // Update bottom points
+                        this.bottomPoint = this.y + this.radius;
+                        other.bottomPoint = other.y + other.radius;
+
+                        // Check contact
+                        if (Math.abs(dy) < CONTACT_THRESHOLD) {
+                            this.hasContact = true;
+                            other.hasContact = true;
+                        }
+
+                        // Calculate relative velocity
+                        const relativeVelocityX = this.vx - other.vx;
+                        const relativeVelocityY = this.vy - other.vy;
+                        const relativeVelocityAlongNormal = relativeVelocityX * nx + relativeVelocityY * ny;
+
+                        // Only resolve if objects are moving toward each other
+                        if (relativeVelocityAlongNormal < 0) {
+                            // Restitution
+                            const restitution = RESTITUTION;
+
+                            // Impulse
+                            let impulse = -(1 + restitution) * relativeVelocityAlongNormal;
+                            impulse /= 1/this.mass + 1/other.mass;
+
+                            // Apply impulse
+                            this.vx += impulse * nx / this.mass;
+                            this.vy += impulse * ny / this.mass;
+                            other.vx -= impulse * nx / other.mass;
+                            other.vy -= impulse * ny / other.mass;
+
+                            // Update angular velocity
+                            this.angularVelocity += relativeVelocityAlongNormal * 0.1;
+                            other.angularVelocity -= relativeVelocityAlongNormal * 0.1;
+                        }
+
+                        // Check merge with improved combo system
+                        if (this.level === other.level &&
+                            !this.merged && !other.merged &&
+                            this.level < MAX_LEVEL) {
+
+                            this.merged = true;
+                            other.merged = true;
+
+                            const newLevel = this.level + 1;
+                            const newRadius = BASE_RADIUS * Math.pow(SIZE_SCALE, newLevel);
+
+                            // Đặt bóng mới thấp hơn stackGameOverLine một khoảng an toàn lớn hơn
+                            let calculatedNewY = Math.min(this.y, other.y) - (this.radius + other.radius) / 2;
+                            // Tăng khoảng cách an toàn từ đỉnh hộp
+                            calculatedNewY = Math.max(calculatedNewY, boxTopY + newRadius * 4);
+                            calculatedNewY = Math.min(calculatedNewY, boxBottomY - newRadius);
+
+                            const newBall = new Ball(
+                                (this.x + other.x) / 2,
+                                calculatedNewY,
+                                newLevel
+                            );
+
+                            debugLog("Merged ball created:", {
+                                x: newBall.x,
+                                y: newBall.y,
+                                level: newLevel,
+                                radius: newRadius,
+                                distanceFromTop: newBall.y - newRadius - boxTopY,
+                                distanceFromStackLine: newBall.y - newRadius - stackGameOverLine
+                            });
+
+                            // Handle combo
+                            const currentTime = Date.now();
+                            if (currentTime - lastMergeTime < 1000) {
+                                comboCount++;
+                                const comboScore = Math.floor((newLevel + 1) * 10 * Math.pow(COMBO_MULTIPLIER, comboCount));
+                                score += comboScore;
+                                showComboText(newBall.x, newBall.y, comboCount);
+                            } else {
+                                comboCount = 1;
+                                score += (newLevel + 1) * 10;
+                            }
+                            lastMergeTime = currentTime;
+
+                            // Random power-up chance
+                            if (Math.random() < 0.1) {
+                                const powerUpType = Math.random() < 0.5 ? "BOMB" : "RAINBOW";
+                                activatePowerUp(powerUpType);
+                            }
+
+                            newBall.vx = (this.vx * this.mass + other.vx * other.mass) / (this.mass + other.mass);
+                            newBall.vy = (this.vy * this.mass + other.vy * other.mass) / (this.mass + other.mass);
+                            newBall.mergeAnimation = 1;
+                            balls.push(newBall);
+                            updateScore();
+                        }
+                    }
+                }
+            }
+
+            // Game functions
+            function updateScore() {
+                document.getElementById("score").innerText = "Score: " + score;
+            }
+
+            function updateNextBalls() {
+                const container = document.getElementById("nextBalls");
+                container.innerHTML = '';
+                
+                nextBallLevels.forEach(level => {
+                    const ball = document.createElement("div");
+                    ball.className = "next-ball";
+                    ball.style.background = LEVEL_COLORS[level];
+                    ball.textContent = (level + 1).toString();
+                    container.appendChild(ball);
+                });
+            }
+
+            function generateNextBallLevel() {
+                let randomFactor = Math.random();
+                let level = 0;
+
+                if (score > 5000 && randomFactor < 0.10) {
+                    level = 7 + Math.floor(randomFactor * 30);
+                    level = Math.min(level, MAX_LEVEL);
+                } else if (score > 3000 && randomFactor < 0.15) {
+                    level = 5 + Math.floor(randomFactor * 20);
+                    level = Math.min(level, MAX_LEVEL);
+                } else if (score > 1500 && randomFactor < 0.20) {
+                    level = 3 + Math.floor(randomFactor * 20);
+                    level = Math.min(level, MAX_LEVEL);
+                } else if (score > 700 && randomFactor < 0.25) {
+                    level = 2;
+                } else if (score > 200 && randomFactor < 0.35) {
+                    level = 1;
+                }
+                else if (level === 0 && Math.random() < 0.15) {
+                    level = 1;
+                }
+
+                return Math.min(level, MAX_LEVEL);
+            }
+
+            function addBall(x) {
+                if (!isGameOver && nextBallLevels.length > 0) {
+                    debugLog("Adding ball at x:", x, "Next balls remaining:", nextBallLevels.length);
+                    x = Math.max(boxLeftX + BASE_RADIUS, 
+                               Math.min(boxRightX - BASE_RADIUS, x));
+                    
+                    let level = nextBallLevels.shift();
+                    // Tính bán kính thực tế của bóng dựa trên level
+                    let dropLevelRadius = BASE_RADIUS * Math.pow(SIZE_SCALE, level);
+                    // Thả bóng từ vị trí sao cho đáy bóng chạm đỉnh hộp, thêm 1 pixel để đỉnh bóng nằm dưới boxTopY
+                    let yDropPosition = boxTopY + dropLevelRadius + 1;
+                    
+                    let ball = new Ball(x, yDropPosition, level);
+                    // Giảm vận tốc ban đầu để tránh bóng đi lên quá nhanh
+                    ball.vx = (Math.random() - 0.5) * 2;
+                    ball.vy = 0; // Bắt đầu với vận tốc y = 0
+                    
+                    if (activePowerUp) {
+                        activePowerUp.effect(ball);
+                    }
+                    
+                    balls.push(ball);
+                    nextBallLevels.push(generateNextBallLevel());
+                    updateNextBalls();
+                    debugLog("Ball added:", {
+                        x: x,
+                        y: yDropPosition,
+                        level: level,
+                        radius: dropLevelRadius,
+                        distanceFromTop: yDropPosition - dropLevelRadius - boxTopY,
+                        distanceFromStackLine: yDropPosition - dropLevelRadius - stackGameOverLine,
+                        initialVelocity: { x: ball.vx, y: ball.vy }
+                    });
+                }
+            }
+
+            function checkGameOver(ball) {
+                // Kiểm tra bóng rơi khỏi miệng trên của hộp hình chữ nhật
+                if (ball.y + ball.radius < boxTopY) {
+                    debugLog("Game Over: Ball fell out of the top of the box", {
+                        ball: ball,
+                        boundary: boxTopY,
+                        distance: ball.y + ball.radius - boxTopY,
+                        velocity: ball.vy
+                    });
+                    return true;
+                }
+
+                // Kiểm tra bóng chồng cao (Vẫn giữ lại)
+                if (!ball.isNewBall &&
+                    ball.stableFrames > STABLE_FRAMES_THRESHOLD &&
+                    !ball.isMoving &&
+                    (ball.y - ball.radius) < boxTopY + EXIT_MARGIN) {
+
+                    debugLog("Ball stack check:", {
+                        y: ball.y,
+                        radius: ball.radius,
+                        top: ball.y - ball.radius,
+                        stackLine: stackGameOverLine,
+                        boxTop: boxTopY,
+                        isNewBall: ball.isNewBall,
+                        stableFrames: ball.stableFrames,
+                        isMoving: ball.isMoving,
+                        frameCount: ball.frameCount,
+                        contactCount: ball.contactCount,
+                        velocity: Math.hypot(ball.vx, ball.vy),
+                        timeSinceCreation: ball.frameCount / 60, // Thời gian tồn tại (giây)
+                        distanceFromTop: ball.y - ball.radius - boxTopY,
+                        distanceFromStackLine: ball.y - ball.radius - stackGameOverLine
+                    });
+                    return true;
+                }
+
+                return false;
+            }
+
+            function gameOver() {
+                if (!isGameOver) {
+                    isGameOver = true;
+                    document.getElementById("gameOver").style.display = "block";
+                    document.getElementById("finalScore").innerText = score;
+                }
+            }
+
+            function restart() {
+                debugLog("Restarting game...");
+                balls = [];
+                score = 0;
+                comboCount = 0;
+                nextBallLevels = Array(NEXT_BALLS_COUNT).fill(0).map(() => generateNextBallLevel());
+                isGameOver = false;
+                activePowerUp = null;
+                if (powerUpTimeout) {
+                    clearTimeout(powerUpTimeout);
+                }
+                document.getElementById("powerUp").style.display = "none";
+                updateScore();
+                updateNextBalls();
+                document.getElementById("gameOver").style.display = "none";
+                debugLog("Game restarted. Next balls:", nextBallLevels);
+            }
+
+            // Event handlers
+            let lastTouchTime = 0;
+            const TOUCH_COOLDOWN = 200; // Minimum time between touches in ms
+
+            function handleInput(e) {
+                if (!isInitialized) return;
+                
+                const currentTime = Date.now();
+                if (currentTime - lastTouchTime < TOUCH_COOLDOWN) return;
+                lastTouchTime = currentTime;
+
+                let x;
+                if (e.type === 'touchstart') {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const rect = canvas.getBoundingClientRect();
+                    x = touch.clientX - rect.left;
+                } else if (e.type === 'click') {
+                    const rect = canvas.getBoundingClientRect();
+                    x = e.clientX - rect.left;
+                } else {
+                    return; // Ignore other events
+                }
+                addBall(x);
+            }
+
+            // Event listeners
+            canvas.addEventListener("click", handleInput);
+            canvas.addEventListener("touchstart", handleInput, { passive: false });
+
+            document.getElementById("restartButton").addEventListener("click", restart);
+
+            // Game loop
+            function gameLoop(currentTime) {
+                if (!isInitialized) {
+                    debugLog("Game not initialized yet");
+                    return;
+                }
+                
+                let deltaTime = (currentTime - lastTime) / 16.67;
+                lastTime = currentTime;
+
+                const MAX_DELTA_TIME_MULTIPLIER = 5;
+                if (deltaTime > MAX_DELTA_TIME_MULTIPLIER) {
+                    debugLog("Large deltaTime detected:", deltaTime, "Capping to:", MAX_DELTA_TIME_MULTIPLIER);
+                    deltaTime = MAX_DELTA_TIME_MULTIPLIER;
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw box boundaries
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(boxLeftX, boxTopY, boxRightX - boxLeftX, boxBottomY - boxTopY);
+
+                // Draw stack limit line
+                ctx.beginPath();
+                ctx.moveTo(boxLeftX, stackGameOverLine);
+                ctx.lineTo(boxRightX, stackGameOverLine);
+                ctx.strokeStyle = "rgba(255,0,0,0.3)";
+                ctx.stroke();
+
+                // Update and draw balls
+                balls = balls.filter(b => !b.merged);
+                
+                // 1. Update all balls
+                for (let ball of balls) {
+                    ball.update(deltaTime);
+                }
+
+                // 2. Handle all collisions
+                for (let i = 0; i < MAX_ITERATIONS; i++) {
+                    for (let j = 0; j < balls.length; j++) {
+                        for (let k = j + 1; k < balls.length; k++) {
+                            balls[j].resolveCollision(balls[k]);
+                        }
+                    }
+                }
+
+                // 3. Draw all balls
+                for (let ball of balls) {
+                    ball.draw();
+                }
+
+                // 4. Check game over
+                if (!isGameOver) {
+                    for (let ball of balls) {
+                        if (checkGameOver(ball)) {
+                            debugLog("Game over triggered by ball:", ball);
+                            gameOver();
+                            break;
+                        }
+                    }
+                }
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            function showComboText(x, y, combo) {
+                const text = document.createElement("div");
+                text.className = "combo-text";
+                text.textContent = `Combo x${combo}!`;
+                text.style.left = x + "px";
+                text.style.top = y + "px";
+                document.body.appendChild(text);
+                
+                setTimeout(() => text.remove(), 1000);
+            }
+
+            function activatePowerUp(type) {
+                if (powerUpTimeout) {
+                    clearTimeout(powerUpTimeout);
+                }
+                
+                activePowerUp = POWER_UPS[type];
+                const powerUpDisplay = document.getElementById("powerUp");
+                powerUpDisplay.textContent = activePowerUp.name;
+                powerUpDisplay.style.display = "block";
+                
+                powerUpTimeout = setTimeout(() => {
+                    activePowerUp = null;
+                    powerUpDisplay.style.display = "none";
+                }, activePowerUp.duration);
+            }
+
+            // Initialize game
+            function init() {
+                debugLog("Initializing game...");
+                
+                function resizeCanvas() {
+                    const container = document.getElementById('gameContainer');
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+
+                    // Calculate box boundaries
+                    boxBottomY = canvas.height;
+                    boxTopY = canvas.height * (1 - BOX_HEIGHT_RATIO);
+                    boxLeftX = BOUNDARY_PADDING;
+                    boxRightX = canvas.width - BOUNDARY_PADDING;
+                    stackGameOverLine = boxTopY + STACK_LIMIT_OFFSET;
+
+                    debugLog("Canvas resized:", canvas.width, "x", canvas.height);
+                    debugLog("Box bounds - TopY:", boxTopY, "BottomY:", boxBottomY, 
+                            "LeftX:", boxLeftX, "RightX:", boxRightX);
+                }
+
+                // Initial resize
+                resizeCanvas();
+                
+                // Handle window resize
+                window.addEventListener('resize', resizeCanvas);
+                
+                // Handle orientation change
+                window.addEventListener('orientationchange', function() {
+                    setTimeout(resizeCanvas, 100);
+                });
+
+                restart();
+                isGameOver = false;
+                isInitialized = true;
+                lastTime = performance.now();
+                
+                debugLog("Game initialized. Starting game loop...");
+                requestAnimationFrame(gameLoop);
+            }
+
+            // Start the game
+            init();
+
+            // Debug controls
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'd' && e.ctrlKey) {
+                    debugMode = !debugMode;
+                    console.log("Debug mode:", debugMode ? "ON" : "OFF");
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

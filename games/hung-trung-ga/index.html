@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Hứng Trứng Gà Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #87CEEB;
+            overflow: hidden;
+        }
+        #gameCanvas {
+            border: 2px solid #333;
+            background: #87CEEB;
+        }
+        #gameUI {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 20px;
+            text-shadow: 2px 2px 2px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="gameUI">
+        Score: <span id="score">0</span><br>
+        Lives: <span id="lives">3</span>
+    </div>
+
+    <script>
+        // Game constants
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 600;
+        const BASKET_WIDTH = 120;
+        const BASKET_HEIGHT = 100;
+        const ITEM_SIZE = 60;
+        const EGG_SIZE = 80;
+        const CHICKEN_SIZE = 80;
+        const MAX_LIVES = 3;
+        const CHICKEN_LINE_Y = 100;
+        
+        // New fixed points for zigzag pattern
+        const FIXED_POINTS = [
+            {x: 200, y: 150},  // Top left
+            {x: 400, y: 200},  // Middle right
+            {x: 200, y: 250},  // Middle left
+            {x: 400, y: 300},  // Bottom right
+            {x: 200, y: 350}   // Bottom left
+        ];
+
+        // Game variables
+        let canvas, ctx;
+        let basket = {x: 0, y: 0, width: BASKET_WIDTH, height: BASKET_HEIGHT};
+        let score = 0;
+        let lives = MAX_LIVES;
+        let items = [];
+        let chickenX = 0;
+        let chickenDirection = 1;
+        let eggCounter = 0;
+        let gameTime = 0;
+        let spawnRate = 0.005;
+        const MAX_SPAWN_RATE = 0.02;
+        const SPAWN_RATE_INCREASE = 0.0001;
+
+        // Load images
+        const images = {
+            chicken: new Image(),
+            chickenLine: new Image(),
+            egg: new Image(),
+            branch: new Image(),
+            ground: new Image(),
+            basket: new Image()
+        };
+
+        images.chicken.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/chicken-CseLR7hnQAPCbhi454nj3js7uu9tM1.png?EJAl';
+        images.chickenLine.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/line-GqmC3Tol2Jlper6JKlgFBIoyuzNEfE.png?Wnif';
+        images.egg.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/eggs-r7GvTLMSQovxlrxn6ikc3SYjMeONox.png?Tkrx';
+        images.branch.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/line-GqmC3Tol2Jlper6JKlgFBIoyuzNEfE.png?Wnif';
+        images.ground.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/ground-SRJ7PYmbBoCpuLH1d4jHsxA8FTH4xV.png?fC0s';
+        images.basket.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/uhfztNOoR50Y/Baseket-WhWprxEo3P5CGhOgPpgGOVmZ11Nv2c.png?8i0e';
+
+        // Initialize game
+        function init() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            canvas.width = CANVAS_WIDTH;
+            canvas.height = CANVAS_HEIGHT;
+            
+            basket.y = CANVAS_HEIGHT - BASKET_HEIGHT - 20;
+            basket.x = (CANVAS_WIDTH - BASKET_WIDTH) / 2;
+
+            // Event listeners
+            canvas.addEventListener('mousemove', moveBasket);
+            canvas.addEventListener('touchmove', handleTouch);
+
+            // Start game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Move basket with mouse
+        function moveBasket(e) {
+            const rect = canvas.getBoundingClientRect();
+            basket.x = e.clientX - rect.left - BASKET_WIDTH / 2;
+            
+            // Keep basket within canvas bounds
+            if (basket.x < 0) basket.x = 0;
+            if (basket.x > CANVAS_WIDTH - BASKET_WIDTH) {
+                basket.x = CANVAS_WIDTH - BASKET_WIDTH;
+            }
+        }
+
+        // Handle touch events
+        function handleTouch(e) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            basket.x = touch.clientX - rect.left - BASKET_WIDTH / 2;
+            
+            if (basket.x < 0) basket.x = 0;
+            if (basket.x > CANVAS_WIDTH - BASKET_WIDTH) {
+                basket.x = CANVAS_WIDTH - BASKET_WIDTH;
+            }
+        }
+
+        // Create new item
+        function createItem(type, x, y) {
+            return {
+                x: x,
+                y: y,
+                type: type,
+                speed: 2 + Math.random() * 2,
+                size: type === 'egg' || type === 'goldenEgg' ? EGG_SIZE : ITEM_SIZE
+            };
+        }
+
+        // Spawn items from fixed points
+        function spawnFromFixedPoints() {
+            if (Math.random() < spawnRate) {
+                const point = FIXED_POINTS[Math.floor(Math.random() * FIXED_POINTS.length)];
+                const type = Math.random() < 0.1 ? 'poop' : 'egg';
+                items.push(createItem(type, point.x, point.y));
+                if (type === 'egg') eggCounter++;
+            }
+        }
+
+        // Spawn items from moving chicken
+        function spawnFromChicken() {
+            if (Math.random() < spawnRate * 0.5) { // Moving chicken spawns at half the rate
+                const type = Math.random() < 0.3 ? 'goldenEgg' : 'poop';
+                items.push(createItem(type, chickenX, CHICKEN_LINE_Y));
+            }
+        }
+
+        // Update chicken position
+        function updateChicken() {
+            chickenX += 2 * chickenDirection;
+            if (chickenX > CANVAS_WIDTH || chickenX < 0) {
+                chickenDirection *= -1;
+            }
+        }
+
+        // Check collision between basket and item
+        function checkCollision(item) {
+            return item.x < basket.x + basket.width &&
+                   item.x + item.size > basket.x &&
+                   item.y < basket.y + basket.height &&
+                   item.y + item.size > basket.y;
+        }
+
+        // Handle item collection
+        function handleItemCollection(item) {
+            switch(item.type) {
+                case 'egg':
+                    score += 1;
+                    break;
+                case 'goldenEgg':
+                    score += 5;
+                    break;
+                case 'poop':
+                    score = Math.floor(score * 0.9);
+                    break;
+            }
+            updateUI();
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+        }
+
+        // Draw game objects
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // Draw ground
+            ctx.drawImage(images.ground, 0, CHICKEN_LINE_Y - 10, CANVAS_WIDTH, 20);
+
+            // Draw branches for fixed chickens
+            FIXED_POINTS.forEach(point => {
+                ctx.drawImage(images.branch, point.x - 40, point.y - 10, 80, 20);
+            });
+
+            // Draw fixed chickens
+            FIXED_POINTS.forEach(point => {
+                ctx.drawImage(images.chicken, point.x - CHICKEN_SIZE/2, point.y - CHICKEN_SIZE, CHICKEN_SIZE, CHICKEN_SIZE);
+            });
+
+            // Draw basket
+            ctx.drawImage(images.basket, basket.x, basket.y, BASKET_WIDTH, BASKET_HEIGHT);
+
+            // Draw items
+            items.forEach(item => {
+                if (item.type === 'egg' || item.type === 'goldenEgg') {
+                    ctx.drawImage(images.egg, item.x, item.y, item.size, item.size);
+                } else if (item.type === 'poop') {
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(item.x, item.y, item.size, item.size);
+                }
+            });
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (lives <= 0) {
+                alert('Game Over! Score: ' + score);
+                return;
+            }
+
+            // Update game time and difficulty
+            gameTime++;
+            if (spawnRate < MAX_SPAWN_RATE) {
+                spawnRate += SPAWN_RATE_INCREASE;
+            }
+
+            // Update
+            spawnFromFixedPoints();
+            spawnFromChicken();
+            updateChicken();
+
+            // Update items
+            items = items.filter(item => {
+                item.y += item.speed;
+                
+                if (checkCollision(item)) {
+                    handleItemCollection(item);
+                    return false;
+                }
+                
+                // Check if item hits bottom
+                if (item.y >= CANVAS_HEIGHT) {
+                    if (item.type === 'egg' || item.type === 'goldenEgg') {
+                        lives--;
+                        updateUI();
+                    }
+                    return false;
+                }
+                
+                return true;
+            });
+
+            // Draw
+            draw();
+
+            // Continue game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start game
+        window.onload = init;
+    </script>
+</body>
+</html> 

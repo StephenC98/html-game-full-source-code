@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forest of Echoes</title>
+    <style>
+        /* Import retro pixel font */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background: #000000; /* Pure black background */
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 16px, #333333 16px, #333333 17px),
+                repeating-linear-gradient(90deg, transparent, transparent 16px, #333333 16px, #333333 17px);
+            margin: 0;
+            padding: 0;
+            color: #FFFFFF; /* Pure white text */
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            font-size: 8px; /* Retro small font size */
+        }
+        
+        
+        /* Central Tree - Monochrome Pixel Art Style */
+        .central-tree {
+            position: fixed;
+            bottom: 50%;
+            left: 50%;
+            transform: translate(-50%, 50%);
+            width: 128px; /* Smaller pixel size */
+            height: 192px; /* 3:4 aspect ratio for retro feel */
+            z-index: 10;
+            cursor: pointer;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            border: 2px solid #666666; /* Gray border */
+            background: #000000;
+            /* Removed box-shadow for monochrome style */
+        }
+        
+        /* Hide tree elements when not on Home tab */
+        .central-tree.hidden,
+        .tree-passive-rate.hidden,
+        .stick-barrels-container.hidden {
+            display: none;
+        }
+        
+        .central-tree:hover {
+            transform: translate(-50%, 50%) scale(1.1);
+            border-color: #FFFFFF; /* White border on hover */
+        }
+        
+        .central-tree:active {
+            transform: translate(-50%, 50%) scale(0.9);
+        }
+        
+        .central-tree.clicked {
+            animation: pixelShake 0.2s steps(2);
+        }
+        
+        @keyframes pixelShake {
+            0% { transform: translate(-50%, 50%) translateX(0px); }
+            25% { transform: translate(-50%, 50%) translateX(-2px); }
+            50% { transform: translate(-50%, 50%) translateX(2px); }
+            75% { transform: translate(-50%, 50%) translateX(-2px); }
+            100% { transform: translate(-50%, 50%) translateX(0px); }
+        }
+        
+        .tree-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+        
+        /* Stick Barrels Container */
+        .stick-barrels-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 15px;
+            z-index: 8;
+        }
+        
+        /* Container for the 3 barrels */
+        .stick-barrels-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        /* Side display for total sticks */
+        .stick-total-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: #000000;
+            border: 3px solid #666666;
+            padding: 12px 16px;
+            box-shadow: 
+                inset 3px 3px 0px #333333,
+                inset -3px -3px 0px #000000;
+            image-rendering: pixelated;
+        }
+        
+        .stick-total-label {
+            color: #FFFFFF;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 6px;
+            text-shadow: 1px 1px 0px #000000;
+            text-align: center;
+        }
+        
+        .stick-total-count {
+            color: #FFFFFF;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            font-weight: normal;
+            text-shadow: 2px 2px 0px #000000;
+            text-align: center;
+            background: #333333;
+            padding: 6px 10px;
+            border: 2px solid #666666;
+            box-shadow: 
+                inset 2px 2px 0px #000000,
+                inset -2px -2px 0px #666666;
+        }
+        
+        /* Stick Barrel - Enhanced Monochrome Pixel Style */
+        .stick-barrel {
+            position: relative;
+            width: 100px; /* Slightly smaller to fit 3 barrels */
+            height: 140px; /* Taller for more capacity display */
+            background: #333333; /* Dark gray barrel */
+            border: 3px solid #666666; /* Thicker border */
+            display: flex;
+            flex-direction: column-reverse;
+            overflow: hidden;
+            image-rendering: pixelated;
+            box-shadow: 
+                inset 3px 3px 0px #000000,
+                inset -3px -3px 0px #666666;
+        }
+        
+        /* Different visual styles for each barrel */
+        #stickBarrel1 {
+            border-color: #999999; /* Lighter border for first barrel */
+        }
+        
+        #stickBarrel2 {
+            border-color: #CCCCCC; /* Even lighter border for second barrel */
+        }
+        
+        #stickBarrel3 {
+            border-color: #FFFFFF; /* White border for third barrel */
+        }
+        
+        .stick-barrel-fill {
+            width: 100%;
+            background: #FFFFFF; /* White for sticks */
+            transition: height 0.1s steps(4); /* Pixelated transition */
+            image-rendering: pixelated;
+        }
+        
+        .stick-barrel-label {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFFFFF;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px; /* Larger font for better readability */
+            text-shadow: 2px 2px 0px #000000;
+            white-space: nowrap;
+            background: #000000;
+            padding: 4px 8px;
+            border: 2px solid #666666;
+            image-rendering: pixelated;
+        }
+        
+        .stick-barrel-count {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFFFFF;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px; /* Larger font for better readability */
+            font-weight: normal;
+            text-shadow: 2px 2px 0px #000000;
+            white-space: nowrap;
+            background: #000000;
+            padding: 6px 12px; /* More padding for better visibility */
+            border: 3px solid #666666; /* Thicker border */
+            z-index: 9;
+            image-rendering: pixelated;
+            box-shadow: 
+                inset 2px 2px 0px #333333,
+                inset -2px -2px 0px #000000;
+        }
+        
+        /* Passive Rate under tree - Monochrome Style */
+        .tree-passive-rate {
+            position: fixed;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFFFFF;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            font-weight: normal;
+            text-shadow: 1px 1px 0px #000000;
+            z-index: 8;
+            background: #000000;
+            padding: 4px 8px;
+            border: 2px solid #666666;
+            image-rendering: pixelated;
+        }
+        
+        /* Falling Sticks - Monochrome Pixel Style */
+        .falling-stick {
+            position: fixed;
+            width: 2px;
+            height: 8px;
+            background: #FFFFFF;
+            border: 1px solid #000000;
+            pointer-events: none;
+            z-index: 2;
+            animation: pixelStickFall 2s steps(8) infinite;
+            image-rendering: pixelated;
+        }
+        
+        @keyframes pixelStickFall {
+            0% {
+                transform: translateY(-50px) translateX(0px);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(4px);
+                opacity: 0;
+            }
+        }
+        
+        /* Falling Leaves - Monochrome Pixel Style */
+        .falling-leaf {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: #CCCCCC;
+            border: 1px solid #666666;
+            pointer-events: none;
+            z-index: 2;
+            animation: pixelLeafFall 4s steps(12) infinite;
+            image-rendering: pixelated;
+        }
+        
+        @keyframes pixelLeafFall {
+            0% {
+                transform: translateY(-50px) translateX(0px);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(8px);
+                opacity: 0;
+            }
+        }
+        
+        /* Floating Particles (updated for forest theme) */
+        .floating-particle {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            animation: float 20s linear infinite;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) translateX(50px);
+                opacity: 0;
+            }
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            margin: 0;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Resource Bar - Pixel HUD Style */
+        .resource-bar {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 15;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 6px;
+        }
+        
+        .resource-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #FFFFFF;
+            background: #000000;
+            border: 2px solid #666666;
+            padding: 2px 4px;
+        }
+        
+        .resource-item img {
+            width: 12px;
+            height: 12px;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        
+        .resource-item.hidden {
+            display: none;
+        }
+        
+        /* Navigation Tabs - Monochrome Pixel Style */
+        .nav-tabs {
+            display: flex;
+            background: #000000;
+            border-bottom: 2px solid #666666;
+            padding: 0;
+            margin: 0;
+            flex-shrink: 0;
+            image-rendering: pixelated;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            font-size: 6px;
+            font-weight: normal;
+            cursor: pointer;
+            transition: none; /* No smooth transitions for pixel style */
+            text-shadow: 1px 1px 0px #000000;
+            position: relative;
+            font-family: 'Press Start 2P', monospace;
+            image-rendering: pixelated;
+            border-right: 1px solid #666666;
+        }
+        
+        .nav-tab.active {
+            background: #333333;
+            color: #FFFFFF;
+        }
+        
+        .nav-tab:hover {
+            background: #333333;
+            color: #FFFFFF;
+        }
+        
+        /* All tabs use monochrome colors */
+        
+        .nav-tab::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #F39C12;
+            transform: scaleX(0);
+            transition: transform 0.2s ease;
+        }
+        
+        .nav-tab.active::after {
+            transform: scaleX(1);
+        }
+        
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            padding-bottom: 500px; /* Space for bigger tree */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .tab-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .tab-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        
+        .tab-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #FFFFFF;
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            text-shadow: 1px 1px 0px #000000;
+            flex-shrink: 0;
+            font-family: 'Press Start 2P', monospace;
+        }
+        
+        
+        .resource-icon {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            transition: transform 0.2s ease;
+        }
+        
+        .resource:hover .resource-icon {
+            transform: scale(1.1);
+        }
+        
+        .resource-name {
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+        
+        .resource-amount {
+            font-size: 1.2em;
+            color: #2c5530;
+        }
+        
+        .actions {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .actions::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .actions::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        .actions::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        
+        .actions::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        .action-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 8px;
+            font-weight: normal;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #666666;
+            padding-bottom: 2px;
+            text-shadow: 1px 1px 0px #000000;
+            font-family: 'Press Start 2P', monospace;
+        }
+        
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        .upgrade {
+            background: #000000;
+            padding: 8px;
+            border: 2px solid #666666;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #FFFFFF;
+            text-shadow: 1px 1px 0px #000000;
+            image-rendering: pixelated;
+        }
+        
+        .upgrade-icon {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        
+        .upgrade:hover .upgrade-icon {
+            transform: scale(1.2);
+        }
+        
+        .upgrade-name {
+            font-weight: normal;
+            color: #FFFFFF;
+            margin-bottom: 2px;
+            font-size: 6px;
+        }
+        
+        .upgrade-description {
+            font-size: 4px;
+            color: #CCCCCC;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+        
+        .upgrade-cost {
+            font-size: 4px;
+            color: #CCCCCC;
+            margin-bottom: 2px;
+            font-weight: normal;
+        }
+        
+        .upgrade-level {
+            font-size: 4px;
+            color: #CCCCCC;
+            margin-bottom: 4px;
+            font-weight: normal;
+        }
+        
+        button {
+            background: #FFFFFF;
+            color: #000000;
+            border: 2px solid #666666;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 6px;
+            transition: none; /* No smooth transitions for pixel style */
+            text-shadow: none;
+            font-family: 'Press Start 2P', monospace;
+            font-weight: normal;
+            image-rendering: pixelated;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #333333;
+            color: #FFFFFF;
+        }
+        
+        button:active:not(:disabled) {
+            background: #000000;
+            color: #FFFFFF;
+        }
+        
+        button:disabled {
+            background: #666666;
+            color: #333333;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .collect-button {
+            background: #3498DB;
+            border-color: #2980B9;
+            font-size: 1.1em;
+            padding: 12px 24px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .collect-button img {
+            width: 20px;
+            height: 20px;
+            image-rendering: pixelated;
+        }
+        
+        .collect-button:hover:not(:disabled) {
+            background: #2980B9;
+            border-color: #3498DB;
+        }
+        
+        .unlock-button {
+            background: #E67E22;
+            border-color: #D35400;
+        }
+        
+        .unlock-button:hover:not(:disabled) {
+            background: #D35400;
+            border-color: #E67E22;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .game-stats {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .passive-rate {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        /* Progress Bars */
+        .progress-container {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+            height: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            position: relative;
+            box-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Floating Numbers - Monochrome Pixel Style */
+        .floating-number {
+            position: absolute;
+            font-weight: normal;
+            font-size: 8px;
+            color: #FFFFFF;
+            pointer-events: none;
+            z-index: 1000;
+            animation: pixelFloatUp 1s steps(8) forwards;
+            text-shadow: 1px 1px 0px #000000;
+            font-family: 'Press Start 2P', monospace;
+        }
+        
+        @keyframes pixelFloatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0px) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-32px) scale(1);
+            }
+        }
+        
+        /* Particle Effects - Monochrome Pixel Style */
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #FFFFFF;
+            border: 1px solid #000000;
+            pointer-events: none;
+            z-index: 999;
+            image-rendering: pixelated;
+        }
+        
+        .particle.fire {
+            background: #FFFFFF;
+            border: 1px solid #666666;
+            animation: pixelFireParticle 1s steps(6) forwards;
+        }
+        
+        @keyframes pixelFireParticle {
+            0% {
+                opacity: 1;
+                transform: scale(1) translateY(0px);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.5) translateY(-16px);
+            }
+        }
+        
+        /* Button Animations */
+        button {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <!-- Resource Bar -->
+    <div class="resource-bar">
+        <div class="resource-item hidden" id="topStoneResource">
+            <img src="asset/stone.png" alt="Stone">
+            <span id="topStoneAmount">0</span>
+        </div>
+        <div class="resource-item hidden" id="topHerbsResource">
+            <img src="asset/herb.png" alt="Herbs">
+            <span id="topHerbsAmount">0</span>
+        </div>
+        <div class="resource-item hidden" id="topManaResource">
+            <img src="asset/mana crytal.png" alt="Mana Crystals">
+            <span id="topManaAmount">0</span>
+        </div>
+    </div>
+    
+    <!-- Central Tree -->
+    <div class="central-tree">
+        <img src="asset/tree.png" alt="Tree" class="tree-image">
+    </div>
+    
+    <!-- Passive Rate under tree -->
+    <div class="tree-passive-rate">
+        <span id="treePassiveRate">0.0</span>/s
+    </div>
+    
+    <!-- Stick Barrels - 3 separate barrels with side display -->
+    <div class="stick-barrels-container">
+        <!-- Side display for total sticks -->
+        <div class="stick-total-display">
+            <div class="stick-total-label">TOTAL STICKS</div>
+            <div class="stick-total-count" id="stickTotalCount">0/150</div>
+        </div>
+        
+        <!-- Container for the 3 barrels -->
+        <div class="stick-barrels-vertical">
+            <div class="stick-barrel" id="stickBarrel1">
+                <div class="stick-barrel-label">Sticks</div>
+                <div class="stick-barrel-fill" id="stickBarrelFill1"></div>
+                <div class="stick-barrel-count" id="stickBarrelCount1">0/50</div>
+            </div>
+            
+            <div class="stick-barrel" id="stickBarrel2">
+                <div class="stick-barrel-label">Sticks</div>
+                <div class="stick-barrel-fill" id="stickBarrelFill2"></div>
+                <div class="stick-barrel-count" id="stickBarrelCount2">0/50</div>
+            </div>
+            
+            <div class="stick-barrel" id="stickBarrel3">
+                <div class="stick-barrel-label">Sticks</div>
+                <div class="stick-barrel-fill" id="stickBarrelFill3"></div>
+                <div class="stick-barrel-count" id="stickBarrelCount3">0/50</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="home">Home</button>
+            <button class="nav-tab" data-tab="upgrades">Upgrades</button>
+            <button class="nav-tab" data-tab="unlocks">Unlocks</button>
+        </div>
+        
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- Home Tab -->
+            <div class="tab-content active" id="home-tab">
+        <h1>Forest of Echoes</h1>
+        
+        
+        </div>
+        
+        <!-- Upgrades Tab -->
+        <div class="tab-content" id="upgrades-tab">
+                <h1>⚡ Upgrades</h1>
+                <div class="upgrade-grid">
+                    <div class="upgrade">
+                        <img src="asset/camp fire.png" alt="Campfire" class="upgrade-icon">
+                        <div class="upgrade-name">Campfire</div>
+                        <div class="upgrade-description">Unlocks passive stick generation (0.1 sticks/sec per level)</div>
+                        <div class="upgrade-cost">Cost: <span id="campfireCost">10</span> sticks</div>
+                        <div class="upgrade-level">Level: <span id="campfireLevel">0</span></div>
+                        <button id="buyCampfire">Build Campfire</button>
+                    </div>
+                    
+                    <div class="upgrade">
+                        <img src="asset/wooden tools.png" alt="Wooden Tools" class="upgrade-icon">
+                        <div class="upgrade-name">Wooden Tools</div>
+                        <div class="upgrade-description">Increases stick gathering efficiency (+0.5 per level)</div>
+                        <div class="upgrade-cost">Cost: <span id="toolsCost">25</span> sticks</div>
+                        <div class="upgrade-level">Level: <span id="toolsLevel">0</span></div>
+                        <button id="buyTools">Craft Tools</button>
+                    </div>
+                    
+                    <div class="upgrade">
+                        <img src="asset/storage - pile.png" alt="Storage Pile" class="upgrade-icon">
+                        <div class="upgrade-name">Storage Pile</div>
+                        <div class="upgrade-description">Increases stick storage capacity (+25 per level)</div>
+                        <div class="upgrade-cost">Cost: <span id="storageCost">15</span> sticks</div>
+                        <div class="upgrade-level">Level: <span id="storageLevel">0</span></div>
+                        <button id="buyStorage">Build Storage</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Unlocks Tab -->
+            <div class="tab-content" id="unlocks-tab">
+                <h1>🔓 Resource Unlocks</h1>
+                <div class="upgrade-grid">
+                    <div class="upgrade">
+                        <img src="asset/stone quarry.png" alt="Stone Quarry" class="upgrade-icon">
+                        <div class="upgrade-name">Stone Quarry</div>
+                        <div class="upgrade-description">Unlocks stone resource (0.05 stone/sec)</div>
+                        <div class="upgrade-cost">Cost: <span id="stoneUnlockCost">50</span> sticks</div>
+                        <button class="unlock-button" id="unlockStone">Unlock Stone</button>
+                    </div>
+                    
+                    <div class="upgrade">
+                        <img src="asset/herb garden.png" alt="Herb Garden" class="upgrade-icon">
+                        <div class="upgrade-name">Herb Garden</div>
+                        <div class="upgrade-description">Unlocks herbs resource (0.03 herbs/sec)</div>
+                        <div class="upgrade-cost">Cost: <span id="herbsUnlockCost">100</span> sticks + <span id="herbsStoneCost">20</span> stone</div>
+                        <button class="unlock-button" id="unlockHerbs">Unlock Herbs</button>
+                    </div>
+                    
+                    <div class="upgrade">
+                        <img src="asset/mana formation.png" alt="Mana Crystal Formation" class="upgrade-icon">
+                        <div class="upgrade-name">Mana Crystal Formation</div>
+                        <div class="upgrade-description">Unlocks mana crystals (0.01 mana/sec)</div>
+                        <div class="upgrade-cost">Cost: <span id="manaUnlockCost">200</span> sticks + <span id="manaStoneCost">50</span> stone + <span id="manaHerbsCost">30</span> herbs</div>
+                        <button class="unlock-button" id="unlockMana">Unlock Mana</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Navigation System
+        function initNavigation() {
+            const tabs = document.querySelectorAll('.nav-tab');
+            const contents = document.querySelectorAll('.tab-content');
+            const tree = document.querySelector('.central-tree');
+            const passiveRate = document.querySelector('.tree-passive-rate');
+            const stickBarrelsContainer = document.querySelector('.stick-barrels-container');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetTab = tab.getAttribute('data-tab');
+                    
+                    // Remove active class from all tabs and contents
+                    tabs.forEach(t => t.classList.remove('active'));
+                    contents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked tab and corresponding content
+                    tab.classList.add('active');
+                    document.getElementById(targetTab + '-tab').classList.add('active');
+                    
+                    // Show/hide tree elements based on tab
+                    if (targetTab === 'home') {
+                        tree.classList.remove('hidden');
+                        passiveRate.classList.remove('hidden');
+                        stickBarrelsContainer.classList.remove('hidden');
+                    } else {
+                        tree.classList.add('hidden');
+                        passiveRate.classList.add('hidden');
+                        stickBarrelsContainer.classList.add('hidden');
+                    }
+                });
+            });
+        }
+        
+        // Forest Effects System - Optimized for pixel style
+        function createFloatingParticles() {
+            setInterval(() => {
+                const particle = document.createElement('div');
+                particle.className = 'floating-particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 5) + 's';
+                
+                document.body.appendChild(particle);
+                
+                setTimeout(() => {
+                    if (document.body.contains(particle)) {
+                        document.body.removeChild(particle);
+                    }
+                }, 20000);
+            }, 5000); // Reduced frequency for better performance
+        }
+        
+        // Falling Sticks from Tree - Optimized
+        function createFallingSticks() {
+            setInterval(() => {
+                const stick = document.createElement('div');
+                stick.className = 'falling-stick';
+                // Sticks fall from around the tree area
+                stick.style.left = (45 + Math.random() * 10) + '%';
+                stick.style.animationDelay = Math.random() * 1 + 's';
+                stick.style.animationDuration = (1.5 + Math.random() * 1) + 's';
+                
+                document.body.appendChild(stick);
+                
+                setTimeout(() => {
+                    if (document.body.contains(stick)) {
+                        document.body.removeChild(stick);
+                    }
+                }, 3000);
+            }, 2000); // Reduced frequency
+        }
+        
+        // Falling Leaves - Optimized
+        function createFallingLeaves() {
+            setInterval(() => {
+                const leaf = document.createElement('div');
+                leaf.className = 'falling-leaf';
+                leaf.style.left = Math.random() * 100 + '%';
+                leaf.style.animationDelay = Math.random() * 2 + 's';
+                leaf.style.animationDuration = (3 + Math.random() * 2) + 's';
+                
+                // Monochrome leaf colors
+                const colors = ['#FFFFFF', '#CCCCCC', '#999999'];
+                leaf.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                document.body.appendChild(leaf);
+                
+                setTimeout(() => {
+                    if (document.body.contains(leaf)) {
+                        document.body.removeChild(leaf);
+                    }
+                }, 5000);
+            }, 3000); // Reduced frequency
+        }
+        
+        // Tree Click Handler
+        function initTreeClick() {
+            const tree = document.querySelector('.central-tree');
+            if (tree) {
+                tree.addEventListener('click', function() {
+                    // Add shake animation
+                    tree.classList.add('clicked');
+                    setTimeout(() => {
+                        tree.classList.remove('clicked');
+                    }, 300);
+                    
+                    // Collect sticks from tree
+                    collectSticksFromTree();
+                });
+            }
+        }
+        
+        // Collect sticks from tree (alternative to button)
+        function collectSticksFromTree() {
+            if (gameState.sticks < gameState.stickCapacity) {
+                const oldSticks = gameState.sticks;
+                gameState.sticks = Math.min(gameState.sticks + gameState.stickGatherRate, gameState.stickCapacity);
+                const gained = gameState.sticks - oldSticks;
+                
+                // Create floating number and particle effect at tree position
+                const tree = document.querySelector('.central-tree');
+                createFloatingNumber(tree, gained.toFixed(1));
+                createParticleEffect(tree, 'fire');
+                
+                updateUI();
+            }
+        }
+        
+        // Initialize navigation and forest effects
+        initNavigation();
+        initTreeClick();
+        createFloatingParticles();
+        createFallingSticks();
+        createFallingLeaves();
+        
+        // Game state object to manage all game data
+        const gameState = {
+            // Resources
+            sticks: 0,
+            stone: 0,
+            herbs: 0,
+            manaCrystals: 0,
+            
+            // Capacity and rates
+            stickCapacity: 50,
+            stickGatherRate: 1,
+            passiveStickRate: 0,
+            passiveStoneRate: 0,
+            passiveHerbsRate: 0,
+            passiveManaRate: 0,
+            
+            // Upgrade levels
+            campfireLevel: 0,
+            toolsLevel: 0,
+            storageLevel: 0,
+            
+            // Unlocked resources
+            stoneUnlocked: false,
+            herbsUnlocked: false,
+            manaUnlocked: false,
+            
+            // Last save time for offline progress
+            lastSaveTime: Date.now()
+        };
+
+        // Game loop running every 100ms
+        function updateGame() {
+            const currentTime = Date.now();
+            const timeDiff = (currentTime - gameState.lastSaveTime) / 1000; // Convert to seconds
+            
+            // Update passive generation
+            if (gameState.passiveStickRate > 0) {
+                const newSticks = gameState.passiveStickRate * timeDiff;
+                gameState.sticks = Math.min(gameState.sticks + newSticks, gameState.stickCapacity);
+            }
+            
+            if (gameState.stoneUnlocked && gameState.passiveStoneRate > 0) {
+                gameState.stone += gameState.passiveStoneRate * timeDiff;
+            }
+            
+            if (gameState.herbsUnlocked && gameState.passiveHerbsRate > 0) {
+                gameState.herbs += gameState.passiveHerbsRate * timeDiff;
+            }
+            
+            if (gameState.manaUnlocked && gameState.passiveManaRate > 0) {
+                gameState.manaCrystals += gameState.passiveManaRate * timeDiff;
+            }
+            
+            gameState.lastSaveTime = currentTime;
+            updateUI();
+        }
+
+        // Update stick barrels - distribute sticks across 3 barrels
+        function updateStickBarrels() {
+            const totalSticks = Math.floor(gameState.sticks);
+            const totalCapacity = gameState.stickCapacity;
+            const sticksPerBarrel = Math.ceil(totalCapacity / 3);
+            
+            // Update total display
+            const stickTotalCount = document.getElementById('stickTotalCount');
+            stickTotalCount.textContent = totalSticks + '/' + totalCapacity;
+            
+            // Calculate sticks for each barrel
+            const barrel1Sticks = Math.min(totalSticks, sticksPerBarrel);
+            const barrel2Sticks = Math.min(Math.max(0, totalSticks - sticksPerBarrel), sticksPerBarrel);
+            const barrel3Sticks = Math.min(Math.max(0, totalSticks - sticksPerBarrel * 2), sticksPerBarrel);
+            
+            // Update barrel 1
+            const barrel1Fill = document.getElementById('stickBarrelFill1');
+            const barrel1Count = document.getElementById('stickBarrelCount1');
+            const barrel1Percentage = (barrel1Sticks / sticksPerBarrel) * 100;
+            barrel1Fill.style.height = barrel1Percentage + '%';
+            barrel1Count.textContent = barrel1Sticks + '/' + sticksPerBarrel;
+            
+            // Update barrel 2
+            const barrel2Fill = document.getElementById('stickBarrelFill2');
+            const barrel2Count = document.getElementById('stickBarrelCount2');
+            const barrel2Percentage = (barrel2Sticks / sticksPerBarrel) * 100;
+            barrel2Fill.style.height = barrel2Percentage + '%';
+            barrel2Count.textContent = barrel2Sticks + '/' + sticksPerBarrel;
+            
+            // Update barrel 3
+            const barrel3Fill = document.getElementById('stickBarrelFill3');
+            const barrel3Count = document.getElementById('stickBarrelCount3');
+            const barrel3Percentage = (barrel3Sticks / sticksPerBarrel) * 100;
+            barrel3Fill.style.height = barrel3Percentage + '%';
+            barrel3Count.textContent = barrel3Sticks + '/' + sticksPerBarrel;
+        }
+
+        // Update the user interface
+        function updateUI() {
+            // Update resource bar (without sticks)
+            document.getElementById('topStoneAmount').textContent = Math.floor(gameState.stone);
+            document.getElementById('topHerbsAmount').textContent = Math.floor(gameState.herbs);
+            document.getElementById('topManaAmount').textContent = Math.floor(gameState.manaCrystals);
+            
+            // Update stick barrels - distribute sticks across 3 barrels
+            updateStickBarrels();
+            
+            // Update passive rate under tree
+            document.getElementById('treePassiveRate').textContent = gameState.passiveStickRate.toFixed(1);
+            
+            // Update upgrade levels and costs
+            document.getElementById('campfireLevel').textContent = gameState.campfireLevel;
+            document.getElementById('toolsLevel').textContent = gameState.toolsLevel;
+            document.getElementById('storageLevel').textContent = gameState.storageLevel;
+            
+            // Update costs (increasing costs)
+            document.getElementById('campfireCost').textContent = Math.floor(10 * Math.pow(1.5, gameState.campfireLevel));
+            document.getElementById('toolsCost').textContent = Math.floor(25 * Math.pow(1.5, gameState.toolsLevel));
+            document.getElementById('storageCost').textContent = Math.floor(15 * Math.pow(1.5, gameState.storageLevel));
+            
+            // Update unlock costs (static costs)
+            document.getElementById('herbsStoneCost').textContent = '20';
+            document.getElementById('manaStoneCost').textContent = '50';
+            document.getElementById('manaHerbsCost').textContent = '30';
+            
+            // Update button states
+            updateButtonStates();
+            
+            // Show/hide unlocked resources in top bar
+            if (gameState.stoneUnlocked) {
+                document.getElementById('topStoneResource').classList.remove('hidden');
+            }
+            if (gameState.herbsUnlocked) {
+                document.getElementById('topHerbsResource').classList.remove('hidden');
+            }
+            if (gameState.manaUnlocked) {
+                document.getElementById('topManaResource').classList.remove('hidden');
+            }
+        }
+
+        // Update button enabled/disabled states
+        function updateButtonStates() {
+            const campfireCost = Math.floor(10 * Math.pow(1.5, gameState.campfireLevel));
+            const toolsCost = Math.floor(25 * Math.pow(1.5, gameState.toolsLevel));
+            const storageCost = Math.floor(15 * Math.pow(1.5, gameState.storageLevel));
+            
+            document.getElementById('buyCampfire').disabled = gameState.sticks < campfireCost;
+            document.getElementById('buyTools').disabled = gameState.sticks < toolsCost;
+            document.getElementById('buyStorage').disabled = gameState.sticks < storageCost;
+            
+            document.getElementById('unlockStone').disabled = gameState.sticks < 50 || gameState.stoneUnlocked;
+            document.getElementById('unlockHerbs').disabled = gameState.sticks < 100 || gameState.stone < 20 || gameState.herbsUnlocked;
+            document.getElementById('unlockMana').disabled = gameState.sticks < 200 || gameState.stone < 50 || gameState.herbs < 30 || gameState.manaUnlocked;
+            
+            // Hide unlock buttons if already unlocked
+            if (gameState.stoneUnlocked) {
+                document.getElementById('unlockStone').style.display = 'none';
+            }
+            if (gameState.herbsUnlocked) {
+                document.getElementById('unlockHerbs').style.display = 'none';
+            }
+            if (gameState.manaUnlocked) {
+                document.getElementById('unlockMana').style.display = 'none';
+            }
+        }
+
+        // Create floating number effect - Monochrome style
+        function createFloatingNumber(element, amount, color = '#FFFFFF') {
+            const rect = element.getBoundingClientRect();
+            const floatingNumber = document.createElement('div');
+            floatingNumber.className = 'floating-number';
+            floatingNumber.textContent = '+' + amount;
+            floatingNumber.style.color = color;
+            floatingNumber.style.left = (rect.left + rect.width / 2) + 'px';
+            floatingNumber.style.top = (rect.top + rect.height / 2) + 'px';
+            
+            document.body.appendChild(floatingNumber);
+            
+            setTimeout(() => {
+                document.body.removeChild(floatingNumber);
+            }, 1000);
+        }
+        
+        // Create particle effect - Optimized for pixel style
+        function createParticleEffect(element, type = 'fire') {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Reduced particle count for better performance
+            for (let i = 0; i < 3; i++) {
+                const particle = document.createElement('div');
+                particle.className = `particle ${type}`;
+                particle.style.left = centerX + 'px';
+                particle.style.top = centerY + 'px';
+                particle.style.animationDelay = (i * 0.1) + 's';
+                
+                // Random direction
+                const angle = (Math.PI * 2 * i) / 3;
+                const distance = 8 + Math.random() * 8;
+                const endX = centerX + Math.cos(angle) * distance;
+                const endY = centerY + Math.sin(angle) * distance;
+                
+                particle.style.setProperty('--end-x', endX + 'px');
+                particle.style.setProperty('--end-y', endY + 'px');
+                
+                document.body.appendChild(particle);
+                
+                setTimeout(() => {
+                    if (document.body.contains(particle)) {
+                        document.body.removeChild(particle);
+                    }
+                }, 1000);
+            }
+        }
+
+        // Collect sticks manually
+        function collectSticks() {
+            if (gameState.sticks < gameState.stickCapacity) {
+                const oldSticks = gameState.sticks;
+                gameState.sticks = Math.min(gameState.sticks + gameState.stickGatherRate, gameState.stickCapacity);
+                const gained = gameState.sticks - oldSticks;
+                
+                // Create floating number and particle effect
+                const collectButton = document.getElementById('collectSticks');
+                createFloatingNumber(collectButton, gained.toFixed(1));
+                createParticleEffect(collectButton, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Buy campfire upgrade
+        function buyCampfire() {
+            const cost = Math.floor(10 * Math.pow(1.5, gameState.campfireLevel));
+            if (gameState.sticks >= cost) {
+                gameState.sticks -= cost;
+                gameState.campfireLevel++;
+                gameState.passiveStickRate += 0.1;
+                
+                // Create effects
+                const button = document.getElementById('buyCampfire');
+                createFloatingNumber(button, 'Campfire +1', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Buy tools upgrade
+        function buyTools() {
+            const cost = Math.floor(25 * Math.pow(1.5, gameState.toolsLevel));
+            if (gameState.sticks >= cost) {
+                gameState.sticks -= cost;
+                gameState.toolsLevel++;
+                gameState.stickGatherRate += 0.5;
+                
+                // Create effects
+                const button = document.getElementById('buyTools');
+                createFloatingNumber(button, 'Tools +1', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Buy storage upgrade
+        function buyStorage() {
+            const cost = Math.floor(15 * Math.pow(1.5, gameState.storageLevel));
+            if (gameState.sticks >= cost) {
+                gameState.sticks -= cost;
+                gameState.storageLevel++;
+                gameState.stickCapacity += 25;
+                
+                // Create effects
+                const button = document.getElementById('buyStorage');
+                createFloatingNumber(button, 'Storage +1', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Unlock stone resource
+        function unlockStone() {
+            if (gameState.sticks >= 50 && !gameState.stoneUnlocked) {
+                gameState.sticks -= 50;
+                gameState.stoneUnlocked = true;
+                gameState.passiveStoneRate = 0.05;
+                
+                // Create effects
+                const button = document.getElementById('unlockStone');
+                createFloatingNumber(button, 'Stone Unlocked!', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Unlock herbs resource - Updated requirements
+        function unlockHerbs() {
+            if (gameState.sticks >= 100 && gameState.stone >= 20 && !gameState.herbsUnlocked) {
+                gameState.sticks -= 100;
+                gameState.stone -= 20;
+                gameState.herbsUnlocked = true;
+                gameState.passiveHerbsRate = 0.03;
+                
+                // Create effects
+                const button = document.getElementById('unlockHerbs');
+                createFloatingNumber(button, 'Herbs Unlocked!', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Unlock mana crystals - Updated requirements
+        function unlockMana() {
+            if (gameState.sticks >= 200 && gameState.stone >= 50 && gameState.herbs >= 30 && !gameState.manaUnlocked) {
+                gameState.sticks -= 200;
+                gameState.stone -= 50;
+                gameState.herbs -= 30;
+                gameState.manaUnlocked = true;
+                gameState.passiveManaRate = 0.01;
+                
+                // Create effects
+                const button = document.getElementById('unlockMana');
+                createFloatingNumber(button, 'Mana Unlocked!', '#FFFFFF');
+                createParticleEffect(button, 'fire');
+                
+                updateUI();
+            }
+        }
+
+        // Save game to localStorage
+        function saveGame() {
+            gameState.lastSaveTime = Date.now();
+            localStorage.setItem('forestOfEchoesSave', JSON.stringify(gameState));
+        }
+
+        // Load game from localStorage
+        function loadGame() {
+            const saved = localStorage.getItem('forestOfEchoesSave');
+            if (saved) {
+                const savedState = JSON.parse(saved);
+                Object.assign(gameState, savedState);
+                
+                // Calculate offline progress
+                const currentTime = Date.now();
+                const timeDiff = (currentTime - gameState.lastSaveTime) / 1000;
+                
+                if (timeDiff > 0) {
+                    // Apply offline progress
+                    if (gameState.passiveStickRate > 0) {
+                        const offlineSticks = gameState.passiveStickRate * timeDiff;
+                        gameState.sticks = Math.min(gameState.sticks + offlineSticks, gameState.stickCapacity);
+                    }
+                    
+                    if (gameState.stoneUnlocked && gameState.passiveStoneRate > 0) {
+                        gameState.stone += gameState.passiveStoneRate * timeDiff;
+                    }
+                    
+                    if (gameState.herbsUnlocked && gameState.passiveHerbsRate > 0) {
+                        gameState.herbs += gameState.passiveHerbsRate * timeDiff;
+                    }
+                    
+                    if (gameState.manaUnlocked && gameState.passiveManaRate > 0) {
+                        gameState.manaCrystals += gameState.passiveManaRate * timeDiff;
+                    }
+                }
+                
+                gameState.lastSaveTime = currentTime;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('buyCampfire').addEventListener('click', buyCampfire);
+        document.getElementById('buyTools').addEventListener('click', buyTools);
+        document.getElementById('buyStorage').addEventListener('click', buyStorage);
+        document.getElementById('unlockStone').addEventListener('click', unlockStone);
+        document.getElementById('unlockHerbs').addEventListener('click', unlockHerbs);
+        document.getElementById('unlockMana').addEventListener('click', unlockMana);
+
+        // Auto-save every 30 seconds
+        setInterval(saveGame, 30000);
+
+        // Save on page unload
+        window.addEventListener('beforeunload', saveGame);
+
+        // Initialize game
+        loadGame();
+        updateUI();
+        setInterval(updateGame, 100); // Game loop every 100ms
+    </script>
+</body>
+</html>

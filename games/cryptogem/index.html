@@ -1,0 +1,561 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Leap Rush</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      body {
+        background: #e3e3e3;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        touch-action: none;
+      }
+      body,
+      #start-screen,
+      .start-content {
+        font-family: "Press Start 2P", "Consolas", monospace !important;
+      }
+      #container {
+        width: 100vw;
+        height: calc(100vh - 120px); /* Reduce height to make room for buttons */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+      canvas {
+        background: #cecece;
+        touch-action: none;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #start-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        z-index: 1000;
+        touch-action: none;
+      }
+      #start-screen img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: -1;
+      }
+      .start-content {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 32px 20px 20px 20px;
+        border-radius: 18px;
+        width: 320px;
+        margin: 0 auto;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+      }
+      #start-button {
+        padding: 15px 30px;
+        font-size: 20px;
+        background: #2ca8c2;
+        border: none;
+        border-radius: 5px;
+        color: white;
+        cursor: pointer;
+        margin-top: 10px;
+        margin-bottom: 0;
+        touch-action: manipulation;
+      }
+      #start-button:hover {
+        background: #98cb4a;
+      }
+      @media (max-width: 768px) {
+        .start-content {
+          width: 88vw;
+          padding: 24px 4vw 18px 4vw;
+        }
+        #start-button {
+          padding: 12px 24px;
+          font-size: 18px;
+        }
+      }
+      #control-buttons {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100vw;
+        height: 120px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 100;
+      }
+      .color-button {
+        width: 110px;
+        height: 110px;
+        border: none;
+        border-radius: 16px;
+        cursor: pointer;
+        font-size: 22px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        transition: transform 0.1s ease;
+        touch-action: manipulation;
+        background: #222;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        margin: 0 24px;
+      }
+      .color-button:hover {
+        transform: scale(1.1);
+      }
+      .color-button:active {
+        transform: scale(0.95);
+      }
+      .blue-btn {
+        background: linear-gradient(135deg, #2196F3, #1976D2);
+        box-shadow: 0 4px 8px rgba(33, 150, 243, 0.4);
+      }
+      .red-btn {
+        background: linear-gradient(135deg, #F44336, #D32F2F);
+        box-shadow: 0 4px 8px rgba(244, 67, 54, 0.4);
+      }
+      .yellow-btn {
+        background: linear-gradient(135deg, #FFC107, #FFA000);
+        box-shadow: 0 4px 8px rgba(255, 193, 7, 0.4);
+      }
+      .color-button.correct {
+        animation: correctPulse 0.3s ease;
+      }
+      .color-button.wrong {
+        animation: wrongShake 0.3s ease;
+      }
+      @keyframes correctPulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+      }
+      @keyframes wrongShake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+      }
+      .control-img {
+        width: 90px !important;
+        height: 90px !important;
+        min-width: 90px !important;
+        min-height: 90px !important;
+        max-width: 90px !important;
+        max-height: 90px !important;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
+        background: transparent;
+      }
+      .green-btn {
+        background: linear-gradient(135deg, #4CAF50, #388E3C);
+        box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="start-screen">
+      <div class="start-content">
+        <button id="start-button">Play Now</button>
+      </div>
+    </div>
+    <div id="container"></div>
+    <div id="control-buttons">
+      <button class="color-button green-btn" data-color="green"><img src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/3-yikVeXfnHywOkNf6iFRXWZBxIUIVIf.png?aUWo" alt="Green" class="control-img" /></button>
+      <button class="color-button yellow-btn" data-color="yellow"><img src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/4-rW1NMdSDVDpTAUlJ2h9G4r732E1STP.png?hkNQ" alt="Yellow" class="control-img" /></button>
+      <button class="color-button red-btn" data-color="red"><img src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/5-YrGrGvthnTpYTS6HQFwHYwZER97ymP.png?WWbj" alt="Red" class="control-img" /></button>
+    </div>
+    <audio id="background-music" loop>
+      <source
+        src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/F6IxkjQEmuXO/gamemusic-WdKjQEmuXO.mp3?Heem"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sketch.js/1.1/sketch.min.js"></script>
+    <script>
+      var i = 0;
+
+      function random(min, max) {
+        return Math.round(min + Math.random() * (max - min));
+      }
+
+      function randomChoice(array) {
+        return array[Math.round(random(0, array.length - 1))];
+      }
+
+      var LeapRush = Sketch.create({
+        fullscreen: true,
+        width: window.innerWidth,
+        height: window.innerHeight - 120, // Adjust for control buttons
+        container: document.getElementById("container"),
+        autopause: false,
+      });
+
+      // Game state variables
+      let gameState = {
+        score: 0,
+        currentBlockIndex: 0,
+        timeRemaining: 5000, // 5 seconds in milliseconds
+        gameStarted: false,
+        gameOver: false,
+        isMuted: false,
+        lastTime: 0,
+        isJumping: false,
+        jumpStart: 0,
+        jumpFrom: null,
+        jumpTo: null,
+        jumpDuration: 200 // ms
+      };
+
+      // Color blocks configuration
+      let colorBlocks = [];
+      let player = { x: 0, y: 0, width: 128, height: 128 };
+      let PLAY_AREA_Y = 0;
+      let BLOCK_Y = 0;
+      let BLOCK_HEIGHT = 120; // tăng 50%
+      let BLOCK_WIDTH = 120; // tăng 50%
+      let BLOCK_GAP = 40;
+      let BASE_BLOCK_SPEED = 1.5;
+      let BLOCK_SPEED = BASE_BLOCK_SPEED;
+      let colors = ['green', 'yellow', 'red'];
+      let colorAssets = {
+        green: 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/3-yikVeXfnHywOkNf6iFRXWZBxIUIVIf.png?aUWo',
+        yellow: 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/4-rW1NMdSDVDpTAUlJ2h9G4r732E1STP.png?hkNQ',
+        red: 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/5-YrGrGvthnTpYTS6HQFwHYwZER97ymP.png?WWbj'
+      };
+      let backgroundAsset = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/background-HeVW4WqjgoAyttiRNBqRxRzjuJNEVa.png?CeSb';
+      let blockImages = {};
+      let backgroundImg = new window.Image();
+      backgroundImg.src = backgroundAsset;
+      for (let c of colors) {
+        blockImages[c] = new window.Image();
+        blockImages[c].src = colorAssets[c];
+      }
+
+      // Thêm import sprite sheet nhân vật
+      let playerSprite = new window.Image();
+      playerSprite.src = 'https://lqy3lriiybxcejon.public.blob.vercel-storage.com/14a01d7d-b0e9-439b-9ccb-bf0149b2a721/frames-KMVyxuIcXCJwwbkFVpVUe4m2N6TZoy.png?TgFE';
+      const PLAYER_FRAME_COUNT = 4;
+      const PLAYER_FRAME_W = 128;
+      const PLAYER_FRAME_H = 128;
+
+      // Detect device type for controls
+      function isMobile() {
+        return /Android|iPhone|iPad|iPod|Windows Phone|webOS|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent);
+      }
+
+      // Initialize color blocks
+      function initializeColorBlocks() {
+        colorBlocks = [];
+        // Đặt vùng chơi ở giữa canvas
+        PLAY_AREA_Y = Math.floor((LeapRush.height - BLOCK_HEIGHT) / 2);
+        BLOCK_Y = PLAY_AREA_Y;
+        let x = Math.floor(LeapRush.width / 2) - BLOCK_WIDTH / 2;
+        for (let i = 0; i < 10; i++) {
+          colorBlocks.push({
+            x: x,
+            y: BLOCK_Y,
+            width: BLOCK_WIDTH,
+            height: BLOCK_HEIGHT,
+            color: randomChoice(colors),
+            active: false
+          });
+          x += BLOCK_WIDTH + BLOCK_GAP;
+        }
+        // Đặt bi lên block đầu tiên
+        player.x = colorBlocks[0].x + BLOCK_WIDTH / 2;
+        player.y = BLOCK_Y - PLAYER_FRAME_H / 2 + 8; // chân chạm đỉnh block, +8 để không bị lơ lửng
+      }
+
+      // Generate new block when needed
+      function generateNewBlock() {
+        let lastBlock = colorBlocks[colorBlocks.length - 1];
+        colorBlocks.push({
+          x: lastBlock.x + BLOCK_WIDTH + BLOCK_GAP,
+          y: BLOCK_Y,
+          width: BLOCK_WIDTH,
+          height: BLOCK_HEIGHT,
+          color: randomChoice(colors),
+          active: false
+        });
+      }
+
+      // Check if player is on a block
+      function isPlayerOnBlock() {
+        let currentBlock = colorBlocks[gameState.currentBlockIndex];
+        if (!currentBlock) return false;
+        
+        return player.x >= currentBlock.x && 
+               player.x <= currentBlock.x + currentBlock.width &&
+               Math.abs(player.y - (currentBlock.y - player.size)) < 10;
+      }
+
+      // Handle button click
+      function handleColorButtonClick(color) {
+        if (!gameState.gameStarted || gameState.gameOver) return;
+        let nextBlock = colorBlocks[gameState.currentBlockIndex + 1];
+        if (!nextBlock) return;
+        if (gameState.isJumping) return; // Đang nhảy thì không nhận nút
+        if (color === nextBlock.color) {
+          // Correct color pressed
+          gameState.score++;
+          gameState.currentBlockIndex++;
+          gameState.timeRemaining = 5000; // Reset timer
+          // Cứ mỗi 10 điểm, tăng tốc độ thêm 20%
+          
+          // Move player to next block with animation
+          if (colorBlocks[gameState.currentBlockIndex]) {
+            gameState.isJumping = true;
+            gameState.jumpStart = Date.now();
+            gameState.jumpFrom = { x: player.x, y: player.y };
+            gameState.jumpTo = {
+              x: colorBlocks[gameState.currentBlockIndex].x + BLOCK_WIDTH / 2,
+              y: BLOCK_Y - PLAYER_FRAME_H / 2 + 8
+            };
+          }
+          
+          // Generate new block if needed
+          if (gameState.currentBlockIndex >= colorBlocks.length - 4) {
+            generateNewBlock();
+          }
+          
+          // Visual feedback
+          let button = document.querySelector(`[data-color="${color}"]`);
+          button.classList.add('correct');
+          setTimeout(() => button.classList.remove('correct'), 300);
+          
+          window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+        } else {
+          // Wrong color pressed
+          gameState.gameOver = true;
+          
+          // Visual feedback
+          let button = document.querySelector(`[data-color="${color}"]`);
+          button.classList.add('wrong');
+          setTimeout(() => button.classList.remove('wrong'), 300);
+          
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+        }
+      }
+
+      LeapRush.setup = function () {
+        // Initialize game
+        initializeColorBlocks();
+        gameState.lastTime = Date.now();
+        
+        // Set up control buttons
+        document.querySelectorAll('.color-button').forEach(button => {
+          button.addEventListener('click', function() {
+            handleColorButtonClick(this.getAttribute('data-color'));
+          });
+        });
+
+        // Farcade SDK events
+        window.FarcadeSDK.on("play_again", () => {
+          gameState.gameOver = false;
+          gameState.score = 0;
+          gameState.currentBlockIndex = 0;
+          gameState.timeRemaining = 5000;
+          initializeColorBlocks();
+          player.x = colorBlocks[0].x + BLOCK_WIDTH / 2;
+          player.y = BLOCK_Y - PLAYER_FRAME_H / 2 + 8; // chân chạm đỉnh block, +8 để không bị lơ lửng
+        });
+
+        window.FarcadeSDK.on("toggle_mute", (data) => {
+          gameState.isMuted = data.isMuted;
+          const music = document.getElementById("background-music");
+          if (gameState.isMuted) {
+            music.pause();
+          } else if (gameState.gameStarted && !gameState.gameOver) {
+            music.play();
+          }
+        });
+
+        // Handle window resize
+        window.addEventListener("resize", function () {
+          LeapRush.width = window.innerWidth;
+          LeapRush.height = window.innerHeight - 120;
+          LeapRush.resize();
+        });
+      };
+
+      LeapRush.update = function () {
+        if (!gameState.gameStarted || gameState.gameOver) return;
+
+        let currentTime = Date.now();
+        let deltaTime = currentTime - gameState.lastTime;
+        gameState.lastTime = currentTime;
+        
+        // Animate jump
+        if (gameState.isJumping) {
+          let t = (currentTime - gameState.jumpStart) / gameState.jumpDuration;
+          if (t >= 1) {
+            player.x = gameState.jumpTo.x;
+            player.y = gameState.jumpTo.y;
+            gameState.isJumping = false;
+          } else {
+            player.x = gameState.jumpFrom.x + (gameState.jumpTo.x - gameState.jumpFrom.x) * t;
+            player.y = gameState.jumpFrom.y + (gameState.jumpTo.y - gameState.jumpFrom.y) * t - Math.sin(Math.PI * t) * 40; // hiệu ứng nhảy cong
+          }
+        }
+        
+        // Di chuyển tất cả block và bi sang trái
+        let moveX = BLOCK_SPEED;
+        for (let i = 0; i < colorBlocks.length; i++) {
+          colorBlocks[i].x -= moveX;
+        }
+        player.x -= moveX;
+        
+        // Chỉ trừ thời gian khi không nhảy
+        if (!gameState.isJumping) {
+          gameState.timeRemaining -= deltaTime;
+        }
+        
+        // Game over nếu bi chạm mép trái
+        if (player.x - player.size < 0) {
+          gameState.gameOver = true;
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+          return;
+        }
+        
+        // Check if time ran out
+        if (gameState.timeRemaining <= 0) {
+          gameState.gameOver = true;
+          window.FarcadeSDK.singlePlayer.actions.gameOver({ score: gameState.score });
+          return;
+        }
+      };
+
+      LeapRush.draw = function () {
+        if (!gameState.gameStarted) {
+          return;
+        }
+        // Draw background image
+        if (backgroundImg.complete) {
+          this.drawImage(backgroundImg, 0, 0, this.width, this.height);
+        } else {
+          this.fillStyle = "#1a1a1a";
+          this.fillRect(0, 0, this.width, this.height);
+        }
+        // Draw color blocks (with asset)
+        for (let i = 0; i < colorBlocks.length; i++) {
+          let block = colorBlocks[i];
+          // Highlight next block
+          if (i === gameState.currentBlockIndex + 1) {
+            // this.save();
+            // this.globalAlpha = 0.7;
+            // this.fillStyle = "#fff";
+            // this.fillRect(block.x - 5, block.y - 5, block.width + 10, block.height + 10);
+            // this.restore();
+          }
+          // Draw block asset
+          let img = blockImages[block.color];
+          if (img && img.complete) {
+            this.drawImage(img, block.x, block.y, block.width, block.height);
+          } else {
+            this.fillStyle = '#888';
+            this.fillRect(block.x, block.y, block.width, block.height);
+          }
+          // KHÔNG vẽ viền block nữa
+        }
+        // Draw player (sprite sheet 4 frame)
+        let frame = 0;
+        if (gameState.isJumping) {
+          // Animate frame theo tiến trình nhảy
+          let t = (Date.now() - gameState.jumpStart) / gameState.jumpDuration;
+          frame = Math.min(PLAYER_FRAME_COUNT - 1, Math.floor(t * PLAYER_FRAME_COUNT));
+        }
+        // Căn giữa nhân vật trên block
+        if (playerSprite.complete) {
+          this.drawImage(
+            playerSprite,
+            frame * PLAYER_FRAME_W, 0, PLAYER_FRAME_W, PLAYER_FRAME_H,
+            player.x - PLAYER_FRAME_W / 2, player.y - PLAYER_FRAME_H / 2,
+            PLAYER_FRAME_W, PLAYER_FRAME_H
+          );
+        } else {
+          // fallback: vẽ hình tròn
+          this.fillStyle = "#fff";
+          this.beginPath();
+          this.arc(player.x, player.y, 64, 0, 2 * Math.PI);
+          this.fill();
+        }
+        // Draw score
+        this.fillStyle = "#fff";
+        this.font = "bold 24pt 'Press Start 2P', 'Consolas', monospace";
+        this.textAlign = "center";
+        this.fillText("SCORE: " + gameState.score, this.width / 2, 110);
+        // Draw timer (chỉ còn thanh time)
+        let timePercent = gameState.timeRemaining / 5000;
+        this.fillStyle = timePercent > 0.5 ? "#00ff00" : timePercent > 0.2 ? "#ffff00" : "#ff0000";
+        this.fillRect(20, 20, (this.width - 40) * timePercent, 10);
+        // Draw timer border
+        this.strokeStyle = "#fff";
+        this.lineWidth = 2;
+        this.strokeRect(20, 20, this.width - 40, 10);
+        // KHÔNG vẽ dòng TIME nữa
+      };
+
+      LeapRush.resize = function () {};
+
+      document.getElementById("start-button").addEventListener("click", function () {
+        document.getElementById("start-screen").style.display = "none";
+        gameState.gameStarted = true;
+        gameState.lastTime = Date.now();
+        LeapRush.start();
+        const music = document.getElementById("background-music");
+        if (!gameState.isMuted) {
+          music.play();
+        }
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      });
+
+      LeapRush.element.addEventListener("click", function () {
+        if (gameState.gameOver) {
+          gameState.gameOver = false;
+          gameState.score = 0;
+          gameState.currentBlockIndex = 0;
+          gameState.timeRemaining = 5000;
+          initializeColorBlocks();
+          player.x = colorBlocks[0].x + BLOCK_WIDTH / 2;
+          player.y = BLOCK_Y - PLAYER_FRAME_H / 2 + 8; // chân chạm đỉnh block, +8 để không bị lơ lửng
+          gameState.lastTime = Date.now();
+          const music = document.getElementById("background-music");
+          if (!gameState.isMuted) {
+            music.currentTime = 0;
+            music.play();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
